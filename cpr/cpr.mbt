@@ -1,0 +1,368 @@
+///|
+/// ICAO Compact Position Reporting (CPR) constant NZ = 15 latitude zones per hemisphere.
+pub const CPR_NZ : Double = 15.0
+
+///|
+/// Number of quantization steps in 17-bit CPR encoding (2^17 = 131072).
+pub const CPR_MAX : Double = 131072.0
+
+///|
+/// Mean WGS-84 Earth radius in meters.
+pub const EARTH_RADIUS_M : Double = 6371008.8
+
+///|
+/// Meters per international nautical mile.
+pub const METERS_PER_NM : Double = 1852.0
+
+///|
+/// Meters per international foot.
+pub const METERS_PER_FT : Double = 0.3048
+
+///|
+/// Decoded WGS-84 geographic coordinate in decimal degrees.
+#derive(Eq, Debug)
+pub(all) struct GeoPoint {
+  lat : Double
+  lon : Double
+}
+
+///|
+/// Pair of 17-bit CPR encoded coordinates (even or odd).
+#derive(Eq, Debug)
+pub(all) struct CprEncoded {
+  lat_cpr : Int32
+  lon_cpr : Int32
+  odd : Bool
+}
+
+///|
+/// Mathematical Euclidean modulo returning a value in `[0, m)`.
+fn mod_pos(x : Double, m : Double) -> Double {
+  let r = x - (x / m).floor() * m
+  if r < 0.0 {
+    r + m
+  } else {
+    r
+  }
+}
+
+///|
+/// Compute the ICAO Doc 9871 `NL(lat)` number of longitude zones (1..59)
+/// at a given latitude in degrees.
+pub fn nl(lat : Double) -> Int32 {
+  let abs_lat = lat.abs()
+  if abs_lat == 0.0 {
+    return 59
+  }
+  if abs_lat >= 87.0 {
+    return 1
+  }
+  let nz_term = 1.0 - @math.cos(@math.PI / (2.0 * CPR_NZ))
+  let cos_lat = @math.cos(@math.PI * abs_lat / 180.0)
+  let denom = cos_lat * cos_lat
+  if denom <= 1.0e-12 {
+    return 1
+  }
+  let arg = 1.0 - nz_term / denom
+  if arg <= -1.0 {
+    return 1
+  }
+  if arg >= 1.0 {
+    return 59
+  }
+  let val = (2.0 * @math.PI / @math.acos(arg)).floor().to_int()
+  if val < 1 {
+    1
+  } else if val > 59 {
+    59
+  } else {
+    val
+  }
+}
+
+///|
+/// Global Airborne CPR Decoding using an even frame (`F = 0`) and an odd frame (`F = 1`).
+/// `even_newer`: `true` if the even frame arrived later (or at the same timestamp) than odd.
+/// Returns `None` if the two frames straddle a latitude zone boundary (`NL(lat_e) != NL(lat_o)`)
+/// or produce out-of-range coordinates.
+pub fn decode_global_airborne(
+  even_lat_cpr : Int32,
+  even_lon_cpr : Int32,
+  odd_lat_cpr : Int32,
+  odd_lon_cpr : Int32,
+  even_newer : Bool,
+) -> GeoPoint? {
+  let d_lat_e = 360.0 / (4.0 * CPR_NZ) // 6.0 deg
+  let d_lat_o = 360.0 / (4.0 * CPR_NZ - 1.0) // 6.1016949... deg
+  let lat_e_norm = even_lat_cpr.to_double() / CPR_MAX
+  let lon_e_norm = even_lon_cpr.to_double() / CPR_MAX
+  let lat_o_norm = odd_lat_cpr.to_double() / CPR_MAX
+  let lon_o_norm = odd_lon_cpr.to_double() / CPR_MAX
+
+  let j = (59.0 * lat_e_norm - 60.0 * lat_o_norm + 0.5).floor()
+  let mut lat_e = d_lat_e * (mod_pos(j, 60.0) + lat_e_norm)
+  let mut lat_o = d_lat_o * (mod_pos(j, 59.0) + lat_o_norm)
+  if lat_e >= 270.0 {
+    lat_e -= 360.0
+  }
+  if lat_o >= 270.0 {
+    lat_o -= 360.0
+  }
+  if lat_e < -90.0 || lat_e > 90.0 || lat_o < -90.0 || lat_o > 90.0 {
+    return None
+  }
+
+  let nl_e = nl(lat_e)
+  let nl_o = nl(lat_o)
+  if nl_e != nl_o {
+    // Straddles a latitude transition boundary; cannot globally resolve longitude safely
+    return None
+  }
+
+  let lat = if even_newer { lat_e } else { lat_o }
+  let nl_val = nl_e
+  let ni = if even_newer {
+    if nl_val > 1 {
+      nl_val
+    } else {
+      1
+    }
+  } else if nl_val - 1 > 1 {
+    nl_val - 1
+  } else {
+    1
+  }
+  let d_lon = 360.0 / ni.to_double()
+  let m = (lon_e_norm * (nl_val - 1).to_double() -
+  lon_o_norm * nl_val.to_double() +
+  0.5).floor()
+  let lon_norm = if even_newer { lon_e_norm } else { lon_o_norm }
+  let mut lon = d_lon * (mod_pos(m, ni.to_double()) + lon_norm)
+  if lon >= 180.0 {
+    lon -= 360.0
+  }
+  if lon < -180.0 {
+    lon += 360.0
+  }
+  Some({ lat, lon, })
+}
+
+///|
+/// Local Airborne CPR Decoding using a single frame (even or odd) and a reference point
+/// within 180 NM (either the receiver location or the aircraft's previous known position).
+pub fn decode_local_airborne(
+  ref_lat : Double,
+  ref_lon : Double,
+  lat_cpr : Int32,
+  lon_cpr : Int32,
+  odd : Bool,
+) -> GeoPoint {
+  let d_lat = if odd {
+    360.0 / (4.0 * CPR_NZ - 1.0)
+  } else {
+    360.0 / (4.0 * CPR_NZ)
+  }
+  let lat_norm = lat_cpr.to_double() / CPR_MAX
+  let lon_norm = lon_cpr.to_double() / CPR_MAX
+
+  let j = (ref_lat / d_lat).floor() +
+    (mod_pos(ref_lat, d_lat) / d_lat - lat_norm + 0.5).floor()
+  let lat = d_lat * (j + lat_norm)
+
+  let nl_lat = nl(lat)
+  let ni = if odd {
+    if nl_lat - 1 > 1 {
+      nl_lat - 1
+    } else {
+      1
+    }
+  } else if nl_lat > 1 {
+    nl_lat
+  } else {
+    1
+  }
+  let d_lon = 360.0 / ni.to_double()
+  let m = (ref_lon / d_lon).floor() +
+    (mod_pos(ref_lon, d_lon) / d_lon - lon_norm + 0.5).floor()
+  let mut lon = d_lon * (m + lon_norm)
+  if lon >= 180.0 {
+    lon -= 360.0
+  }
+  if lon < -180.0 {
+    lon += 360.0
+  }
+  { lat, lon, }
+}
+
+///|
+/// Local Surface CPR Decoding (valid within 45 NM of the airport/receiver reference point).
+pub fn decode_local_surface(
+  ref_lat : Double,
+  ref_lon : Double,
+  lat_cpr : Int32,
+  lon_cpr : Int32,
+  odd : Bool,
+) -> GeoPoint {
+  let d_lat = if odd {
+    90.0 / (4.0 * CPR_NZ - 1.0)
+  } else {
+    90.0 / (4.0 * CPR_NZ)
+  }
+  let lat_norm = lat_cpr.to_double() / CPR_MAX
+  let lon_norm = lon_cpr.to_double() / CPR_MAX
+
+  let j = (ref_lat / d_lat).floor() +
+    (mod_pos(ref_lat, d_lat) / d_lat - lat_norm + 0.5).floor()
+  let lat = d_lat * (j + lat_norm)
+
+  let nl_lat = nl(lat)
+  let ni = if odd {
+    if nl_lat - 1 > 1 {
+      nl_lat - 1
+    } else {
+      1
+    }
+  } else if nl_lat > 1 {
+    nl_lat
+  } else {
+    1
+  }
+  let d_lon = 90.0 / ni.to_double()
+  let m = (ref_lon / d_lon).floor() +
+    (mod_pos(ref_lon, d_lon) / d_lon - lon_norm + 0.5).floor()
+  let mut lon = d_lon * (m + lon_norm)
+  if lon >= 180.0 {
+    lon -= 360.0
+  }
+  if lon < -180.0 {
+    lon += 360.0
+  }
+  { lat, lon, }
+}
+
+///|
+/// Encode a WGS-84 coordinate `(lat, lon)` into 17-bit Airborne CPR integers
+/// for either even (`odd = false`) or odd (`odd = true`) transmission.
+pub fn encode_airborne(lat : Double, lon : Double, odd : Bool) -> CprEncoded {
+  let d_lat = if odd {
+    360.0 / (4.0 * CPR_NZ - 1.0)
+  } else {
+    360.0 / (4.0 * CPR_NZ)
+  }
+  let yz = (CPR_MAX * (mod_pos(lat, d_lat) / d_lat) + 0.5).floor()
+  let r_lat = d_lat * (yz / CPR_MAX + (lat / d_lat).floor())
+  let nl_r = nl(r_lat)
+  let ni = if odd {
+    if nl_r - 1 > 1 {
+      nl_r - 1
+    } else {
+      1
+    }
+  } else if nl_r > 1 {
+    nl_r
+  } else {
+    1
+  }
+  let d_lon = 360.0 / ni.to_double()
+  let xz = (CPR_MAX * (mod_pos(lon, d_lon) / d_lon) + 0.5).floor()
+  let lat_cpr = yz.to_int() & 0x1FFFF
+  let lon_cpr = xz.to_int() & 0x1FFFF
+  { lat_cpr, lon_cpr, odd, }
+}
+
+///|
+/// Great-circle Haversine distance between two WGS-84 points in nautical miles (NM).
+pub fn distance_nm(a : GeoPoint, b : GeoPoint) -> Double {
+  let deg2rad = @math.PI / 180.0
+  let d_lat = (b.lat - a.lat) * deg2rad
+  let d_lon = (b.lon - a.lon) * deg2rad
+  let lat1 = a.lat * deg2rad
+  let lat2 = b.lat * deg2rad
+  let sin_dlat = @math.sin(d_lat / 2.0)
+  let sin_dlon = @math.sin(d_lon / 2.0)
+  let h = sin_dlat * sin_dlat +
+    @math.cos(lat1) * @math.cos(lat2) * sin_dlon * sin_dlon
+  let clamped = if h > 1.0 { 1.0 } else if h < 0.0 { 0.0 } else { h }
+  let c = 2.0 * @math.atan2(clamped.sqrt(), (1.0 - clamped).sqrt())
+  EARTH_RADIUS_M * c / METERS_PER_NM
+}
+
+///|
+/// Great-circle Haversine distance in kilometers.
+pub fn distance_km(a : GeoPoint, b : GeoPoint) -> Double {
+  distance_nm(a, b) * 1.852
+}
+
+///|
+/// Initial great-circle bearing from point `a` to point `b` in degrees `[0, 360)`.
+pub fn bearing_deg(a : GeoPoint, b : GeoPoint) -> Double {
+  let deg2rad = @math.PI / 180.0
+  let lat1 = a.lat * deg2rad
+  let lat2 = b.lat * deg2rad
+  let d_lon = (b.lon - a.lon) * deg2rad
+  let y = @math.sin(d_lon) * @math.cos(lat2)
+  let x = @math.cos(lat1) * @math.sin(lat2) -
+    @math.sin(lat1) * @math.cos(lat2) * @math.cos(d_lon)
+  let brng = @math.atan2(y, x) * 180.0 / @math.PI
+  mod_pos(brng, 360.0)
+}
+
+///|
+/// Project a new WGS-84 point from `origin` along `bearing_deg` by `dist_nm` nautical miles.
+pub fn destination_point(
+  origin : GeoPoint,
+  bearing_degrees : Double,
+  dist_nm : Double,
+) -> GeoPoint {
+  let deg2rad = @math.PI / 180.0
+  let rad2deg = 180.0 / @math.PI
+  let angular = dist_nm * METERS_PER_NM / EARTH_RADIUS_M
+  let brng = bearing_degrees * deg2rad
+  let lat1 = origin.lat * deg2rad
+  let lon1 = origin.lon * deg2rad
+  let sin_lat2 = @math.sin(lat1) * @math.cos(angular) +
+    @math.cos(lat1) * @math.sin(angular) * @math.cos(brng)
+  let clamped = if sin_lat2 > 1.0 {
+    1.0
+  } else if sin_lat2 < -1.0 {
+    -1.0
+  } else {
+    sin_lat2
+  }
+  let lat2 = @math.asin(clamped)
+  let lon2 = lon1 +
+    @math.atan2(
+      @math.sin(brng) * @math.sin(angular) * @math.cos(lat1),
+      @math.cos(angular) - @math.sin(lat1) * @math.sin(lat2),
+    )
+  let mut lon_deg = lon2 * rad2deg
+  while lon_deg >= 180.0 {
+    lon_deg -= 360.0
+  }
+  while lon_deg < -180.0 {
+    lon_deg += 360.0
+  }
+  { lat: lat2 * rad2deg, lon: lon_deg, }
+}
+
+///|
+/// 3D slant range (in NM) between receiver `(rx_pt, rx_alt_ft)` and aircraft `(ac_pt, ac_alt_ft)`.
+pub fn slant_range_nm(
+  rx_pt : GeoPoint,
+  rx_alt_ft : Double,
+  ac_pt : GeoPoint,
+  ac_alt_ft : Double,
+) -> Double {
+  let horiz_nm = distance_nm(rx_pt, ac_pt)
+  let vert_nm = (ac_alt_ft - rx_alt_ft) * METERS_PER_FT / METERS_PER_NM
+  (horiz_nm * horiz_nm + vert_nm * vert_nm).sqrt()
+}
+
+///|
+/// Theoretical 1090 MHz line-of-sight radio horizon in nautical miles
+/// given receiver altitude `rx_alt_ft` and aircraft altitude `ac_alt_ft` (standard 4/3 Earth refraction).
+pub fn radio_horizon_nm(rx_alt_ft : Double, ac_alt_ft : Double) -> Double {
+  let h1 = if rx_alt_ft > 0.0 { rx_alt_ft } else { 0.0 }
+  let h2 = if ac_alt_ft > 0.0 { ac_alt_ft } else { 0.0 }
+  1.23 * (h1.sqrt() + h2.sqrt())
+}

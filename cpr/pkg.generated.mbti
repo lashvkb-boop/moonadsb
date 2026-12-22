@@ -1,0 +1,59 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "lashvkb/moonadsb/cpr"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const CPR_MAX : Double = 131072.0
+
+pub const CPR_NZ : Double = 15.0
+
+pub const EARTH_RADIUS_M : Double = 6371008.8
+
+pub const METERS_PER_FT : Double = 0.3048
+
+pub const METERS_PER_NM : Double = 1852.0
+
+pub fn bearing_deg(GeoPoint, GeoPoint) -> Double
+
+pub fn decode_global_airborne(Int32, Int32, Int32, Int32, Bool) -> GeoPoint?
+
+pub fn decode_local_airborne(Double, Double, Int32, Int32, Bool) -> GeoPoint
+
+pub fn decode_local_surface(Double, Double, Int32, Int32, Bool) -> GeoPoint
+
+pub fn destination_point(GeoPoint, Double, Double) -> GeoPoint
+
+pub fn distance_km(GeoPoint, GeoPoint) -> Double
+
+pub fn distance_nm(GeoPoint, GeoPoint) -> Double
+
+pub fn encode_airborne(Double, Double, Bool) -> CprEncoded
+
+pub fn nl(Double) -> Int32
+
+pub fn radio_horizon_nm(Double, Double) -> Double
+
+pub fn slant_range_nm(GeoPoint, Double, GeoPoint, Double) -> Double
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct CprEncoded {
+  lat_cpr : Int32
+  lon_cpr : Int32
+  odd : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GeoPoint {
+  lat : Double
+  lon : Double
+}
+
+// Type aliases
+
+// Traits
