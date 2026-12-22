@@ -1,0 +1,46 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "lashvkb/moonadsb/encoder"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn default_prd_fleet() -> Array[SimAircraft]
+
+pub fn emit_aircraft_burst_hex(SimAircraft, Double) -> Array[String]
+
+pub fn encode_ac12_altitude(Int32) -> Int32
+
+pub fn encode_airborne_position(Int32, Double, Double, Int32, Bool, type_code? : Int32, surveillance? : Int32, capability? : Int32) -> Array[Int32]
+
+pub fn encode_airborne_velocity(Int32, Double, Double, Int32, gnss_baro_diff_ft? : Int32, capability? : Int32) -> Array[Int32]
+
+pub fn encode_emergency_status(Int32, Int32, String, capability? : Int32) -> Array[Int32]?
+
+pub fn encode_identification(Int32, String, category_code? : Int32, capability? : Int32) -> Array[Int32]
+
+pub fn encode_target_state(Int32, Int32, Double, Double?, autopilot? : Bool, vnav? : Bool, alt_hold? : Bool, approach? : Bool, lnav? : Bool, tcas_operational? : Bool, capability? : Int32) -> Array[Int32]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct SimAircraft {
+  icao24 : Int32
+  callsign : String
+  category : Int32
+  lat : Double
+  lon : Double
+  altitude_ft : Int32
+  speed_kt : Double
+  heading_deg : Double
+  vertical_rate_fpm : Int32
+  squawk : String
+  emergency_code : Int32
+  selected_alt_ft : Int32
+}
+
+// Type aliases
+
+// Traits
