@@ -10,6 +10,10 @@ import {
 // Values
 pub fn compute_pair_cpa(AircraftState, AircraftState, lookahead_sec? : Double) -> ConflictAlert?
 
+pub fn decode_error_to_json(@decoder.DecodeError) -> String
+
+pub fn frame_to_json(@decoder.DecodedFrame) -> String
+
 // Errors
 
 // Types and methods
@@ -56,6 +60,8 @@ pub fn AirspaceTracker::ingest_sbs1_line(Self, String, Int64) -> Bool
 pub fn AirspaceTracker::list_aircraft(Self) -> Array[AircraftState]
 pub fn AirspaceTracker::new(receiver_pos? : @cpr.GeoPoint?, receiver_alt_ft? : Double, max_trail_points? : Int32, cpr_pair_window_ms? : Int64) -> Self
 pub fn AirspaceTracker::prune_stale(Self, Int64, Int64) -> Int32
+pub fn AirspaceTracker::to_geojson(Self) -> String
+pub fn AirspaceTracker::to_snapshot_json(Self) -> String
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ConflictAlert {

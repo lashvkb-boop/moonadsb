@@ -99,3 +99,34 @@ test "3D CPA/TCPA returns no alert when vertical separation exceeds 1000 ft" {
   )
   assert_eq(tr.detect_conflicts().length(), 0)
 }
+
+///|
+test "JSON snapshot, frame dissection, and GeoJSON export produce valid structured output" {
+  let tr = @tracker.AirspaceTracker::new(
+    receiver_pos=Some({ lat: 22.6393, lon: 113.8107, }),
+  )
+  let fleet = @encoder.default_prd_fleet()
+  for step = 0; step < 2; step = step + 1 {
+    let dt = step.to_double() * 15.0
+    for ac in fleet {
+      let burst = @encoder.emit_aircraft_burst_hex(ac, dt)
+      for h in burst {
+        let _ = tr.ingest_hex(h, (step * 15000).to_int64()).unwrap()
+      }
+    }
+  }
+  let snap = tr.to_snapshot_json()
+  assert_true(snap.contains("\"CSN301\""))
+  assert_true(snap.contains("\"CCA981\""))
+  assert_true(snap.contains("\"conflicts\":[{"))
+
+  let gj = tr.to_geojson()
+  assert_true(gj.contains("\"FeatureCollection\""))
+  assert_true(gj.contains("\"LineString\""))
+  assert_true(gj.contains("\"Point\""))
+
+  let f = @decoder.decode_hex("8D4840D6202CC371C32CE0576098").unwrap()
+  let fj = @tracker.frame_to_json(f)
+  assert_true(fj.contains("\"KLM1023\""))
+  assert_true(fj.contains("\"Netherlands\""))
+}

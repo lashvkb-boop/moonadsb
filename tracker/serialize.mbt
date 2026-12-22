@@ -1,0 +1,585 @@
+///|
+fn json_escape(s : String) -> String {
+  let sb = StringBuilder()
+  sb.write_char('"')
+  let len = s.length()
+  for i = 0; i < len; i = i + 1 {
+    let c = s[i].to_int()
+    if c == 34 {
+      sb.write_string("\\\"")
+    } else if c == 92 {
+      sb.write_string("\\\\")
+    } else if c == 10 {
+      sb.write_string("\\n")
+    } else if c == 13 {
+      sb.write_string("\\r")
+    } else if c == 9 {
+      sb.write_string("\\t")
+    } else {
+      sb.write_char(Int32::unsafe_to_char(c))
+    }
+  }
+  sb.write_char('"')
+  sb.to_string()
+}
+
+///|
+fn fmt_num(v : Double, decimals : Int32) -> String {
+  if v.is_nan() || v.is_inf() {
+    return "0"
+  }
+  let scale = match decimals {
+    1 => 10.0
+    2 => 100.0
+    3 => 1000.0
+    4 => 10000.0
+    5 => 100000.0
+    _ => 100.0
+  }
+  let rounded = (v * scale).round() / scale
+  let neg = rounded < 0.0
+  let abs_v = rounded.abs()
+  let scaled_int = (abs_v * scale + 0.5).floor().to_int64()
+  let scale_i = scale.to_int64()
+  let whole = scaled_int / scale_i
+  let frac = scaled_int % scale_i
+  let sb = StringBuilder()
+  if neg && (whole != 0L || frac != 0L) {
+    sb.write_char('-')
+  }
+  sb.write_string(whole.to_string())
+  sb.write_char('.')
+  let frac_str = frac.to_string()
+  for _p = frac_str.length(); _p < decimals; _p = _p + 1 {
+    sb.write_char('0')
+  }
+  sb.write_string(frac_str)
+  sb.to_string()
+}
+
+///|
+fn opt_int_json(v : Int32?) -> String {
+  match v {
+    Some(x) => x.to_string()
+    None => "null"
+  }
+}
+
+///|
+fn opt_double_json(v : Double?, decimals : Int32) -> String {
+  match v {
+    Some(x) => fmt_num(x, decimals)
+    None => "null"
+  }
+}
+
+///|
+fn opt_str_json(v : String?) -> String {
+  match v {
+    Some(s) => json_escape(s)
+    None => "null"
+  }
+}
+
+///|
+fn category_label(c : @decoder.AircraftCategory) -> String {
+  match c {
+    NoInfo => "NoInfo"
+    Light => "Light"
+    Small => "Small"
+    Large => "Large"
+    HighVortexLarge => "HighVortexLarge"
+    Heavy => "Heavy"
+    HighPerformance => "HighPerformance"
+    Rotorcraft => "Rotorcraft"
+    GliderSailplane => "Glider"
+    LighterThanAir => "LighterThanAir"
+    Parachutist => "Parachutist"
+    Ultralight => "Ultralight"
+    UnmannedAerialVehicle => "UAV"
+    SpaceVehicle => "SpaceVehicle"
+    SurfaceEmergencyVehicle => "SurfaceEmergency"
+    SurfaceServiceVehicle => "SurfaceService"
+    PointObstacle => "PointObstacle"
+    Reserved(_, _) => "Reserved"
+  }
+}
+
+///|
+fn emergency_label(e : @decoder.EmergencyState) -> String {
+  match e {
+    NoEmergency => "None"
+    GeneralEmergency => "GeneralEmergency"
+    LifeguardMedical => "Medical"
+    MinimumFuel => "MinimumFuel"
+    NoCommunications => "RadioFailure"
+    UnlawfulInterference => "Hijack"
+    DownedAircraft => "Downed"
+    Reserved(_) => "Reserved"
+  }
+}
+
+///|
+fn severity_label(s : ConflictSeverity) -> String {
+  match s {
+    LossOfSeparation => "LOSS_OF_SEPARATION"
+    ResolutionAdvisory => "TCAS_RA"
+    TrafficAdvisory => "TCAS_TA"
+  }
+}
+
+///|
+fn adsb_message_json(msg : @decoder.AdsbMessage) -> String {
+  let sb = StringBuilder()
+  sb.write_char('{')
+  match msg {
+    Identification(type_code~, category~, callsign~) => {
+      sb.write_string("\"kind\":\"Identification\"")
+      sb.write_string(",\"type_code\":")
+      sb.write_string(type_code.to_string())
+      sb.write_string(",\"category\":")
+      sb.write_string(json_escape(category_label(category)))
+      sb.write_string(",\"callsign\":")
+      sb.write_string(json_escape(callsign))
+    }
+    SurfacePosition(
+      type_code~,
+      ground_speed_kt~,
+      track_deg~,
+      odd~,
+      lat_cpr~,
+      lon_cpr~,
+    ) => {
+      sb.write_string("\"kind\":\"SurfacePosition\"")
+      sb.write_string(",\"type_code\":")
+      sb.write_string(type_code.to_string())
+      sb.write_string(",\"ground_speed_kt\":")
+      sb.write_string(opt_double_json(ground_speed_kt, 1))
+      sb.write_string(",\"track_deg\":")
+      sb.write_string(opt_double_json(track_deg, 1))
+      sb.write_string(",\"cpr_odd\":")
+      sb.write_string(if odd { "true" } else { "false" })
+      sb.write_string(",\"lat_cpr\":")
+      sb.write_string(lat_cpr.to_string())
+      sb.write_string(",\"lon_cpr\":")
+      sb.write_string(lon_cpr.to_string())
+    }
+    AirbornePosition(
+      type_code~,
+      altitude_ft~,
+      altitude_kind~,
+      odd~,
+      lat_cpr~,
+      lon_cpr~,
+      nic_radius_nm~,
+      ..
+    ) => {
+      let ak = match altitude_kind {
+        Barometric => "Barometric"
+        Gnss => "GNSS"
+      }
+      sb.write_string("\"kind\":\"AirbornePosition\"")
+      sb.write_string(",\"type_code\":")
+      sb.write_string(type_code.to_string())
+      sb.write_string(",\"altitude_ft\":")
+      sb.write_string(opt_int_json(altitude_ft))
+      sb.write_string(",\"altitude_kind\":")
+      sb.write_string(json_escape(ak))
+      sb.write_string(",\"cpr_odd\":")
+      sb.write_string(if odd { "true" } else { "false" })
+      sb.write_string(",\"lat_cpr\":")
+      sb.write_string(lat_cpr.to_string())
+      sb.write_string(",\"lon_cpr\":")
+      sb.write_string(lon_cpr.to_string())
+      sb.write_string(",\"nic_radius_nm\":")
+      sb.write_string(opt_double_json(nic_radius_nm, 3))
+    }
+    AirborneVelocity(
+      subtype~,
+      kind~,
+      speed_kt~,
+      heading_deg~,
+      vertical_rate_fpm~,
+      gnss_baro_diff_ft~,
+      ..
+    ) => {
+      let vk = match kind {
+        GroundSpeed => "GroundSpeed"
+        IndicatedAirspeed => "IAS"
+        TrueAirspeed => "TAS"
+      }
+      sb.write_string("\"kind\":\"AirborneVelocity\"")
+      sb.write_string(",\"subtype\":")
+      sb.write_string(subtype.to_string())
+      sb.write_string(",\"velocity_kind\":")
+      sb.write_string(json_escape(vk))
+      sb.write_string(",\"speed_kt\":")
+      sb.write_string(opt_double_json(speed_kt, 1))
+      sb.write_string(",\"heading_deg\":")
+      sb.write_string(opt_double_json(heading_deg, 2))
+      sb.write_string(",\"vertical_rate_fpm\":")
+      sb.write_string(opt_int_json(vertical_rate_fpm))
+      sb.write_string(",\"gnss_baro_diff_ft\":")
+      sb.write_string(opt_int_json(gnss_baro_diff_ft))
+    }
+    AircraftStatus(subtype~, emergency~, squawk~) => {
+      sb.write_string("\"kind\":\"AircraftStatus\"")
+      sb.write_string(",\"subtype\":")
+      sb.write_string(subtype.to_string())
+      sb.write_string(",\"emergency\":")
+      sb.write_string(json_escape(emergency_label(emergency)))
+      sb.write_string(",\"squawk\":")
+      sb.write_string(json_escape(squawk))
+    }
+    TargetStateStatus(
+      subtype~,
+      selected_alt_ft~,
+      qnh_hpa~,
+      selected_heading_deg~,
+      autopilot~,
+      vnav~,
+      alt_hold~,
+      approach~,
+      lnav~,
+      tcas_operational~,
+    ) => {
+      sb.write_string("\"kind\":\"TargetStateStatus\"")
+      sb.write_string(",\"subtype\":")
+      sb.write_string(subtype.to_string())
+      sb.write_string(",\"selected_alt_ft\":")
+      sb.write_string(opt_int_json(selected_alt_ft))
+      sb.write_string(",\"qnh_hpa\":")
+      sb.write_string(opt_double_json(qnh_hpa, 1))
+      sb.write_string(",\"selected_heading_deg\":")
+      sb.write_string(opt_double_json(selected_heading_deg, 1))
+      sb.write_string(",\"autopilot\":")
+      sb.write_string(if autopilot { "true" } else { "false" })
+      sb.write_string(",\"vnav\":")
+      sb.write_string(if vnav { "true" } else { "false" })
+      sb.write_string(",\"alt_hold\":")
+      sb.write_string(if alt_hold { "true" } else { "false" })
+      sb.write_string(",\"approach\":")
+      sb.write_string(if approach { "true" } else { "false" })
+      sb.write_string(",\"lnav\":")
+      sb.write_string(if lnav { "true" } else { "false" })
+      sb.write_string(",\"tcas_operational\":")
+      sb.write_string(if tcas_operational { "true" } else { "false" })
+    }
+    OperationalStatus(subtype~, adsb_version~, nac_p~, sil~, nic_supplement~) => {
+      sb.write_string("\"kind\":\"OperationalStatus\"")
+      sb.write_string(",\"subtype\":")
+      sb.write_string(subtype.to_string())
+      sb.write_string(",\"adsb_version\":")
+      sb.write_string(adsb_version.to_string())
+      sb.write_string(",\"nac_p\":")
+      sb.write_string(nac_p.to_string())
+      sb.write_string(",\"sil\":")
+      sb.write_string(sil.to_string())
+      sb.write_string(",\"nic_supplement\":")
+      sb.write_string(nic_supplement.to_string())
+    }
+    UnknownAdsb(type_code~) => {
+      sb.write_string("\"kind\":\"UnknownAdsb\",\"type_code\":")
+      sb.write_string(type_code.to_string())
+    }
+  }
+  sb.write_char('}')
+  sb.to_string()
+}
+
+///|
+/// Serialize a decoded Mode-S / ADS-B frame into a structured JSON object string.
+pub fn frame_to_json(frame : @decoder.DecodedFrame) -> String {
+  let sb = StringBuilder()
+  sb.write_string("{\"ok\":true")
+  sb.write_string(",\"df\":")
+  sb.write_string(frame.downlink_format.to_string())
+  sb.write_string(",\"icao24\":")
+  sb.write_string(json_escape(frame.icao24_hex))
+  sb.write_string(",\"country\":")
+  sb.write_string(json_escape(frame.country))
+  sb.write_string(",\"crc_valid\":")
+  sb.write_string(if frame.crc_valid { "true" } else { "false" })
+  sb.write_string(",\"fec_corrected_bit\":")
+  sb.write_string(opt_int_json(frame.fec_corrected_bit))
+  sb.write_string(",\"raw_hex\":")
+  sb.write_string(json_escape(frame.raw_hex))
+  sb.write_string(",\"payload\":")
+  match frame.payload {
+    ExtendedSquitter(capability~, message~) => {
+      sb.write_string("{\"type\":\"DF17_ADS_B\",\"capability\":")
+      sb.write_string(capability.to_string())
+      sb.write_string(",\"message\":")
+      sb.write_string(adsb_message_json(message))
+      sb.write_char('}')
+    }
+    TisbAdsr(control_field~, message~) => {
+      sb.write_string("{\"type\":\"DF18_TIS_B\",\"control_field\":")
+      sb.write_string(control_field.to_string())
+      sb.write_string(",\"message\":")
+      sb.write_string(adsb_message_json(message))
+      sb.write_char('}')
+    }
+    SurveillanceAltitude(flight_status~, altitude_ft~) => {
+      sb.write_string("{\"type\":\"DF4_ALTITUDE\",\"flight_status\":")
+      sb.write_string(flight_status.to_string())
+      sb.write_string(",\"altitude_ft\":")
+      sb.write_string(opt_int_json(altitude_ft))
+      sb.write_char('}')
+    }
+    SurveillanceIdentity(flight_status~, squawk~) => {
+      sb.write_string("{\"type\":\"DF5_IDENTITY\",\"flight_status\":")
+      sb.write_string(flight_status.to_string())
+      sb.write_string(",\"squawk\":")
+      sb.write_string(json_escape(squawk))
+      sb.write_char('}')
+    }
+    AllCallReply(capability~) => {
+      sb.write_string("{\"type\":\"DF11_ALL_CALL\",\"capability\":")
+      sb.write_string(capability.to_string())
+      sb.write_char('}')
+    }
+    ShortAcas(vertical_status_ground~, altitude_ft~) => {
+      sb.write_string("{\"type\":\"DF0_ACAS\",\"on_ground\":")
+      sb.write_string(if vertical_status_ground { "true" } else { "false" })
+      sb.write_string(",\"altitude_ft\":")
+      sb.write_string(opt_int_json(altitude_ft))
+      sb.write_char('}')
+    }
+    LongAcas(vertical_status_ground~, altitude_ft~) => {
+      sb.write_string("{\"type\":\"DF16_ACAS\",\"on_ground\":")
+      sb.write_string(if vertical_status_ground { "true" } else { "false" })
+      sb.write_string(",\"altitude_ft\":")
+      sb.write_string(opt_int_json(altitude_ft))
+      sb.write_char('}')
+    }
+    CommBAltitude(flight_status~, altitude_ft~) => {
+      sb.write_string("{\"type\":\"DF20_COMMB_ALT\",\"flight_status\":")
+      sb.write_string(flight_status.to_string())
+      sb.write_string(",\"altitude_ft\":")
+      sb.write_string(opt_int_json(altitude_ft))
+      sb.write_char('}')
+    }
+    CommBIdentity(flight_status~, squawk~) => {
+      sb.write_string("{\"type\":\"DF21_COMMB_ID\",\"flight_status\":")
+      sb.write_string(flight_status.to_string())
+      sb.write_string(",\"squawk\":")
+      sb.write_string(json_escape(squawk))
+      sb.write_char('}')
+    }
+    OtherDownlink(df~) => {
+      sb.write_string("{\"type\":\"OTHER\",\"df\":")
+      sb.write_string(df.to_string())
+      sb.write_char('}')
+    }
+  }
+  sb.write_char('}')
+  sb.to_string()
+}
+
+///|
+/// Serialize a `DecodeError` into a JSON error payload.
+pub fn decode_error_to_json(err : @decoder.DecodeError) -> String {
+  match err {
+    InvalidHex =>
+      "{\"ok\":false,\"error\":\"InvalidHex\",\"detail\":\"Input contains non-hex characters or odd nibble count\"}"
+    InvalidLength(n) =>
+      "{\"ok\":false,\"error\":\"InvalidLength\",\"detail\":\"Expected 7 or 14 bytes, got " +
+      n.to_string() +
+      "\"}"
+    InvalidCrc(syn) =>
+      "{\"ok\":false,\"error\":\"InvalidCrc\",\"syndrome\":" +
+      syn.to_string() +
+      ",\"detail\":\"ICAO CRC-24 verification failed (uncorrectable multi-bit error)\"}"
+  }
+}
+
+///|
+/// Export the complete live airspace state (stats, aircraft with trails, and 3D CPA conflicts) as JSON.
+pub fn AirspaceTracker::to_snapshot_json(self : AirspaceTracker) -> String {
+  let sb = StringBuilder()
+  sb.write_string("{\"stats\":{")
+  sb.write_string("\"total_frames\":")
+  sb.write_string(self.stats.total_frames.to_string())
+  sb.write_string(",\"valid_frames\":")
+  sb.write_string(self.stats.valid_frames.to_string())
+  sb.write_string(",\"fec_recovered_frames\":")
+  sb.write_string(self.stats.fec_recovered_frames.to_string())
+  sb.write_string(",\"invalid_frames\":")
+  sb.write_string(self.stats.invalid_frames.to_string())
+  sb.write_string(",\"cpr_global_fixes\":")
+  sb.write_string(self.stats.cpr_global_fixes.to_string())
+  sb.write_string(",\"cpr_local_fixes\":")
+  sb.write_string(self.stats.cpr_local_fixes.to_string())
+  sb.write_string(",\"sbs1_messages\":")
+  sb.write_string(self.stats.sbs1_messages.to_string())
+  sb.write_string("},\"receiver\":")
+  match self.receiver_pos {
+    Some(rp) => {
+      sb.write_string("{\"lat\":")
+      sb.write_string(fmt_num(rp.lat, 5))
+      sb.write_string(",\"lon\":")
+      sb.write_string(fmt_num(rp.lon, 5))
+      sb.write_char('}')
+    }
+    None => sb.write_string("null")
+  }
+  sb.write_string(",\"aircraft\":[")
+  let list = self.list_aircraft()
+  for i = 0; i < list.length(); i = i + 1 {
+    if i > 0 {
+      sb.write_char(',')
+    }
+    let ac = list[i]
+    sb.write_string("{\"icao24\":")
+    sb.write_string(json_escape(ac.icao24_hex))
+    sb.write_string(",\"country\":")
+    sb.write_string(json_escape(ac.country))
+    sb.write_string(",\"callsign\":")
+    sb.write_string(opt_str_json(ac.callsign))
+    sb.write_string(",\"category\":")
+    sb.write_string(json_escape(category_label(ac.category)))
+    sb.write_string(",\"lat\":")
+    sb.write_string(
+      match ac.position {
+        Some(p) => fmt_num(p.lat, 5)
+        None => "null"
+      },
+    )
+    sb.write_string(",\"lon\":")
+    sb.write_string(
+      match ac.position {
+        Some(p) => fmt_num(p.lon, 5)
+        None => "null"
+      },
+    )
+    sb.write_string(",\"altitude_ft\":")
+    sb.write_string(opt_int_json(ac.altitude_ft))
+    sb.write_string(",\"selected_alt_ft\":")
+    sb.write_string(opt_int_json(ac.selected_alt_ft))
+    sb.write_string(",\"speed_kt\":")
+    sb.write_string(opt_double_json(ac.speed_kt, 1))
+    sb.write_string(",\"heading_deg\":")
+    sb.write_string(opt_double_json(ac.heading_deg, 1))
+    sb.write_string(",\"vertical_rate_fpm\":")
+    sb.write_string(opt_int_json(ac.vertical_rate_fpm))
+    sb.write_string(",\"squawk\":")
+    sb.write_string(opt_str_json(ac.squawk))
+    sb.write_string(",\"emergency\":")
+    sb.write_string(json_escape(emergency_label(ac.emergency)))
+    sb.write_string(",\"on_ground\":")
+    sb.write_string(if ac.on_ground { "true" } else { "false" })
+    sb.write_string(",\"messages\":")
+    sb.write_string(ac.message_count.to_string())
+    sb.write_string(",\"trail\":[")
+    for k = 0; k < ac.trail.length(); k = k + 1 {
+      if k > 0 {
+        sb.write_char(',')
+      }
+      sb.write_char('[')
+      sb.write_string(fmt_num(ac.trail[k].lat, 5))
+      sb.write_char(',')
+      sb.write_string(fmt_num(ac.trail[k].lon, 5))
+      sb.write_char(']')
+    }
+    sb.write_string("]}")
+  }
+  sb.write_string("],\"conflicts\":[")
+  let conflicts = self.detect_conflicts()
+  for i = 0; i < conflicts.length(); i = i + 1 {
+    if i > 0 {
+      sb.write_char(',')
+    }
+    let c = conflicts[i]
+    sb.write_string("{\"icao_a\":")
+    sb.write_string(json_escape(c.icao_a))
+    sb.write_string(",\"callsign_a\":")
+    sb.write_string(json_escape(c.callsign_a))
+    sb.write_string(",\"icao_b\":")
+    sb.write_string(json_escape(c.icao_b))
+    sb.write_string(",\"callsign_b\":")
+    sb.write_string(json_escape(c.callsign_b))
+    sb.write_string(",\"severity\":")
+    sb.write_string(json_escape(severity_label(c.severity)))
+    sb.write_string(",\"current_horizontal_nm\":")
+    sb.write_string(fmt_num(c.current_horizontal_nm, 2))
+    sb.write_string(",\"current_vertical_ft\":")
+    sb.write_string(fmt_num(c.current_vertical_ft, 1))
+    sb.write_string(",\"cpa_horizontal_nm\":")
+    sb.write_string(fmt_num(c.cpa_horizontal_nm, 2))
+    sb.write_string(",\"cpa_vertical_ft\":")
+    sb.write_string(fmt_num(c.cpa_vertical_ft, 1))
+    sb.write_string(",\"time_to_cpa_sec\":")
+    sb.write_string(fmt_num(c.time_to_cpa_sec, 1))
+    sb.write_string(",\"closing_speed_kt\":")
+    sb.write_string(fmt_num(c.closing_speed_kt, 1))
+    sb.write_char('}')
+  }
+  sb.write_string("]}")
+  sb.to_string()
+}
+
+///|
+/// Export active aircraft positions and flight trails as an RFC 7946 GeoJSON `FeatureCollection`.
+pub fn AirspaceTracker::to_geojson(self : AirspaceTracker) -> String {
+  let sb = StringBuilder()
+  sb.write_string("{\"type\":\"FeatureCollection\",\"features\":[")
+  let list = self.list_aircraft()
+  let mut first = true
+  for ac in list {
+    match ac.position {
+      Some(p) => {
+        if !first {
+          sb.write_char(',')
+        }
+        first = false
+        sb.write_string(
+          "{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[",
+        )
+        sb.write_string(fmt_num(p.lon, 5))
+        sb.write_char(',')
+        sb.write_string(fmt_num(p.lat, 5))
+        sb.write_string("]},\"properties\":{\"icao24\":")
+        sb.write_string(json_escape(ac.icao24_hex))
+        sb.write_string(",\"callsign\":")
+        sb.write_string(opt_str_json(ac.callsign))
+        sb.write_string(",\"country\":")
+        sb.write_string(json_escape(ac.country))
+        sb.write_string(",\"altitude_ft\":")
+        sb.write_string(opt_int_json(ac.altitude_ft))
+        sb.write_string(",\"speed_kt\":")
+        sb.write_string(opt_double_json(ac.speed_kt, 1))
+        sb.write_string(",\"heading_deg\":")
+        sb.write_string(opt_double_json(ac.heading_deg, 1))
+        sb.write_string(",\"emergency\":")
+        sb.write_string(json_escape(emergency_label(ac.emergency)))
+        sb.write_string("}}")
+      }
+      None => ()
+    }
+    if ac.trail.length() >= 2 {
+      if !first {
+        sb.write_char(',')
+      }
+      first = false
+      sb.write_string(
+        "{\"type\":\"Feature\",\"geometry\":{\"type\":\"LineString\",\"coordinates\":[",
+      )
+      for k = 0; k < ac.trail.length(); k = k + 1 {
+        if k > 0 {
+          sb.write_char(',')
+        }
+        sb.write_char('[')
+        sb.write_string(fmt_num(ac.trail[k].lon, 5))
+        sb.write_char(',')
+        sb.write_string(fmt_num(ac.trail[k].lat, 5))
+        sb.write_char(']')
+      }
+      sb.write_string("]},\"properties\":{\"kind\":\"trail\",\"icao24\":")
+      sb.write_string(json_escape(ac.icao24_hex))
+      sb.write_string("}}")
+    }
+  }
+  sb.write_string("]}")
+  sb.to_string()
+}
