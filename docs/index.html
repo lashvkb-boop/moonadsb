@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MoonADSB — Pure-MoonBit 1090MHz Mode-S & ADS-B Radar Studio</title>
+  <style>
+    :root {
+      --bg: #070d14;
+      --panel: #0d1623;
+      --panel-2: #121f30;
+      --border: #1e3148;
+      --text: #e2edf8;
+      --muted: #7f9bb8;
+      --accent: #22d3ee;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f43f5e;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 22px;
+      background: linear-gradient(90deg, #09131f 0%, #0e1d30 100%);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .badge-dot {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: var(--green); box-shadow: 0 0 12px var(--green);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    h1 { margin: 0; font-size: 18px; letter-spacing: 0.4px; }
+    .subtitle { font-size: 12px; color: var(--muted); }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: var(--accent);
+    }
+    .pill.green {
+      background: rgba(52, 211, 153, 0.1);
+      border-color: rgba(52, 211, 153, 0.35);
+      color: var(--green);
+    }
+    nav.tabs {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      padding: 10px 22px;
+      background: #0a121d;
+      border-bottom: 1px solid var(--border);
+    }
+    nav.tabs button {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    nav.tabs button:hover { color: var(--text); background: var(--panel); }
+    nav.tabs button.active {
+      color: var(--accent);
+      background: rgba(34, 211, 238, 0.12);
+      border-color: rgba(34, 211, 238, 0.4);
+    }
+    main { max-width: 1440px; margin: 0 auto; padding: 18px 22px 36px; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .grid-radar {
+      display: grid;
+      grid-template-columns: minmax(420px, 1.15fr) minmax(360px, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 980px) { .grid-radar { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--accent);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin-bottom: 12px;
+    }
+    button.btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    button.btn:hover { border-color: var(--accent); color: var(--accent); }
+    button.btn.primary {
+      background: rgba(34, 211, 238, 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    button.btn.danger {
+      background: rgba(244, 63, 94, 0.15);
+      border-color: var(--red);
+      color: #fda4af;
+    }
+    label.toggle {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--muted); cursor: pointer;
+    }
+    #radarCanvas {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 580px;
+      background: radial-gradient(circle at center, #081c1a 0%, #050f16 68%, #040910 100%);
+      border-radius: 10px;
+      border: 1px solid #163638;
+      display: block;
+    }
+    .kpi-row {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      margin-bottom: 12px;
+    }
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .kpi .k { font-size: 11px; color: var(--muted); }
+    .kpi .v { font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--text); }
+    .alert-box {
+      background: rgba(244, 63, 94, 0.12);
+      border: 1px solid rgba(244, 63, 94, 0.5);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      font-family: var(--mono);
+    }
+    .alert-box.safe {
+      background: rgba(52, 211, 153, 0.08);
+      border-color: rgba(52, 211, 153, 0.35);
+      color: var(--green);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: var(--mono); }
+    th, td { padding: 6px 6px; border-bottom: 1px solid #162436; text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; }
+    tr.emg td { color: #fda4af; background: rgba(244, 63, 94, 0.08); }
+    .hex-feed {
+      margin-top: 10px;
+      background: #050a10;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #67e8f9;
+      max-height: 115px;
+      overflow-y: auto;
+    }
+    input[type="text"], input[type="number"], textarea {
+      width: 100%;
+      background: #060c14;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+    pre.json-out {
+      background: #050a10;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #a7f3d0;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+    .form-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+    .form-grid label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 3px; }
+    .bench-hero {
+      font-family: var(--mono); font-size: 36px; font-weight: 800; color: var(--green);
+      margin: 10px 0;
+    }
+    footer {
+      text-align: center; padding: 14px; font-size: 12px; color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+    a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="badge-dot"></span>
+      <div>
+        <h1>MoonADSB — 1090MHz Mode-S &amp; ADS-B Radar Studio</h1>
+        <div class="subtitle">100% Pure-MoonBit Protocol Engine · ICAO CRC-24 1-Bit FEC · CPR Geodesy · 3D TCAS CPA/TCPA</div>
+      </div>
+    </div>
+    <div class="pills">
+      <span class="pill green">Zero-Backend Client Engine</span>
+      <span class="pill">WASM-GC: 80.6 KB</span>
+      <span class="pill">ICAO Doc 9871 / DO-260B</span>
+      <a class="pill" href="https://github.com/lashvkb-boop/moonadsb" target="_blank">GitHub Repo ↗</a>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="active" data-tab="radar">📡 Live Airspace Radar &amp; TCAS (实时空域雷达)</button>
+    <button data-tab="dissector">🔬 Hex Frame &amp; 1-Bit FEC Dissector (帧剖析与纠错)</button>
+    <button data-tab="cpr">🌐 CPR Geodesic &amp; DF17 Encoder Lab (CPR 编解码)</button>
+    <button data-tab="bench">⚡ Live Browser Benchmark (实时压测)</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: LIVE RADAR -->
+    <section id="tab-radar" class="tab-pane active">
+      <div class="grid-radar">
+        <div class="card">
+          <h2>
+            <span>Pearl River Delta Sector (SZX 22.64°N, 113.81°E)</span>
+            <span id="simClock" style="font-family:var(--mono);color:var(--green)">T+0.0s</span>
+          </h2>
+          <div class="controls">
+            <button id="btnPlay" class="btn primary">▶ Start Live Feed</button>
+            <button id="btnStep" class="btn">⏭ Step +3s</button>
+            <button id="btnReset" class="btn">↺ Reset</button>
+            <button id="btnGeoJson" class="btn">⬇ Export GeoJSON</button>
+            <label class="toggle">
+              <input id="chkFecNoise" type="checkbox" checked />
+              Inject 1-Bit RF Noise (Demo CRC-24 FEC)
+            </label>
+          </div>
+          <canvas id="radarCanvas" width="600" height="600"></canvas>
+        </div>
+
+        <div class="card">
+          <h2><span>Airspace Telemetry &amp; 3D CPA/TCPA Alerts</span><span id="acCountBadge">0 AC</span></h2>
+          <div class="kpi-row">
+            <div class="kpi"><div class="k">Frames</div><div class="v" id="kpiFrames">0</div></div>
+            <div class="kpi"><div class="k">CPR Global</div><div class="v" id="kpiCpr" style="color:var(--accent)">0</div></div>
+            <div class="kpi"><div class="k">1-Bit FEC</div><div class="v" id="kpiFec" style="color:var(--amber)">0</div></div>
+            <div class="kpi"><div class="k">Conflicts</div><div class="v" id="kpiConflicts" style="color:var(--red)">0</div></div>
+          </div>
+
+          <div id="conflictBanner" class="alert-box safe">
+            No active separation violations. Click "Step +3s" or "Start Live Feed" to track converging traffic.
+          </div>
+
+          <div style="overflow-x:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>ICAO24</th>
+                  <th>Callsign</th>
+                  <th>Country</th>
+                  <th>Alt (ft)</th>
+                  <th>GS (kt)</th>
+                  <th>Hdg</th>
+                  <th>VR</th>
+                  <th>Sqwk</th>
+                </tr>
+              </thead>
+              <tbody id="aircraftTable"></tbody>
+            </table>
+          </div>
+
+          <h2 style="margin-top:14px"><span>Live 1090MHz DF17 Hex Feed</span></h2>
+          <div id="hexFeed" class="hex-feed">Waiting for Mode-S Extended Squitter frames...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DISSECTOR & FEC -->
+    <section id="tab-dissector" class="tab-pane">
+      <div class="grid-2">
+        <div class="card">
+          <h2><span>Mode-S / ADS-B Raw Hex or AVR Input</span></h2>
+          <div class="controls">
+            <button class="btn preset-hex" data-hex="8D4840D6202CC371C32CE0576098">TC4 KLM1023</button>
+            <button class="btn preset-hex" data-hex="8D40621D58C382D690C8AC2863A7">TC11 Pos Even</button>
+            <button class="btn preset-hex" data-hex="8D40621D58C386435CC412692AD6">TC11 Pos Odd</button>
+            <button class="btn preset-hex" data-hex="8D485020994409940838175B284F">TC19 Ground Vel</button>
+            <button class="btn preset-hex" data-hex="8DA05F219B06B6AF189400CBC33F">TC19 Airspeed</button>
+          </div>
+          <input id="hexInput" type="text" value="8D4840D6202CC371C32CE0576098" />
+          <div class="controls" style="margin-top:10px">
+            <button id="btnDissect" class="btn primary">Decode Frame</button>
+            <button id="btnFlipBit" class="btn danger">⚡ Flip 1 Random RF Bit</button>
+            <label class="toggle">
+              <input id="chkEnableFec" type="checkbox" checked />
+              Enable ICAO CRC-24 1-Bit FEC Auto-Repair
+            </label>
+          </div>
+          <div id="fecNotice" style="font-size:12px;color:var(--amber);font-family:var(--mono);margin-bottom:8px;"></div>
+        </div>
+
+        <div class="card">
+          <h2><span>Decoded Protocol Structure (Pure MoonBit Output)</span></h2>
+          <pre id="dissectOut" class="json-out"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CPR & ENCODER LAB -->
+    <section id="tab-cpr" class="tab-pane">
+      <div class="grid-2">
+        <div class="card">
+          <h2><span>Global Airborne CPR Pair Solver (Even + Odd)</span></h2>
+          <label style="font-size:12px;color:var(--muted)">Even DF17 Frame (F=0)</label>
+          <input id="cprEvenInput" type="text" value="8D40621D58C382D690C8AC2863A7" style="margin-bottom:8px" />
+          <label style="font-size:12px;color:var(--muted)">Odd DF17 Frame (F=1)</label>
+          <input id="cprOddInput" type="text" value="8D40621D58C386435CC412692AD6" style="margin-bottom:10px" />
+          <button id="btnSolveCpr" class="btn primary">Solve Global WGS-84 Position</button>
+          <pre id="cprOut" class="json-out" style="margin-top:10px"></pre>
+        </div>
+
+        <div class="card">
+          <h2><span>Synthetic Mode-S DF17 Encoder &amp; Radar Injector</span></h2>
+          <div class="form-grid">
+            <div><label>ICAO24</label><input id="encIcao" type="text" value="780F99" /></div>
+            <div><label>Callsign</label><input id="encCs" type="text" value="MOON26" /></div>
+            <div><label>Lat (°)</label><input id="encLat" type="number" step="0.01" value="22.55" /></div>
+            <div><label>Lon (°)</label><input id="encLon" type="number" step="0.01" value="113.95" /></div>
+            <div><label>Alt (ft)</label><input id="encAlt" type="number" value="18500" /></div>
+            <div><label>GS (kt)</label><input id="encSpd" type="number" value="390" /></div>
+            <div><label>Hdg (°)</label><input id="encHdg" type="number" value="315" /></div>
+            <div><label>VR (fpm)</label><input id="encVr" type="number" value="1280" /></div>
+          </div>
+          <div class="controls">
+            <button id="btnEncode" class="btn primary">Encode Valid DF17 Burst</button>
+            <button id="btnInjectRadar" class="btn">📡 Inject Into Live Radar</button>
+          </div>
+          <pre id="encOut" class="json-out"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: BENCHMARK -->
+    <section id="tab-bench" class="tab-pane">
+      <div class="card">
+        <h2><span>In-Browser MoonBit Engine Throughput Benchmark</span></h2>
+        <p style="font-size:13px;color:var(--muted)">
+          Runs full ICAO CRC-24 parity validation + Mode-S DF17 bitfield decoding directly inside your browser using the compiled MoonBit release module (zero Web Workers, single-thread peak throughput).
+        </p>
+        <div class="controls">
+          <button id="btnBench10k" class="btn">Run 10,000 Frames</button>
+          <button id="btnBench50k" class="btn primary">Run 50,000 Frames</button>
+          <button id="btnBench200k" class="btn">Run 200,000 Frames</button>
+        </div>
+        <div id="benchResult" class="bench-hero">Ready</div>
+        <pre id="benchDetail" class="json-out">Click any benchmark button above to measure real-time decoding performance on your CPU.</pre>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Built with <strong>MoonBit v1.0-rc2</strong> for <strong>MoonBit Open Source Hackathon 2026 (Dec / Q2)</strong> ·
+    Apache-2.0 Licensed · Zero External Dependencies ·
+    <a href="https://github.com/lashvkb-boop/moonadsb" target="_blank">github.com/lashvkb-boop/moonadsb</a>
+  </footer>
+
+  <script type="module">
+    import * as moonadsb from "./moonadsb_bridge.js";
+
+    // Tab switching
+    document.querySelectorAll("nav.tabs button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // ---------------- TAB 1: LIVE RADAR ----------------
+    const RX_LAT = 22.6393;
+    const RX_LON = 113.8107;
+    const RANGE_NM = 45.0;
+    const canvas = document.getElementById("radarCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let simTime = 0.0;
+    let running = false;
+    let timer = null;
+    let sweepAngle = 0.0;
+    let latestSnapshot = JSON.parse(moonadsb.radar_reset(RX_LAT, RX_LON));
+    const recentHex = [];
+
+    function latLonToCanvas(lat, lon) {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const pxPerNm = (canvas.width * 0.44) / RANGE_NM;
+      const dxNm = (lon - RX_LON) * 60.0 * Math.cos((RX_LAT * Math.PI) / 180.0);
+      const dyNm = (lat - RX_LAT) * 60.0;
+      return [cx + dxNm * pxPerNm, cy - dyNm * pxPerNm];
+    }
+
+    function renderRadar() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const maxR = w * 0.44;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Range rings
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.18)";
+      ctx.lineWidth = 1;
+      for (const ringNm of [10, 20, 30, 45]) {
+        const r = (ringNm / RANGE_NM) * maxR;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(127, 155, 184, 0.7)";
+        ctx.font = "10px monospace";
+        ctx.fillText(ringNm + " NM", cx + 4, cy - r + 12);
+      }
+
+      // Crosshairs
+      ctx.beginPath();
+      ctx.moveTo(cx - maxR, cy); ctx.lineTo(cx + maxR, cy);
+      ctx.moveTo(cx, cy - maxR); ctx.lineTo(cx, cy + maxR);
+      ctx.stroke();
+
+      // Rotating sweep wedge
+      const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, maxR);
+      grad.addColorStop(0, "rgba(34, 211, 238, 0.20)");
+      grad.addColorStop(1, "rgba(34, 211, 238, 0.01)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, maxR, sweepAngle - 0.32, sweepAngle);
+      ctx.closePath();
+      ctx.fill();
+
+      // Receiver marker (SZX)
+      ctx.fillStyle = "#22d3ee";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = "bold 10px monospace";
+      ctx.fillText("RX: SZX", cx + 7, cy + 4);
+
+      const acMap = new Map();
+      for (const ac of latestSnapshot.aircraft || []) {
+        acMap.set(ac.icao24, ac);
+        // Trail
+        if (ac.trail && ac.trail.length >= 2) {
+          ctx.strokeStyle = ac.emergency !== "None"
+            ? "rgba(244, 63, 94, 0.55)"
+            : "rgba(34, 211, 238, 0.45)";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ac.trail.forEach(([tLat, tLon], i) => {
+            const [tx, ty] = latLonToCanvas(tLat, tLon);
+            if (i === 0) ctx.moveTo(tx, ty); else ctx.lineTo(tx, ty);
+          });
+          ctx.stroke();
+        }
+      }
+
+      // Conflict lines
+      for (const c of latestSnapshot.conflicts || []) {
+        const a = acMap.get(c.icao_a);
+        const b = acMap.get(c.icao_b);
+        if (a && b && a.lat != null && b.lat != null) {
+          const [ax, ay] = latLonToCanvas(a.lat, a.lon);
+          const [bx, by] = latLonToCanvas(b.lat, b.lon);
+          ctx.save();
+          ctx.strokeStyle = c.severity === "LOSS_OF_SEPARATION" ? "#f43f5e" : "#fbbf24";
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+          ctx.stroke();
+          ctx.restore();
+          const mx = (ax + bx) / 2;
+          const my = (ay + by) / 2;
+          ctx.fillStyle = "#f43f5e";
+          ctx.font = "bold 11px monospace";
+          ctx.fillText(`${c.severity} CPA ${c.cpa_horizontal_nm}NM / ${c.time_to_cpa_sec}s`, mx - 68, my - 8);
+        }
+      }
+
+      // Aircraft blips & velocity vectors
+      for (const ac of latestSnapshot.aircraft || []) {
+        if (ac.lat == null || ac.lon == null) continue;
+        const [x, y] = latLonToCanvas(ac.lat, ac.lon);
+        const isEmg = ac.emergency !== "None" || ac.squawk === "7700";
+        const color = isEmg ? "#f43f5e" : "#34d399";
+
+        // Velocity vector (60s lookahead)
+        if (ac.heading_deg != null && ac.speed_kt != null) {
+          const rad = (ac.heading_deg * Math.PI) / 180.0;
+          const vecLen = Math.min(36, (ac.speed_kt / 450.0) * 28);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + Math.sin(rad) * vecLen, y - Math.cos(rad) * vecLen);
+          ctx.stroke();
+        }
+
+        // Rotated aircraft chevron
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(((ac.heading_deg || 0) * Math.PI) / 180.0);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, -7);
+        ctx.lineTo(5, 6);
+        ctx.lineTo(0, 3);
+        ctx.lineTo(-5, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        if (isEmg) {
+          ctx.strokeStyle = "rgba(244, 63, 94, 0.8)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(x, y, 13, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Datablock
+        const cs = ac.callsign || ac.icao24;
+        const fl = ac.altitude_ft != null ? "FL" + Math.round(ac.altitude_ft / 100) : "FL---";
+        const gs = ac.speed_kt != null ? Math.round(ac.speed_kt) + "kt" : "---";
+        ctx.fillStyle = isEmg ? "#fda4af" : "#e2edf8";
+        ctx.font = "bold 11px monospace";
+        ctx.fillText(cs + (isEmg ? " [7700]" : ""), x + 10, y - 4);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "10px monospace";
+        ctx.fillText(`${fl} ${gs}`, x + 10, y + 9);
+      }
+    }
+
+    function updateTelemetryUI() {
+      const s = latestSnapshot.stats;
+      document.getElementById("simClock").textContent = `T+${simTime.toFixed(1)}s`;
+      document.getElementById("kpiFrames").textContent = s.total_frames;
+      document.getElementById("kpiCpr").textContent = s.cpr_global_fixes;
+      document.getElementById("kpiFec").textContent = s.fec_recovered_frames;
+      const conflicts = latestSnapshot.conflicts || [];
+      document.getElementById("kpiConflicts").textContent = conflicts.length;
+      document.getElementById("acCountBadge").textContent = `${latestSnapshot.aircraft.length} AC`;
+
+      const banner = document.getElementById("conflictBanner");
+      if (conflicts.length > 0) {
+        banner.className = "alert-box";
+        banner.innerHTML = conflicts.map((c) =>
+          `🚨 <b>${c.severity}</b>: ${c.callsign_a} ↔ ${c.callsign_b} | Now: ${c.current_horizontal_nm} NM / ${c.current_vertical_ft} ft | CPA: <b>${c.cpa_horizontal_nm} NM / ${c.cpa_vertical_ft} ft</b> in <b>${c.time_to_cpa_sec}s</b> (Closing ${c.closing_speed_kt} kt)`
+        ).join("<br/>");
+      } else {
+        banner.className = "alert-box safe";
+        banner.textContent = "✓ Airspace Separation Nominal (RVSM >= 5 NM or >= 1,000 ft vertical).";
+      }
+
+      const tbody = document.getElementById("aircraftTable");
+      tbody.innerHTML = (latestSnapshot.aircraft || []).map((ac) => {
+        const isEmg = ac.emergency !== "None" || ac.squawk === "7700";
+        const vr = ac.vertical_rate_fpm != null ? (ac.vertical_rate_fpm > 0 ? "+" : "") + ac.vertical_rate_fpm : "-";
+        return `<tr class="${isEmg ? "emg" : ""}">
+          <td>${ac.icao24}</td>
+          <td><b>${ac.callsign || "-"}</b></td>
+          <td>${ac.country}</td>
+          <td>${ac.altitude_ft ?? "-"}</td>
+          <td>${ac.speed_kt ?? "-"}</td>
+          <td>${ac.heading_deg != null ? ac.heading_deg + "°" : "-"}</td>
+          <td>${vr}</td>
+          <td>${ac.squawk || "-"}</td>
+        </tr>`;
+      }).join("");
+
+      document.getElementById("hexFeed").innerHTML = recentHex
+        .slice(-8)
+        .reverse()
+        .map((line) => `<div>*${line};</div>`)
+        .join("");
+    }
+
+    function stepSimulation(deltaSec = 3.0) {
+      const injectNoise = document.getElementById("chkFecNoise").checked;
+      const out = JSON.parse(moonadsb.radar_step_prd(simTime, injectNoise));
+      latestSnapshot = out.snapshot;
+      for (const h of out.sample_hex || []) recentHex.push(h);
+      simTime += deltaSec;
+      updateTelemetryUI();
+      renderRadar();
+    }
+
+    document.getElementById("btnStep").addEventListener("click", () => stepSimulation(3.0));
+    document.getElementById("btnPlay").addEventListener("click", (e) => {
+      running = !running;
+      e.target.textContent = running ? "⏸ Pause Feed" : "▶ Start Live Feed";
+      if (running) {
+        timer = setInterval(() => stepSimulation(3.0), 650);
+      } else {
+        clearInterval(timer);
+      }
+    });
+    document.getElementById("btnReset").addEventListener("click", () => {
+      simTime = 0.0;
+      recentHex.length = 0;
+      latestSnapshot = JSON.parse(moonadsb.radar_reset(RX_LAT, RX_LON));
+      stepSimulation(3.0);
+    });
+    document.getElementById("btnGeoJson").addEventListener("click", () => {
+      const gj = moonadsb.radar_geojson();
+      const blob = new Blob([gj], { type: "application/geo+json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "moonadsb_airspace.geojson";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Smooth radar sweep loop
+    function animateSweep() {
+      sweepAngle = (sweepAngle + 0.035) % (Math.PI * 2);
+      renderRadar();
+      requestAnimationFrame(animateSweep);
+    }
+
+    // Initialize with 2 steps so radar looks alive immediately on load!
+    stepSimulation(5.0);
+    stepSimulation(5.0);
+    animateSweep();
+
+    // ---------------- TAB 2: DISSECTOR ----------------
+    function runDissect() {
+      const hex = document.getElementById("hexInput").value.trim();
+      const fec = document.getElementById("chkEnableFec").checked;
+      const res = JSON.parse(moonadsb.dissect_hex(hex, fec));
+      document.getElementById("dissectOut").textContent = JSON.stringify(res, null, 2);
+      const notice = document.getElementById("fecNotice");
+      if (res.ok && res.fec_corrected_bit != null) {
+        notice.textContent = `✓ CRC-24 1-Bit FEC AUTOMATICALLY REPAIRED BIT #${res.fec_corrected_bit}! Recovered valid frame: ${res.raw_hex}`;
+      } else if (!res.ok) {
+        notice.textContent = `✗ ${res.error}: ${res.detail}`;
+      } else {
+        notice.textContent = "✓ Clean ICAO CRC-24 Syndrome == 0x000000 (0 bit errors).";
+      }
+    }
+    document.querySelectorAll(".preset-hex").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.getElementById("hexInput").value = b.dataset.hex;
+        runDissect();
+      });
+    });
+    document.getElementById("btnDissect").addEventListener("click", runDissect);
+    document.getElementById("chkEnableFec").addEventListener("change", runDissect);
+    document.getElementById("btnFlipBit").addEventListener("click", () => {
+      const cur = document.getElementById("hexInput").value.trim();
+      const bit = Math.floor(Math.random() * 112);
+      const bad = moonadsb.corrupt_bit_hex(cur, bit);
+      if (bad) {
+        document.getElementById("hexInput").value = bad;
+        runDissect();
+      }
+    });
+    runDissect();
+
+    // ---------------- TAB 3: CPR & ENCODER ----------------
+    function runCpr() {
+      const ev = document.getElementById("cprEvenInput").value.trim();
+      const od = document.getElementById("cprOddInput").value.trim();
+      const res = JSON.parse(moonadsb.decode_cpr_pair_json(ev, od, true));
+      document.getElementById("cprOut").textContent = JSON.stringify(res, null, 2);
+    }
+    document.getElementById("btnSolveCpr").addEventListener("click", runCpr);
+    runCpr();
+
+    let lastEncoded = null;
+    function runEncode() {
+      const jsonStr = moonadsb.encode_custom_frames_json(
+        document.getElementById("encIcao").value.trim(),
+        document.getElementById("encCs").value.trim(),
+        parseFloat(document.getElementById("encLat").value),
+        parseFloat(document.getElementById("encLon").value),
+        parseInt(document.getElementById("encAlt").value, 10),
+        parseFloat(document.getElementById("encSpd").value),
+        parseFloat(document.getElementById("encHdg").value),
+        parseInt(document.getElementById("encVr").value, 10)
+      );
+      lastEncoded = JSON.parse(jsonStr);
+      document.getElementById("encOut").textContent = JSON.stringify(lastEncoded, null, 2);
+    }
+    document.getElementById("btnEncode").addEventListener("click", runEncode);
+    document.getElementById("btnInjectRadar").addEventListener("click", () => {
+      if (!lastEncoded) runEncode();
+      const now = simTime * 1000.0;
+      for (const key of ["id", "pos_even", "pos_odd", "velocity"]) {
+        const resp = JSON.parse(moonadsb.radar_ingest_hex(lastEncoded[key], now, true));
+        latestSnapshot = resp.snapshot;
+        recentHex.push(lastEncoded[key]);
+      }
+      updateTelemetryUI();
+      renderRadar();
+      document.querySelector('nav.tabs button[data-tab="radar"]').click();
+    });
+    runEncode();
+
+    // ---------------- TAB 4: BENCHMARK ----------------
+    function runBench(count) {
+      const t0 = performance.now();
+      const ok = moonadsb.run_bench_frames(count);
+      const ms = performance.now() - t0;
+      const fps = Math.round(ok / (ms / 1000.0));
+      const usPerFrame = ((ms * 1000.0) / ok).toFixed(2);
+      document.getElementById("benchResult").textContent = `${fps.toLocaleString()} frames/sec`;
+      document.getElementById("benchDetail").textContent = JSON.stringify({
+        engine: "lashvkb/moonadsb v0.1.0 (Pure MoonBit -> JS ESM Release)",
+        frames_decoded: ok,
+        elapsed_ms: Number(ms.toFixed(2)),
+        throughput_frames_per_sec: fps,
+        latency_us_per_frame: Number(usPerFrame),
+        wasm_gc_binary_bytes: 80624,
+        zero_dependencies: true,
+      }, null, 2);
+    }
+    document.getElementById("btnBench10k").addEventListener("click", () => runBench(10000));
+    document.getElementById("btnBench50k").addEventListener("click", () => runBench(50000));
+    document.getElementById("btnBench200k").addEventListener("click", () => runBench(200000));
+  </script>
+</body>
+</html>
