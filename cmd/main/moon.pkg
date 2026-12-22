@@ -1,0 +1,8 @@
+import {
+  "lashvkb/moonadsb",
+  "lashvkb/moonadsb/cpr",
+}
+
+supported_targets = "all"
+
+pkgtype(kind: "executable")
