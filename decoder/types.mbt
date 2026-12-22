@@ -1,0 +1,192 @@
+///|
+/// Aircraft emitter wake-vortex category (TC 1-4).
+#derive(Eq, Debug)
+pub(all) enum AircraftCategory {
+  NoInfo
+  Light // < 15,500 lbs
+  Small // 15,500 to 75,000 lbs
+  Large // 75,000 to 300,000 lbs
+  HighVortexLarge // B757
+  Heavy // > 300,000 lbs
+  HighPerformance // > 5g, > 400 kt
+  Rotorcraft
+  GliderSailplane
+  LighterThanAir
+  Parachutist
+  Ultralight
+  UnmannedAerialVehicle
+  SpaceVehicle
+  SurfaceEmergencyVehicle
+  SurfaceServiceVehicle
+  PointObstacle
+  Reserved(Int32, Int32)
+}
+
+///|
+/// Altitude reference source (Barometric vs GNSS geometric height).
+#derive(Eq, Debug)
+pub(all) enum AltitudeKind {
+  Barometric
+  Gnss
+}
+
+///|
+/// Surveillance status bits in ADS-B airborne position messages.
+#derive(Eq, Debug)
+pub(all) enum SurveillanceStatus {
+  NoCondition
+  PermanentAlert
+  TemporaryAlert
+  SpiCondition
+}
+
+///|
+/// Airborne velocity kind (ground speed vector vs heading + IAS/TAS).
+#derive(Eq, Debug)
+pub(all) enum VelocityKind {
+  GroundSpeed
+  IndicatedAirspeed
+  TrueAirspeed
+}
+
+///|
+/// Vertical rate measurement source.
+#derive(Eq, Debug)
+pub(all) enum VerticalRateSource {
+  Gnss
+  Barometric
+}
+
+///|
+/// TC 28 Aircraft Emergency / Priority status codes.
+#derive(Eq, Debug)
+pub(all) enum EmergencyState {
+  NoEmergency
+  GeneralEmergency
+  LifeguardMedical
+  MinimumFuel
+  NoCommunications
+  UnlawfulInterference
+  DownedAircraft
+  Reserved(Int32)
+}
+
+///|
+/// Decoded ADS-B Extended Squitter (DF17 / DF18) payload variants.
+#derive(Eq, Debug)
+pub(all) enum AdsbMessage {
+  /// TC 1-4: Aircraft identification & wake-vortex category.
+  Identification(
+    type_code~ : Int32,
+    category~ : AircraftCategory,
+    callsign~ : String,
+  )
+  /// TC 5-8: Surface position with non-linear movement speed, track, and CPR.
+  SurfacePosition(
+    type_code~ : Int32,
+    ground_speed_kt~ : Double?,
+    track_deg~ : Double?,
+    odd~ : Bool,
+    lat_cpr~ : Int32,
+    lon_cpr~ : Int32,
+  )
+  /// TC 9-18 (Baro) & TC 20-22 (GNSS): Airborne position with altitude and 17-bit CPR.
+  AirbornePosition(
+    type_code~ : Int32,
+    surveillance~ : SurveillanceStatus,
+    altitude_ft~ : Int32?,
+    altitude_kind~ : AltitudeKind,
+    odd~ : Bool,
+    lat_cpr~ : Int32,
+    lon_cpr~ : Int32,
+    nic_radius_nm~ : Double?,
+  )
+  /// TC 19: Airborne velocity (groundspeed or airspeed), track/heading, vertical rate.
+  AirborneVelocity(
+    subtype~ : Int32,
+    kind~ : VelocityKind,
+    speed_kt~ : Double?,
+    heading_deg~ : Double?,
+    vertical_rate_fpm~ : Int32?,
+    vr_source~ : VerticalRateSource,
+    gnss_baro_diff_ft~ : Int32?,
+  )
+  /// TC 28: Aircraft emergency / priority status & Mode-A squawk.
+  AircraftStatus(
+    subtype~ : Int32,
+    emergency~ : EmergencyState,
+    squawk~ : String,
+  )
+  /// TC 29: Target State & Status (MCP/FCU selected altitude, QNH hPa, autopilot flags).
+  TargetStateStatus(
+    subtype~ : Int32,
+    selected_alt_ft~ : Int32?,
+    qnh_hpa~ : Double?,
+    selected_heading_deg~ : Double?,
+    autopilot~ : Bool,
+    vnav~ : Bool,
+    alt_hold~ : Bool,
+    approach~ : Bool,
+    lnav~ : Bool,
+    tcas_operational~ : Bool,
+  )
+  /// TC 31: Aircraft operational status (ADS-B version 0/1/2, NACp, SIL, NIC).
+  OperationalStatus(
+    subtype~ : Int32,
+    adsb_version~ : Int32,
+    nac_p~ : Int32,
+    sil~ : Int32,
+    nic_supplement~ : Int32,
+  )
+  /// Unsupported or reserved Type Code.
+  UnknownAdsb(type_code~ : Int32)
+}
+
+///|
+/// Decoded Mode-S frame envelope (DF0..DF21).
+#derive(Eq, Debug)
+pub(all) enum ModeSPayload {
+  /// DF0: Short air-to-air surveillance (ACAS/TCAS).
+  ShortAcas(vertical_status_ground~ : Bool, altitude_ft~ : Int32?)
+  /// DF4: Surveillance altitude reply.
+  SurveillanceAltitude(flight_status~ : Int32, altitude_ft~ : Int32?)
+  /// DF5: Surveillance identity (squawk) reply.
+  SurveillanceIdentity(flight_status~ : Int32, squawk~ : String)
+  /// DF11: All-call reply.
+  AllCallReply(capability~ : Int32)
+  /// DF16: Long air-to-air surveillance (ACAS).
+  LongAcas(vertical_status_ground~ : Bool, altitude_ft~ : Int32?)
+  /// DF17: Extended Squitter (ADS-B).
+  ExtendedSquitter(capability~ : Int32, message~ : AdsbMessage)
+  /// DF18: Extended Squitter non-transponder (TIS-B / ADS-R).
+  TisbAdsr(control_field~ : Int32, message~ : AdsbMessage)
+  /// DF20: Comm-B altitude reply.
+  CommBAltitude(flight_status~ : Int32, altitude_ft~ : Int32?)
+  /// DF21: Comm-B identity reply.
+  CommBIdentity(flight_status~ : Int32, squawk~ : String)
+  /// Any other downlink format.
+  OtherDownlink(df~ : Int32)
+}
+
+///|
+/// Top-level decoded Mode-S / ADS-B frame with metadata and CRC/FEC status.
+#derive(Eq, Debug)
+pub(all) struct DecodedFrame {
+  downlink_format : Int32
+  icao24 : Int32
+  icao24_hex : String
+  country : String
+  crc_valid : Bool
+  fec_corrected_bit : Int32?
+  payload : ModeSPayload
+  raw_hex : String
+}
+
+///|
+/// Errors encountered while decoding a Mode-S / ADS-B frame.
+#derive(Eq, Debug)
+pub(all) enum DecodeError {
+  InvalidHex
+  InvalidLength(Int32)
+  InvalidCrc(Int32)
+}

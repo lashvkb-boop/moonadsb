@@ -1,0 +1,130 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "lashvkb/moonadsb/decoder"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn decode_ac12_altitude(Int32) -> Int32?
+
+pub fn decode_ac13_altitude(Int32) -> Int32?
+
+pub fn decode_adsb_me(Array[Int32]) -> AdsbMessage
+
+pub fn decode_bytes(Array[Int32], enable_fec? : Bool) -> Result[DecodedFrame, DecodeError]
+
+pub fn decode_hex(String, enable_fec? : Bool) -> Result[DecodedFrame, DecodeError]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum AdsbMessage {
+  Identification(type_code~ : Int32, category~ : AircraftCategory, callsign~ : String)
+  SurfacePosition(type_code~ : Int32, ground_speed_kt~ : Double?, track_deg~ : Double?, odd~ : Bool, lat_cpr~ : Int32, lon_cpr~ : Int32)
+  AirbornePosition(type_code~ : Int32, surveillance~ : SurveillanceStatus, altitude_ft~ : Int32?, altitude_kind~ : AltitudeKind, odd~ : Bool, lat_cpr~ : Int32, lon_cpr~ : Int32, nic_radius_nm~ : Double?)
+  AirborneVelocity(subtype~ : Int32, kind~ : VelocityKind, speed_kt~ : Double?, heading_deg~ : Double?, vertical_rate_fpm~ : Int32?, vr_source~ : VerticalRateSource, gnss_baro_diff_ft~ : Int32?)
+  AircraftStatus(subtype~ : Int32, emergency~ : EmergencyState, squawk~ : String)
+  TargetStateStatus(subtype~ : Int32, selected_alt_ft~ : Int32?, qnh_hpa~ : Double?, selected_heading_deg~ : Double?, autopilot~ : Bool, vnav~ : Bool, alt_hold~ : Bool, approach~ : Bool, lnav~ : Bool, tcas_operational~ : Bool)
+  OperationalStatus(subtype~ : Int32, adsb_version~ : Int32, nac_p~ : Int32, sil~ : Int32, nic_supplement~ : Int32)
+  UnknownAdsb(type_code~ : Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum AircraftCategory {
+  NoInfo
+  Light
+  Small
+  Large
+  HighVortexLarge
+  Heavy
+  HighPerformance
+  Rotorcraft
+  GliderSailplane
+  LighterThanAir
+  Parachutist
+  Ultralight
+  UnmannedAerialVehicle
+  SpaceVehicle
+  SurfaceEmergencyVehicle
+  SurfaceServiceVehicle
+  PointObstacle
+  Reserved(Int32, Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum AltitudeKind {
+  Barometric
+  Gnss
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DecodeError {
+  InvalidHex
+  InvalidLength(Int32)
+  InvalidCrc(Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DecodedFrame {
+  downlink_format : Int32
+  icao24 : Int32
+  icao24_hex : String
+  country : String
+  crc_valid : Bool
+  fec_corrected_bit : Int32?
+  payload : ModeSPayload
+  raw_hex : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EmergencyState {
+  NoEmergency
+  GeneralEmergency
+  LifeguardMedical
+  MinimumFuel
+  NoCommunications
+  UnlawfulInterference
+  DownedAircraft
+  Reserved(Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ModeSPayload {
+  ShortAcas(vertical_status_ground~ : Bool, altitude_ft~ : Int32?)
+  SurveillanceAltitude(flight_status~ : Int32, altitude_ft~ : Int32?)
+  SurveillanceIdentity(flight_status~ : Int32, squawk~ : String)
+  AllCallReply(capability~ : Int32)
+  LongAcas(vertical_status_ground~ : Bool, altitude_ft~ : Int32?)
+  ExtendedSquitter(capability~ : Int32, message~ : AdsbMessage)
+  TisbAdsr(control_field~ : Int32, message~ : AdsbMessage)
+  CommBAltitude(flight_status~ : Int32, altitude_ft~ : Int32?)
+  CommBIdentity(flight_status~ : Int32, squawk~ : String)
+  OtherDownlink(df~ : Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SurveillanceStatus {
+  NoCondition
+  PermanentAlert
+  TemporaryAlert
+  SpiCondition
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum VelocityKind {
+  GroundSpeed
+  IndicatedAirspeed
+  TrueAirspeed
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum VerticalRateSource {
+  Gnss
+  Barometric
+}
+
+// Type aliases
+
+// Traits
