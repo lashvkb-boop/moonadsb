@@ -1,0 +1,43 @@
+name: MoonADSB CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install MoonBit Toolchain
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Check & Format Verification
+        run: |
+          moon version
+          moon check
+
+      - name: Run Tests Across All Backends (JS, WASM-GC, WASM)
+        run: |
+          moon test --target js
+          moon test --target wasm-gc
+          moon test --target wasm
+
+      - name: Release Builds & CLI Smoke Test
+        run: |
+          moon build --target js --release
+          moon build --target wasm-gc --release
+          moon build --target wasm --release
+          moon run cmd/main
+          moon run cmd/bench
