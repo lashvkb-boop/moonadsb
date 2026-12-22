@@ -1,0 +1,17 @@
+import {
+  "lashvkb/moonadsb",
+  "lashvkb/moonadsb/crc24",
+  "lashvkb/moonadsb/icao",
+  "lashvkb/moonadsb/cpr",
+  "lashvkb/moonadsb/decoder",
+  "lashvkb/moonadsb/encoder",
+  "lashvkb/moonadsb/tracker",
+}
+
+supported_targets = "all"
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: { "js": { "format": "esm" } },
+)
