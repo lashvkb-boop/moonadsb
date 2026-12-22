@@ -1,0 +1,87 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "lashvkb/moonadsb/tracker"
+
+import {
+  "lashvkb/moonadsb/cpr",
+  "lashvkb/moonadsb/decoder",
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct AircraftState {
+  icao24 : Int32
+  icao24_hex : String
+  country : String
+  mut callsign : String?
+  mut category : @decoder.AircraftCategory
+  mut position : @cpr.GeoPoint?
+  mut altitude_ft : Int32?
+  mut selected_alt_ft : Int32?
+  mut qnh_hpa : Double?
+  mut speed_kt : Double?
+  mut heading_deg : Double?
+  mut vertical_rate_fpm : Int32?
+  mut squawk : String?
+  mut emergency : @decoder.EmergencyState
+  mut on_ground : Bool
+  mut adsb_version : Int32?
+  mut nic_radius_nm : Double?
+  mut last_seen_ms : Int64
+  mut message_count : Int32
+  mut cpr_even : CprSlot?
+  mut cpr_odd : CprSlot?
+  trail : Array[TrailPoint]
+}
+
+pub struct AirspaceTracker {
+  receiver_pos : @cpr.GeoPoint?
+  receiver_alt_ft : Double
+  max_trail_points : Int32
+  cpr_pair_window_ms : Int64
+  aircraft : Map[Int32, AircraftState]
+  stats : TrackerStats
+}
+pub fn AirspaceTracker::aircraft_count(Self) -> Int32
+pub fn AirspaceTracker::get_aircraft(Self, Int32) -> AircraftState?
+pub fn AirspaceTracker::ingest_decoded(Self, @decoder.DecodedFrame, Int64) -> AircraftState
+pub fn AirspaceTracker::ingest_hex(Self, String, Int64, enable_fec? : Bool) -> Result[@decoder.DecodedFrame, @decoder.DecodeError]
+pub fn AirspaceTracker::ingest_sbs1_line(Self, String, Int64) -> Bool
+pub fn AirspaceTracker::list_aircraft(Self) -> Array[AircraftState]
+pub fn AirspaceTracker::new(receiver_pos? : @cpr.GeoPoint?, receiver_alt_ft? : Double, max_trail_points? : Int32, cpr_pair_window_ms? : Int64) -> Self
+pub fn AirspaceTracker::prune_stale(Self, Int64, Int64) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CprSlot {
+  lat_cpr : Int32
+  lon_cpr : Int32
+  timestamp_ms : Int64
+  surface : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TrackerStats {
+  mut total_frames : Int32
+  mut valid_frames : Int32
+  mut fec_recovered_frames : Int32
+  mut invalid_frames : Int32
+  mut cpr_global_fixes : Int32
+  mut cpr_local_fixes : Int32
+  mut sbs1_messages : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TrailPoint {
+  lat : Double
+  lon : Double
+  altitude_ft : Int32?
+  timestamp_ms : Int64
+}
+
+// Type aliases
+
+// Traits
