@@ -1,0 +1,55 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "lashvkb/moonadsb/crc24"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const ICAO_CRC24_POLY : Int32 = 0xFFF409
+
+pub fn bit_get(Array[Int32], Int32) -> Int32
+
+pub fn bits_extract(Array[Int32], Int32, Int32) -> Int32
+
+pub fn bytes_to_hex(Array[Int32]) -> String
+
+pub fn crc24_check(Array[Int32]) -> Bool
+
+pub fn crc24_fix_single_bit(Array[Int32]) -> FecResult
+
+pub fn crc24_payload(Array[Int32]) -> Int32
+
+pub fn crc24_stamp(Array[Int32]) -> Array[Int32]
+
+pub fn crc24_syndrome(Array[Int32]) -> Int32
+
+pub fn flip_bit(Array[Int32], Int32) -> Array[Int32]
+
+pub fn hex_to_bytes(String) -> Array[Int32]?
+
+pub fn parse_avr_line(String) -> RawFrame?
+
+pub fn parse_beast_stream(Array[Int32]) -> Array[RawFrame]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct FecResult {
+  bytes : Array[Int32]
+  valid : Bool
+  corrected_bit : Int32?
+  syndrome : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawFrame {
+  bytes : Array[Int32]
+  timestamp_us : Int64?
+  signal_level : Int32?
+}
+
+// Type aliases
+
+// Traits
