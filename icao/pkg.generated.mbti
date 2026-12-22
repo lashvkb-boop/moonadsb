@@ -1,0 +1,49 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "lashvkb/moonadsb/icao"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn classify_squawk(String) -> SquawkAlert
+
+pub fn country_name(Int32) -> String
+
+pub fn decode_callsign(Int32, Int32, Int32, Int32, Int32, Int32) -> String
+
+pub fn decode_id13_squawk(Int32) -> String
+
+pub fn encode_callsign(String) -> Array[Int32]
+
+pub fn encode_id13_squawk(String) -> Int32?
+
+pub fn format_icao24(Int32) -> String
+
+pub fn lookup_country(Int32) -> CountryAllocation?
+
+pub fn parse_icao24(String) -> Int32?
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct CountryAllocation {
+  start : Int32
+  end : Int32
+  country : String
+  iso2 : String
+  reg_prefix : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SquawkAlert {
+  Normal
+  Hijack
+  RadioFailure
+  GeneralEmergency
+}
+
+// Type aliases
+
+// Traits
