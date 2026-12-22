@@ -84,7 +84,7 @@ pub fn AirspaceTracker::new(
     receiver_alt_ft,
     max_trail_points,
     cpr_pair_window_ms,
-    aircraft: Map::new(),
+    aircraft: Map([], capacity=32),
     stats: {
       total_frames: 0,
       valid_frames: 0,

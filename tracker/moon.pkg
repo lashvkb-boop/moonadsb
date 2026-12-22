@@ -1,12 +1,12 @@
 import {
   "moonbitlang/core/math",
-  "lashvkb/moonadsb/crc24",
   "lashvkb/moonadsb/icao",
   "lashvkb/moonadsb/cpr",
   "lashvkb/moonadsb/decoder",
 }
 
 import {
+  "lashvkb/moonadsb/crc24",
   "lashvkb/moonadsb/encoder",
 } for "test"
 

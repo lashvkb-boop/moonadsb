@@ -56,3 +56,46 @@ test "AirspaceTracker tracks full Pearl River Delta fleet with FEC recovery" {
   assert_eq(csn.callsign, Some("CSN301"))
   assert_true(csn.position is Some(_))
 }
+
+///|
+test "3D CPA/TCPA conflict detector flags converging PRD aircraft CSN301 vs CCA981" {
+  let tr = @tracker.AirspaceTracker::new(
+    receiver_pos=Some({ lat: 22.6393, lon: 113.8107, }),
+  )
+  let fleet = @encoder.default_prd_fleet()
+  // Advance 15 seconds so CSN301 (Eastbound FL240) and CCA981 (Westbound FL242) converge
+  for ac in fleet {
+    let burst = @encoder.emit_aircraft_burst_hex(ac, 15.0)
+    for i = 0; i < burst.length(); i = i + 1 {
+      let _ = tr.ingest_hex(burst[i], 15000L + i.to_int64() * 50L).unwrap()
+    }
+  }
+  let conflicts = tr.detect_conflicts()
+  assert_true(conflicts.length() >= 1)
+  let top = conflicts[0]
+  assert_eq(top.callsign_a, "CSN301")
+  assert_eq(top.callsign_b, "CCA981")
+  assert_true(top.cpa_horizontal_nm < 2.0)
+  assert_true(top.cpa_vertical_ft < 600.0)
+  assert_true(top.closing_speed_kt > 750.0)
+  assert_true(
+    top.severity == @tracker.ResolutionAdvisory ||
+    top.severity == @tracker.LossOfSeparation ||
+    top.severity == @tracker.TrafficAdvisory,
+  )
+}
+
+///|
+test "3D CPA/TCPA returns no alert when vertical separation exceeds 1000 ft" {
+  let tr = @tracker.AirspaceTracker::new()
+  // Same position, 2000 ft apart vertically -> safe RVSM separation
+  let _ = tr.ingest_sbs1_line(
+    "MSG,3,1,1,780001,1,2026/12/22,12:00:00,2026/12/22,12:00:00,FLT1,30000,450,90,22.5,113.8,0,1000,0,0,0,0",
+    1000L,
+  )
+  let _ = tr.ingest_sbs1_line(
+    "MSG,3,1,1,780002,1,2026/12/22,12:00:00,2026/12/22,12:00:00,FLT2,32000,450,270,22.5,113.9,0,1001,0,0,0,0",
+    1000L,
+  )
+  assert_eq(tr.detect_conflicts().length(), 0)
+}

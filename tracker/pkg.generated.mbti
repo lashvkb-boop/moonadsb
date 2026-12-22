@@ -8,6 +8,7 @@ import {
 }
 
 // Values
+pub fn compute_pair_cpa(AircraftState, AircraftState, lookahead_sec? : Double) -> ConflictAlert?
 
 // Errors
 
@@ -47,6 +48,7 @@ pub struct AirspaceTracker {
   stats : TrackerStats
 }
 pub fn AirspaceTracker::aircraft_count(Self) -> Int32
+pub fn AirspaceTracker::detect_conflicts(Self, lookahead_sec? : Double) -> Array[ConflictAlert]
 pub fn AirspaceTracker::get_aircraft(Self, Int32) -> AircraftState?
 pub fn AirspaceTracker::ingest_decoded(Self, @decoder.DecodedFrame, Int64) -> AircraftState
 pub fn AirspaceTracker::ingest_hex(Self, String, Int64, enable_fec? : Bool) -> Result[@decoder.DecodedFrame, @decoder.DecodeError]
@@ -54,6 +56,28 @@ pub fn AirspaceTracker::ingest_sbs1_line(Self, String, Int64) -> Bool
 pub fn AirspaceTracker::list_aircraft(Self) -> Array[AircraftState]
 pub fn AirspaceTracker::new(receiver_pos? : @cpr.GeoPoint?, receiver_alt_ft? : Double, max_trail_points? : Int32, cpr_pair_window_ms? : Int64) -> Self
 pub fn AirspaceTracker::prune_stale(Self, Int64, Int64) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ConflictAlert {
+  icao_a : String
+  callsign_a : String
+  icao_b : String
+  callsign_b : String
+  severity : ConflictSeverity
+  current_horizontal_nm : Double
+  current_vertical_ft : Double
+  cpa_horizontal_nm : Double
+  cpa_vertical_ft : Double
+  time_to_cpa_sec : Double
+  closing_speed_kt : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ConflictSeverity {
+  LossOfSeparation
+  ResolutionAdvisory
+  TrafficAdvisory
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct CprSlot {
