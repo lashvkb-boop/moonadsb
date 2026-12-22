@@ -1,0 +1,10 @@
+import {
+  "lashvkb/moonadsb/crc24",
+  "lashvkb/moonadsb/icao",
+  "lashvkb/moonadsb/cpr",
+  "lashvkb/moonadsb/decoder",
+  "lashvkb/moonadsb/encoder",
+  "lashvkb/moonadsb/tracker",
+}
+
+supported_targets = "all"
