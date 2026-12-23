@@ -12,9 +12,19 @@ pub fn decode_ac13_altitude(Int32) -> Int32?
 
 pub fn decode_adsb_me(Array[Int32]) -> AdsbMessage
 
+pub fn decode_bds40(Array[Int32]) -> CommBMessage?
+
+pub fn decode_bds50(Array[Int32]) -> CommBMessage?
+
+pub fn decode_bds60(Array[Int32]) -> CommBMessage?
+
 pub fn decode_bytes(Array[Int32], enable_fec? : Bool) -> Result[DecodedFrame, DecodeError]
 
+pub fn decode_commb_with_bds(Array[Int32], String) -> CommBMessage?
+
 pub fn decode_hex(String, enable_fec? : Bool) -> Result[DecodedFrame, DecodeError]
+
+pub fn infer_commb(Array[Int32]) -> CommBMessage
 
 // Errors
 
@@ -60,6 +70,14 @@ pub(all) enum AltitudeKind {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) enum CommBMessage {
+  Bds40(mcp_alt_ft~ : Int32?, fms_alt_ft~ : Int32?, qnh_hpa~ : Double?, vnav~ : Bool, alt_hold~ : Bool, approach~ : Bool, target_alt_source~ : TargetAltSource?)
+  Bds50(roll_deg~ : Double?, true_track_deg~ : Double?, ground_speed_kt~ : Double?, track_angle_rate_dps~ : Double?, true_airspeed_kt~ : Double?)
+  Bds60(mag_heading_deg~ : Double?, ias_kt~ : Int32?, mach~ : Double?, baro_vr_fpm~ : Int32?, inertial_vr_fpm~ : Int32?)
+  UnknownCommB
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum DecodeError {
   InvalidHex
   InvalidLength(Int32)
@@ -99,8 +117,8 @@ pub(all) enum ModeSPayload {
   LongAcas(vertical_status_ground~ : Bool, altitude_ft~ : Int32?)
   ExtendedSquitter(capability~ : Int32, message~ : AdsbMessage)
   TisbAdsr(control_field~ : Int32, message~ : AdsbMessage)
-  CommBAltitude(flight_status~ : Int32, altitude_ft~ : Int32?)
-  CommBIdentity(flight_status~ : Int32, squawk~ : String)
+  CommBAltitude(flight_status~ : Int32, altitude_ft~ : Int32?, comm_b~ : CommBMessage)
+  CommBIdentity(flight_status~ : Int32, squawk~ : String, comm_b~ : CommBMessage)
   OtherDownlink(df~ : Int32)
 }
 
@@ -110,6 +128,14 @@ pub(all) enum SurveillanceStatus {
   PermanentAlert
   TemporaryAlert
   SpiCondition
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TargetAltSource {
+  Unknown
+  AircraftAltitude
+  FcuMcpSelected
+  FmsSelected
 }
 
 #derive(Eq, @debug.Debug)

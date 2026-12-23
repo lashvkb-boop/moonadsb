@@ -309,6 +309,51 @@ fn AirspaceTracker::apply_adsb_message(
 }
 
 ///|
+fn apply_commb_message(st : AircraftState, msg : @decoder.CommBMessage) -> Unit {
+  match msg {
+    Bds40(mcp_alt_ft~, fms_alt_ft~, qnh_hpa~, ..) => {
+      match mcp_alt_ft {
+        Some(a) => st.selected_alt_ft = Some(a)
+        None =>
+          match fms_alt_ft {
+            Some(a) => st.selected_alt_ft = Some(a)
+            None => ()
+          }
+      }
+      match qnh_hpa {
+        Some(q) => st.qnh_hpa = Some(q)
+        None => ()
+      }
+    }
+    Bds50(true_track_deg~, ground_speed_kt~, ..) => {
+      match true_track_deg {
+        Some(trk) => st.heading_deg = Some(trk)
+        None => ()
+      }
+      match ground_speed_kt {
+        Some(gs) => st.speed_kt = Some(gs)
+        None => ()
+      }
+    }
+    Bds60(mag_heading_deg~, baro_vr_fpm~, inertial_vr_fpm~, ..) => {
+      match mag_heading_deg {
+        Some(h) => if st.heading_deg is None { st.heading_deg = Some(h) }
+        None => ()
+      }
+      match inertial_vr_fpm {
+        Some(vr) => st.vertical_rate_fpm = Some(vr)
+        None =>
+          match baro_vr_fpm {
+            Some(vr) => st.vertical_rate_fpm = Some(vr)
+            None => ()
+          }
+      }
+    }
+    UnknownCommB => ()
+  }
+}
+
+///|
 /// Ingest a decoded Mode-S / ADS-B frame at timestamp `now_ms`.
 pub fn AirspaceTracker::ingest_decoded(
   self : AirspaceTracker,
@@ -333,12 +378,19 @@ pub fn AirspaceTracker::ingest_decoded(
         None => ()
       }
     }
-    SurveillanceAltitude(altitude_ft~, ..) | CommBAltitude(altitude_ft~, ..) =>
+    SurveillanceAltitude(altitude_ft~, ..) =>
       match altitude_ft {
         Some(a) => st.altitude_ft = Some(a)
         None => ()
       }
-    SurveillanceIdentity(squawk~, ..) | CommBIdentity(squawk~, ..) => {
+    CommBAltitude(altitude_ft~, comm_b~, ..) => {
+      match altitude_ft {
+        Some(a) => st.altitude_ft = Some(a)
+        None => ()
+      }
+      apply_commb_message(st, comm_b)
+    }
+    SurveillanceIdentity(squawk~, ..) => {
       st.squawk = Some(squawk)
       match @icao.classify_squawk(squawk) {
         @icao.GeneralEmergency =>
@@ -349,6 +401,19 @@ pub fn AirspaceTracker::ingest_decoded(
           st.emergency = @decoder.EmergencyState::UnlawfulInterference
         @icao.Normal => ()
       }
+    }
+    CommBIdentity(squawk~, comm_b~, ..) => {
+      st.squawk = Some(squawk)
+      match @icao.classify_squawk(squawk) {
+        @icao.GeneralEmergency =>
+          st.emergency = @decoder.EmergencyState::GeneralEmergency
+        @icao.RadioFailure =>
+          st.emergency = @decoder.EmergencyState::NoCommunications
+        @icao.Hijack =>
+          st.emergency = @decoder.EmergencyState::UnlawfulInterference
+        @icao.Normal => ()
+      }
+      apply_commb_message(st, comm_b)
     }
     AllCallReply(..) | OtherDownlink(..) => ()
   }

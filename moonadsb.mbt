@@ -20,6 +20,16 @@ pub fn dissect_frame_json(hex : String, enable_fec~ : Bool = true) -> String {
 }
 
 ///|
+/// Decode an explicit Mode-S Comm-B BDS register (`"4,0"`, `"5,0"`, or `"6,0"`) from a 14-byte
+/// DF20/DF21 hexadecimal or AVR line.
+pub fn decode_commb_hex(hex : String, bds : String) -> @decoder.CommBMessage? {
+  match @crc24.hex_to_bytes(hex) {
+    Some(bytes) => @decoder.decode_commb_with_bds(bytes, bds)
+    None => None
+  }
+}
+
+///|
 /// Resolve global WGS-84 `(lat, lon)` coordinates directly from an even and an odd
 /// DF17 Airborne Position hex frame pair.
 pub fn resolve_cpr_pair(

@@ -12,6 +12,8 @@ pub fn corrupt_single_bit_hex(String, Int32) -> String?
 
 pub fn create_tracker(receiver_lat? : Double?, receiver_lon? : Double?, receiver_alt_ft? : Double) -> @tracker.AirspaceTracker
 
+pub fn decode_commb_hex(String, String) -> @decoder.CommBMessage?
+
 pub fn decode_frame(String, enable_fec? : Bool) -> Result[@decoder.DecodedFrame, @decoder.DecodeError]
 
 pub fn dissect_frame_json(String, enable_fec? : Bool) -> String
