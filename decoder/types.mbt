@@ -143,6 +143,50 @@ pub(all) enum AdsbMessage {
 }
 
 ///|
+/// Target altitude source reported in Mode-S Comm-B BDS 4,0.
+#derive(Eq, Debug)
+pub(all) enum TargetAltSource {
+  Unknown
+  AircraftAltitude
+  FcuMcpSelected
+  FmsSelected
+}
+
+///|
+/// Decoded Mode-S Comm-B (DF20 / DF21) 56-bit MB register payload.
+#derive(Eq, Debug)
+pub(all) enum CommBMessage {
+  /// BDS 4,0: Selected Vertical Intention (MCP/FCU altitude, FMS altitude, QNH, modes).
+  Bds40(
+    mcp_alt_ft~ : Int32?,
+    fms_alt_ft~ : Int32?,
+    qnh_hpa~ : Double?,
+    vnav~ : Bool,
+    alt_hold~ : Bool,
+    approach~ : Bool,
+    target_alt_source~ : TargetAltSource?,
+  )
+  /// BDS 5,0: Track and Turn Report (roll, true track, ground speed, track rate, TAS).
+  Bds50(
+    roll_deg~ : Double?,
+    true_track_deg~ : Double?,
+    ground_speed_kt~ : Double?,
+    track_angle_rate_dps~ : Double?,
+    true_airspeed_kt~ : Double?,
+  )
+  /// BDS 6,0: Heading and Speed Report (magnetic heading, IAS, Mach, baro/inertial VR).
+  Bds60(
+    mag_heading_deg~ : Double?,
+    ias_kt~ : Int32?,
+    mach~ : Double?,
+    baro_vr_fpm~ : Int32?,
+    inertial_vr_fpm~ : Int32?,
+  )
+  /// Unrecognized or empty Comm-B MB payload.
+  UnknownCommB
+}
+
+///|
 /// Decoded Mode-S frame envelope (DF0..DF21).
 #derive(Eq, Debug)
 pub(all) enum ModeSPayload {
@@ -161,9 +205,17 @@ pub(all) enum ModeSPayload {
   /// DF18: Extended Squitter non-transponder (TIS-B / ADS-R).
   TisbAdsr(control_field~ : Int32, message~ : AdsbMessage)
   /// DF20: Comm-B altitude reply.
-  CommBAltitude(flight_status~ : Int32, altitude_ft~ : Int32?)
+  CommBAltitude(
+    flight_status~ : Int32,
+    altitude_ft~ : Int32?,
+    comm_b~ : CommBMessage,
+  )
   /// DF21: Comm-B identity reply.
-  CommBIdentity(flight_status~ : Int32, squawk~ : String)
+  CommBIdentity(
+    flight_status~ : Int32,
+    squawk~ : String,
+    comm_b~ : CommBMessage,
+  )
   /// Any other downlink format.
   OtherDownlink(df~ : Int32)
 }

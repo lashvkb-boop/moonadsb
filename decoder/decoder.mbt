@@ -478,14 +478,28 @@ pub fn decode_bytes(
       TisbAdsr(control_field=bytes[0] & 0x07, message=decode_adsb_me(bytes))
     }
     20 => {
+      if len != 14 {
+        return Err(InvalidLength(len))
+      }
       let fs = bytes[0] & 0x07
       let ac13 = ((bytes[2] & 0x1F) << 8) | (bytes[3] & 0xFF)
-      CommBAltitude(flight_status=fs, altitude_ft=decode_ac13_altitude(ac13))
+      CommBAltitude(
+        flight_status=fs,
+        altitude_ft=decode_ac13_altitude(ac13),
+        comm_b=infer_commb(bytes),
+      )
     }
     21 => {
+      if len != 14 {
+        return Err(InvalidLength(len))
+      }
       let fs = bytes[0] & 0x07
       let id13 = ((bytes[2] & 0x1F) << 8) | (bytes[3] & 0xFF)
-      CommBIdentity(flight_status=fs, squawk=@icao.decode_id13_squawk(id13))
+      CommBIdentity(
+        flight_status=fs,
+        squawk=@icao.decode_id13_squawk(id13),
+        comm_b=infer_commb(bytes),
+      )
     }
     _ => OtherDownlink(df~)
   }

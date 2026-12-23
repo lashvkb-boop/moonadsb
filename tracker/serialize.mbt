@@ -288,6 +288,82 @@ fn adsb_message_json(msg : @decoder.AdsbMessage) -> String {
 }
 
 ///|
+fn commb_message_json(msg : @decoder.CommBMessage) -> String {
+  let sb = StringBuilder()
+  sb.write_char('{')
+  match msg {
+    Bds40(
+      mcp_alt_ft~,
+      fms_alt_ft~,
+      qnh_hpa~,
+      vnav~,
+      alt_hold~,
+      approach~,
+      target_alt_source~,
+    ) => {
+      sb.write_string("\"bds\":\"4,0\"")
+      sb.write_string(",\"mcp_alt_ft\":")
+      sb.write_string(opt_int_json(mcp_alt_ft))
+      sb.write_string(",\"fms_alt_ft\":")
+      sb.write_string(opt_int_json(fms_alt_ft))
+      sb.write_string(",\"qnh_hpa\":")
+      sb.write_string(opt_double_json(qnh_hpa, 1))
+      sb.write_string(",\"vnav\":")
+      sb.write_string(if vnav { "true" } else { "false" })
+      sb.write_string(",\"alt_hold\":")
+      sb.write_string(if alt_hold { "true" } else { "false" })
+      sb.write_string(",\"approach\":")
+      sb.write_string(if approach { "true" } else { "false" })
+      sb.write_string(",\"target_alt_source\":")
+      sb.write_string(
+        match target_alt_source {
+          Some(Unknown) => "\"Unknown\""
+          Some(AircraftAltitude) => "\"AircraftAltitude\""
+          Some(FcuMcpSelected) => "\"FcuMcpSelected\""
+          Some(FmsSelected) => "\"FmsSelected\""
+          None => "null"
+        },
+      )
+    }
+    Bds50(
+      roll_deg~,
+      true_track_deg~,
+      ground_speed_kt~,
+      track_angle_rate_dps~,
+      true_airspeed_kt~,
+    ) => {
+      sb.write_string("\"bds\":\"5,0\"")
+      sb.write_string(",\"roll_deg\":")
+      sb.write_string(opt_double_json(roll_deg, 2))
+      sb.write_string(",\"true_track_deg\":")
+      sb.write_string(opt_double_json(true_track_deg, 2))
+      sb.write_string(",\"ground_speed_kt\":")
+      sb.write_string(opt_double_json(ground_speed_kt, 1))
+      sb.write_string(",\"track_angle_rate_dps\":")
+      sb.write_string(opt_double_json(track_angle_rate_dps, 3))
+      sb.write_string(",\"true_airspeed_kt\":")
+      sb.write_string(opt_double_json(true_airspeed_kt, 1))
+    }
+    Bds60(mag_heading_deg~, ias_kt~, mach~, baro_vr_fpm~, inertial_vr_fpm~) => {
+      sb.write_string("\"bds\":\"6,0\"")
+      sb.write_string(",\"mag_heading_deg\":")
+      sb.write_string(opt_double_json(mag_heading_deg, 2))
+      sb.write_string(",\"ias_kt\":")
+      sb.write_string(opt_int_json(ias_kt))
+      sb.write_string(",\"mach\":")
+      sb.write_string(opt_double_json(mach, 3))
+      sb.write_string(",\"baro_vr_fpm\":")
+      sb.write_string(opt_int_json(baro_vr_fpm))
+      sb.write_string(",\"inertial_vr_fpm\":")
+      sb.write_string(opt_int_json(inertial_vr_fpm))
+    }
+    UnknownCommB => sb.write_string("\"bds\":\"unknown\"")
+  }
+  sb.write_char('}')
+  sb.to_string()
+}
+
+///|
 /// Serialize a decoded Mode-S / ADS-B frame into a structured JSON object string.
 pub fn frame_to_json(frame : @decoder.DecodedFrame) -> String {
   let sb = StringBuilder()
@@ -353,18 +429,22 @@ pub fn frame_to_json(frame : @decoder.DecodedFrame) -> String {
       sb.write_string(opt_int_json(altitude_ft))
       sb.write_char('}')
     }
-    CommBAltitude(flight_status~, altitude_ft~) => {
+    CommBAltitude(flight_status~, altitude_ft~, comm_b~) => {
       sb.write_string("{\"type\":\"DF20_COMMB_ALT\",\"flight_status\":")
       sb.write_string(flight_status.to_string())
       sb.write_string(",\"altitude_ft\":")
       sb.write_string(opt_int_json(altitude_ft))
+      sb.write_string(",\"comm_b\":")
+      sb.write_string(commb_message_json(comm_b))
       sb.write_char('}')
     }
-    CommBIdentity(flight_status~, squawk~) => {
+    CommBIdentity(flight_status~, squawk~, comm_b~) => {
       sb.write_string("{\"type\":\"DF21_COMMB_ID\",\"flight_status\":")
       sb.write_string(flight_status.to_string())
       sb.write_string(",\"squawk\":")
       sb.write_string(json_escape(squawk))
+      sb.write_string(",\"comm_b\":")
+      sb.write_string(commb_message_json(comm_b))
       sb.write_char('}')
     }
     OtherDownlink(df~) => {
