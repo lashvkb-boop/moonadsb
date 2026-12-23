@@ -71,3 +71,59 @@ test "double-bit error is safely rejected as uncorrectable InvalidCrc" {
   let two_err = @crc24.flip_bit(@crc24.flip_bit(orig, 12), 68)
   assert_true(@decoder.decode_bytes(two_err, enable_fec=true) is Err(_))
 }
+
+///|
+test "examples/sample_capture.avr lines decode cleanly with FEC and Comm-B BDS 4,0" {
+  let avr_lines = [
+    "*8D4840D6202CC371C32CE0576098;", "*8D40621D58C382D690C8AC2863A7;", "*8D40621D58C386435CC412692AD6;",
+    "*8D485020994409940838175B284F;", "*8DA05F219B06B6AF189400CBC33F;", "*8D4840D6202CC375C32CE0576098;",
+    "*A0001838CA380031440000F40D53;", "@000000B71B008D4840D6202CC371C32CE0576098;",
+  ]
+  let tr = @moonadsb.create_tracker()
+  let mut t : Int64 = 1000L
+  for line in avr_lines {
+    let _ = tr.ingest_hex(line, t, enable_fec=true).unwrap()
+    t += 200L
+  }
+  assert_eq(tr.stats.total_frames, 8)
+  assert_eq(tr.stats.invalid_frames, 0)
+  assert_eq(tr.stats.fec_recovered_frames, 1)
+  assert_eq(tr.stats.cpr_global_fixes, 1)
+  // Verify Comm-B BDS 4,0 metadata was fused onto 3A21F4
+  let commb_ac = tr.get_aircraft(0x3A21F4).unwrap()
+  assert_eq(commb_ac.altitude_ft, Some(38000))
+  assert_eq(commb_ac.selected_alt_ft, Some(38000))
+  match commb_ac.qnh_hpa {
+    Some(q) => assert_true((q - 1021.0).abs() < 0.05)
+    None => fail("expected QNH from Comm-B BDS 4,0")
+  }
+  // Verify explicit Comm-B facade helper
+  match @moonadsb.decode_commb_hex("A0001838CA380031440000F40D53", "4,0") {
+    Some(Bds40(mcp_alt_ft=Some(38000), ..)) => ()
+    _ => fail("decode_commb_hex failed for BDS 4,0")
+  }
+}
+
+///|
+test "examples/sample_sbs1.csv multi-aircraft feed triggers CSN301 vs CCA981 conflict" {
+  let sbs1_lines = [
+    "MSG,3,1,1,780A12,1,2026/12/23,04:00:00.000,2026/12/23,04:00:00.000,CSN301,24000,430,90,22.6100,113.7200,0,2145,0,0,0,0",
+    "MSG,3,1,1,780B44,1,2026/12/23,04:00:00.000,2026/12/23,04:00:00.000,CCA981,24150,420,266,22.6260,113.8600,-128,3210,0,0,0,0",
+    "MSG,3,1,1,780291,1,2026/12/23,04:00:00.000,2026/12/23,04:00:00.000,CSZ9108,11800,285,195,22.7450,113.8600,-1408,4512,0,0,0,0",
+    "MSG,3,1,1,76CD05,1,2026/12/23,04:00:00.000,2026/12/23,04:00:00.000,SIA856,35000,472,315,22.4200,114.2100,0,5071,0,0,0,0",
+    "MSG,3,1,1,841A2C,1,2026/12/23,04:00:00.000,2026/12/23,04:00:00.000,ANA811,29000,455,225,22.8800,114.1800,-896,7700,0,0,0,0",
+  ]
+  let tr = @moonadsb.create_tracker(
+    receiver_lat=Some(22.6393),
+    receiver_lon=Some(113.8107),
+  )
+  for line in sbs1_lines {
+    assert_true(tr.ingest_sbs1_line(line, 1000L))
+  }
+  assert_eq(tr.aircraft_count(), 5)
+  assert_eq(tr.stats.sbs1_messages, 5)
+  let conflicts = tr.detect_conflicts()
+  assert_eq(conflicts.length(), 1)
+  assert_eq(conflicts[0].callsign_a, "CSN301")
+  assert_eq(conflicts[0].callsign_b, "CCA981")
+}

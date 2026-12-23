@@ -1,0 +1,24 @@
+# MoonADSB reproducible 1090MHz Mode-S / ADS-B AVR capture sample
+# Lines starting with '#' are comments; frames follow standard AVR (*...;) or MLAT (@...;) syntax.
+
+# 1. DF17 TC 4 — Aircraft Identification (ICAO 4840D6, Netherlands, callsign KLM1023)
+*8D4840D6202CC371C32CE0576098;
+
+# 2. DF17 TC 11 — Airborne Position Even & Odd pair (ICAO 40621D, UK, 38,000 ft -> 52.25720N, 3.91937E)
+*8D40621D58C382D690C8AC2863A7;
+*8D40621D58C386435CC412692AD6;
+
+# 3. DF17 TC 19 Subtype 1 — Ground Speed velocity (ICAO 485020, 159.2 kt, 182.88 deg, -832 fpm)
+*8D485020994409940838175B284F;
+
+# 4. DF17 TC 19 Subtype 3 — True Airspeed velocity (ICAO A05F21, 375 kt TAS, 243.98 deg, -2304 fpm)
+*8DA05F219B06B6AF189400CBC33F;
+
+# 5. Single-bit RF corrupted DF17 frame (bit 61 flipped from KLM1023 -> auto-repaired by CRC-24 1-bit FEC)
+*8D4840D6202CC375C32CE0576098;
+
+# 6. Mode-S DF20 Comm-B BDS 4,0 (altitude 38,000 ft, MCP selected alt 38,000 ft, QNH 1021.0 hPa)
+*A0001838CA380031440000F40D53;
+
+# 7. Timestamped MLAT AVR frame (12 MHz counter 0x000000B71B00 = 1,000,000 us)
+@000000B71B008D4840D6202CC371C32CE0576098;
