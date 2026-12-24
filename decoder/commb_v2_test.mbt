@@ -1,0 +1,132 @@
+///|
+fn make_df20_mb_frame(icao24 : Int32, mb : Array[Int32]) -> Array[Int32] {
+  // DF20 (0xA0), FS=0, AC=38000ft (0x001838)
+  let raw : Array[Int32] = [
+    0xA0,
+    0x00,
+    0x18,
+    0x38,
+    mb[0],
+    mb[1],
+    mb[2],
+    mb[3],
+    mb[4],
+    mb[5],
+    mb[6],
+    0,
+    0,
+    0,
+  ]
+  let crc = @crc24.crc24_payload(raw)
+  let ap = crc ^ (icao24 & 0xFFFFFF)
+  raw[11] = (ap >> 16) & 0xFF
+  raw[12] = (ap >> 8) & 0xFF
+  raw[13] = ap & 0xFF
+  raw
+}
+
+///|
+test "comm-b bds 2,0 aircraft identification decode and inference" {
+  let cs_bytes = @icao.encode_callsign("CCA981")
+  let mb = [
+    0x20,
+    cs_bytes[0],
+    cs_bytes[1],
+    cs_bytes[2],
+    cs_bytes[3],
+    cs_bytes[4],
+    cs_bytes[5],
+  ]
+  let frame = make_df20_mb_frame(0x780A12, mb)
+  let decoded = @decoder.decode_bytes(frame, enable_fec=false).unwrap()
+  assert_eq(decoded.downlink_format, 20)
+  assert_eq(decoded.icao24_hex, "780A12")
+  match decoded.payload {
+    CommBAltitude(comm_b=Bds20(callsign~), ..) => assert_eq(callsign, "CCA981")
+    _ => fail("expected CommBAltitude with Bds20")
+  }
+  match @decoder.decode_commb_with_bds(frame, "2,0") {
+    Some(Bds20(callsign~)) => assert_eq(callsign, "CCA981")
+    _ => fail("expected explicit Bds20")
+  }
+}
+
+///|
+test "comm-b bds 3,0 acas active resolution advisory climb with threat icao" {
+  // MB bits:
+  // 1..8   = 0x30
+  // 9..22  = ARA: bit9=1(corrective), bit10=0(upward), bit11=1(increased rate), bit14=1(positive) -> 0b101001_00000000 = 0x2900
+  // 23..26 = RAC: 0b1000 (do not pass below)
+  // 27     = RAT=0, 28 = MTE=0
+  // 29..30 = TTI=1 (24-bit ICAO threat address)
+  // 31..54 = Threat ICAO24 = 0x781B2C
+  // 55..56 = 00 (reserved)
+  // Pack 56 bits into 7 bytes:
+  // byte4 (1..8):   0x30
+  // byte5 (9..16):  1010_0100 = 0xA4
+  // byte6 (17..24): 0000_0010 = 0x02 (bits 17..22=000000, bits 23..24=10)
+  // byte7 (25..32): 00_0_0_01_01 = 0x05 (bits 25..26=00, bit27=0, bit28=0, bits 29..30=01, bits 31..32=01 from 0x78=0111_1000)
+  // Let's pack cleanly via bit helper:
+  let bits : Array[Int32] = Array::make(56, 0)
+  let set_bits = fn(start1 : Int32, width : Int32, val : Int32) {
+    for k = 0; k < width; k = k + 1 {
+      let shift = width - 1 - k
+      bits[start1 - 1 + k] = (val >> shift) & 1
+    }
+  }
+  set_bits(1, 8, 0x30)
+  set_bits(9, 1, 1) // ARA bit 1: corrective
+  set_bits(10, 1, 0) // upward (climb)
+  set_bits(11, 1, 1) // increased rate
+  set_bits(14, 1, 1) // positive
+  set_bits(23, 4, 0x8) // RAC: do not pass below
+  set_bits(27, 1, 0) // RAT = 0
+  set_bits(28, 1, 0) // MTE = 0
+  set_bits(29, 2, 1) // TTI = 1 (ICAO24)
+  set_bits(31, 24, 0x781B2C)
+  set_bits(55, 2, 0)
+
+  let mb : Array[Int32] = Array::make(7, 0)
+  for bi = 0; bi < 7; bi = bi + 1 {
+    let mut v = 0
+    for k = 0; k < 8; k = k + 1 {
+      v = (v << 1) | bits[bi * 8 + k]
+    }
+    mb[bi] = v
+  }
+  let frame = make_df20_mb_frame(0x780A12, mb)
+  match @decoder.decode_commb_with_bds(frame, "3,0") {
+    Some(
+      Bds30(
+        corrective~,
+        downward_sense~,
+        increased_rate~,
+        positive~,
+        rac_bits~,
+        ra_terminated~,
+        threat_type~,
+        threat_icao24~,
+        advisory_summary~,
+        ..
+      ),
+    ) => {
+      assert_eq(corrective, true)
+      assert_eq(downward_sense, false)
+      assert_eq(increased_rate, true)
+      assert_eq(positive, true)
+      assert_eq(rac_bits, 8)
+      assert_eq(ra_terminated, false)
+      assert_eq(threat_type, 1)
+      assert_eq(threat_icao24, Some(0x781B2C))
+      assert_eq(advisory_summary, "INCREASE_CLIMB")
+    }
+    _ => fail("expected Bds30")
+  }
+}
+
+///|
+test "comm-b bds 3,0 rejects reserved TTI=3" {
+  let mb = [0x30, 0x84, 0x00, 0x0C, 0x00, 0x00, 0x00] // TTI bits 29..30 = 11
+  let frame = make_df20_mb_frame(0x780A12, mb)
+  assert_eq(@decoder.decode_bds30(frame), None)
+}

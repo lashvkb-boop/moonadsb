@@ -24,6 +24,8 @@ pub fn crc24_stamp(Array[Int32]) -> Array[Int32]
 
 pub fn crc24_syndrome(Array[Int32]) -> Int32
 
+pub fn encode_beast_frame(Array[Int32], timestamp_us? : Int64, signal_level? : Int32) -> Array[Int32]?
+
 pub fn flip_bit(Array[Int32], Int32) -> Array[Int32]
 
 pub fn hex_to_bytes(String) -> Array[Int32]?
@@ -35,6 +37,33 @@ pub fn parse_beast_stream(Array[Int32]) -> Array[RawFrame]
 // Errors
 
 // Types and methods
+pub struct AvrStreamDecoder {
+  buf : StringBuilder
+  mut frames_decoded : Int32
+  mut ignored_lines : Int32
+}
+pub fn AvrStreamDecoder::flush(Self) -> Array[RawFrame]
+pub fn AvrStreamDecoder::frames_decoded(Self) -> Int32
+pub fn AvrStreamDecoder::ignored_lines(Self) -> Int32
+pub fn AvrStreamDecoder::new() -> Self
+pub fn AvrStreamDecoder::push_chunk(Self, String) -> Array[RawFrame]
+
+type BeastParserState
+
+pub struct BeastStreamDecoder {
+  mut state : BeastParserState
+  body : Array[Int32]
+  mut frames_decoded : Int32
+  mut mode_ac_skipped : Int32
+  mut dropped_bytes : Int32
+}
+pub fn BeastStreamDecoder::dropped_bytes(Self) -> Int32
+pub fn BeastStreamDecoder::frames_decoded(Self) -> Int32
+pub fn BeastStreamDecoder::mode_ac_skipped(Self) -> Int32
+pub fn BeastStreamDecoder::new() -> Self
+pub fn BeastStreamDecoder::push_chunk(Self, Array[Int32]) -> Array[RawFrame]
+pub fn BeastStreamDecoder::reset(Self) -> Unit
+
 #derive(Eq, @debug.Debug)
 pub(all) struct FecResult {
   bytes : Array[Int32]

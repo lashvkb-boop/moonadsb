@@ -36,6 +36,165 @@ fn is_mb_all_zero(bytes : Array[Int32]) -> Bool {
 }
 
 ///|
+fn is_valid_bds20_char_code(code : Int32) -> Bool {
+  // ICAO 6-bit AIS valid values: A-Z (1..26), space (32), 0-9 (48..57)
+  (code >= 1 && code <= 26) || code == 32 || (code >= 48 && code <= 57)
+}
+
+///|
+/// Decode Mode-S Comm-B register BDS 2,0 (Aircraft Identification, ICAO Doc 9871 Table A-2-32)
+/// from a 14-byte DF20/DF21 frame. MB bits 1..8 must equal `0x20` and all 8 6-bit chars must be valid.
+pub fn decode_bds20(bytes : Array[Int32]) -> CommBMessage? {
+  if bytes.length() != 14 || (bytes[4] & 0xFF) != 0x20 {
+    return None
+  }
+  let b5 = bytes[5] & 0xFF
+  let b6 = bytes[6] & 0xFF
+  let b7 = bytes[7] & 0xFF
+  let b8 = bytes[8] & 0xFF
+  let b9 = bytes[9] & 0xFF
+  let b10 = bytes[10] & 0xFF
+  let codes = [
+    (b5 >> 2) & 0x3F,
+    ((b5 & 0x03) << 4) | ((b6 >> 4) & 0x0F),
+    ((b6 & 0x0F) << 2) | ((b7 >> 6) & 0x03),
+    b7 & 0x3F,
+    (b8 >> 2) & 0x3F,
+    ((b8 & 0x03) << 4) | ((b9 >> 4) & 0x0F),
+    ((b9 & 0x0F) << 2) | ((b10 >> 6) & 0x03),
+    b10 & 0x3F,
+  ]
+  for c in codes {
+    if !is_valid_bds20_char_code(c) {
+      return None
+    }
+  }
+  let callsign = @icao.decode_callsign(b5, b6, b7, b8, b9, b10)
+  if callsign.length() < 2 {
+    return None
+  }
+  Some(Bds20(callsign~))
+}
+
+///|
+/// Decode Mode-S Comm-B register BDS 3,0 (ACAS Active Resolution Advisory, ICAO Doc 9871 Table A-2-48)
+/// from a 14-byte DF20/DF21 frame. MB bits 1..8 must equal `0x30`, TTI != 3, and reserved bits zero.
+pub fn decode_bds30(bytes : Array[Int32]) -> CommBMessage? {
+  if bytes.length() != 14 || (bytes[4] & 0xFF) != 0x30 {
+    return None
+  }
+  let ara_bits = mb_bits(bytes, 9, 14)
+  let rac_bits = mb_bits(bytes, 23, 4)
+  let ra_terminated = mb_bit(bytes, 27) == 1
+  let multiple_threat = mb_bit(bytes, 28) == 1
+  let threat_type = mb_bits(bytes, 29, 2)
+  if threat_type == 3 {
+    return None
+  }
+  let mut threat_icao24 : Int32? = None
+  let mut threat_range_nm : Double? = None
+  let mut threat_bearing_deg : Int32? = None
+
+  if threat_type == 0 {
+    // TTI=0: no threat identity data, bits 31..56 must be zero
+    if mb_bits(bytes, 31, 26) != 0 {
+      return None
+    }
+  } else if threat_type == 1 {
+    // TTI=1: 24-bit ICAO address in bits 31..54, reserved bits 55..56 must be zero
+    if mb_bits(bytes, 55, 2) != 0 {
+      return None
+    }
+    let tid = mb_bits(bytes, 31, 24)
+    if tid == 0 {
+      return None
+    }
+    threat_icao24 = Some(tid)
+  } else if threat_type == 2 {
+    // TTI=2: altitude (31..43), range (44..50), bearing (51..56)
+    let r_raw = mb_bits(bytes, 44, 7)
+    let b_raw = mb_bits(bytes, 51, 6)
+    if b_raw > 60 {
+      return None
+    }
+    threat_range_nm = if r_raw == 0 {
+      None
+    } else if r_raw == 1 {
+      Some(0.05)
+    } else if r_raw == 127 {
+      Some(12.6)
+    } else {
+      Some((r_raw - 1).to_double() * 0.1)
+    }
+    threat_bearing_deg = if b_raw == 0 { None } else { Some((b_raw - 1) * 6) }
+  }
+
+  let ara_bit1 = mb_bit(bytes, 9) == 1
+  let corrective = ara_bit1
+  let downward_sense = ara_bit1 && mb_bit(bytes, 10) == 1
+  let increased_rate = ara_bit1 && mb_bit(bytes, 11) == 1
+  let sense_reversal = ara_bit1 && mb_bit(bytes, 12) == 1
+  let altitude_crossing = ara_bit1 && mb_bit(bytes, 13) == 1
+  let positive = ara_bit1 && mb_bit(bytes, 14) == 1
+
+  let advisory_summary = if ra_terminated {
+    "CLEAR_OF_CONFLICT"
+  } else if multiple_threat && !ara_bit1 {
+    "MULTI_THREAT_RA"
+  } else if !ara_bit1 {
+    if ara_bits == 0 {
+      "NO_ACTIVE_RA"
+    } else {
+      "PREVENTIVE_RA"
+    }
+  } else if positive {
+    if downward_sense {
+      if increased_rate {
+        "INCREASE_DESCENT"
+      } else if sense_reversal {
+        "DESCEND_REVERSAL"
+      } else if altitude_crossing {
+        "DESCEND_CROSSING"
+      } else {
+        "DESCEND"
+      }
+    } else if increased_rate {
+      "INCREASE_CLIMB"
+    } else if sense_reversal {
+      "CLIMB_REVERSAL"
+    } else if altitude_crossing {
+      "CLIMB_CROSSING"
+    } else {
+      "CLIMB"
+    }
+  } else if downward_sense {
+    "LIMIT_CLIMB_RATE"
+  } else {
+    "LIMIT_DESCENT_RATE"
+  }
+
+  Some(
+    Bds30(
+      ara_bits~,
+      corrective~,
+      downward_sense~,
+      increased_rate~,
+      sense_reversal~,
+      altitude_crossing~,
+      positive~,
+      rac_bits~,
+      ra_terminated~,
+      multiple_threat~,
+      threat_type~,
+      threat_icao24~,
+      threat_range_nm~,
+      threat_bearing_deg~,
+      advisory_summary~,
+    ),
+  )
+}
+
+///|
 /// Decode Mode-S Comm-B register BDS 4,0 (Selected Vertical Intention, ICAO Doc 9871 Table A-2-64)
 /// from a 14-byte DF20/DF21 frame. Enforces reserved-zero bits (40..47, 52..53) and
 /// status/payload consistency guards.
@@ -277,12 +436,14 @@ pub fn decode_bds60(bytes : Array[Int32]) -> CommBMessage? {
 }
 
 ///|
-/// Decode a Comm-B MB payload using an explicitly specified BDS code (`"4,0"`, `"5,0"`, or `"6,0"`).
+/// Decode a Comm-B MB payload using an explicitly specified BDS code (`"2,0"`, `"3,0"`, `"4,0"`, `"5,0"`, or `"6,0"`).
 pub fn decode_commb_with_bds(
   bytes : Array[Int32],
   bds : String,
 ) -> CommBMessage? {
   match bds.trim().to_owned() {
+    "2,0" | "20" | "BDS20" => decode_bds20(bytes)
+    "3,0" | "30" | "BDS30" => decode_bds30(bytes)
     "4,0" | "40" | "BDS40" => decode_bds40(bytes)
     "5,0" | "50" | "BDS50" => decode_bds50(bytes)
     "6,0" | "60" | "BDS60" => decode_bds60(bytes)
@@ -402,10 +563,18 @@ fn bds60_plausible(msg : CommBMessage) -> Bool {
 
 ///|
 /// Heuristically identify and decode an unlabeled DF20/DF21 Comm-B MB register
-/// (BDS 4,0 -> BDS 5,0 -> BDS 6,0) using ICAO reserved-bit guards and physical bounds.
+/// (BDS 2,0 / 3,0 header-tagged -> BDS 4,0 -> BDS 5,0 -> BDS 6,0) using ICAO guards and physical bounds.
 pub fn infer_commb(bytes : Array[Int32]) -> CommBMessage {
   if bytes.length() != 14 || is_mb_all_zero(bytes) {
     return UnknownCommB
+  }
+  match decode_bds20(bytes) {
+    Some(m) => return m
+    None => ()
+  }
+  match decode_bds30(bytes) {
+    Some(m) => return m
+    None => ()
   }
   match decode_bds40(bytes) {
     Some(m) => if bds40_plausible(m) { return m }

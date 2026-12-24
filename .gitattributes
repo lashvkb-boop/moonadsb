@@ -1,0 +1,13 @@
+* text=auto eol=lf
+*.mbt text eol=lf
+*.mbti text eol=lf
+*.pkg text eol=lf
+*.mod text eol=lf
+*.md text eol=lf
+*.html text eol=lf
+*.js text eol=lf
+*.avr text eol=lf
+*.csv text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+LICENSE text eol=lf

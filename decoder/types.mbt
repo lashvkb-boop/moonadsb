@@ -156,6 +156,26 @@ pub(all) enum TargetAltSource {
 /// Decoded Mode-S Comm-B (DF20 / DF21) 56-bit MB register payload.
 #derive(Eq, Debug)
 pub(all) enum CommBMessage {
+  /// BDS 2,0: Aircraft Identification (8-character ICAO callsign, Doc 9871 Table A-2-32).
+  Bds20(callsign~ : String)
+  /// BDS 3,0: ACAS Active Resolution Advisory (TCAS RA maneuver & threat report, Table A-2-48).
+  Bds30(
+    ara_bits~ : Int32,
+    corrective~ : Bool,
+    downward_sense~ : Bool,
+    increased_rate~ : Bool,
+    sense_reversal~ : Bool,
+    altitude_crossing~ : Bool,
+    positive~ : Bool,
+    rac_bits~ : Int32,
+    ra_terminated~ : Bool,
+    multiple_threat~ : Bool,
+    threat_type~ : Int32,
+    threat_icao24~ : Int32?,
+    threat_range_nm~ : Double?,
+    threat_bearing_deg~ : Int32?,
+    advisory_summary~ : String,
+  )
   /// BDS 4,0: Selected Vertical Intention (MCP/FCU altitude, FMS altitude, QNH, modes).
   Bds40(
     mcp_alt_ft~ : Int32?,

@@ -20,13 +20,25 @@ pub fn dissect_frame_json(hex : String, enable_fec~ : Bool = true) -> String {
 }
 
 ///|
-/// Decode an explicit Mode-S Comm-B BDS register (`"4,0"`, `"5,0"`, or `"6,0"`) from a 14-byte
-/// DF20/DF21 hexadecimal or AVR line.
+/// Decode an explicit Mode-S Comm-B BDS register (`"2,0"`, `"3,0"`, `"4,0"`, `"5,0"`, or `"6,0"`)
+/// from a 14-byte DF20/DF21 hexadecimal or AVR line.
 pub fn decode_commb_hex(hex : String, bds : String) -> @decoder.CommBMessage? {
   match @crc24.hex_to_bytes(hex) {
     Some(bytes) => @decoder.decode_commb_with_bds(bytes, bds)
     None => None
   }
+}
+
+///|
+/// Create a stateful incremental binary Mode-S Beast TCP stream decoder (port 30005).
+pub fn create_beast_stream() -> @crc24.BeastStreamDecoder {
+  @crc24.BeastStreamDecoder::new()
+}
+
+///|
+/// Create a stateful incremental AVR / MLAT-AVR text stream decoder (port 30002).
+pub fn create_avr_stream() -> @crc24.AvrStreamDecoder {
+  @crc24.AvrStreamDecoder::new()
 }
 
 ///|

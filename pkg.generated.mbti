@@ -3,12 +3,17 @@ package "lashvkb/moonadsb"
 
 import {
   "lashvkb/moonadsb/cpr",
+  "lashvkb/moonadsb/crc24",
   "lashvkb/moonadsb/decoder",
   "lashvkb/moonadsb/tracker",
 }
 
 // Values
 pub fn corrupt_single_bit_hex(String, Int32) -> String?
+
+pub fn create_avr_stream() -> @crc24.AvrStreamDecoder
+
+pub fn create_beast_stream() -> @crc24.BeastStreamDecoder
 
 pub fn create_tracker(receiver_lat? : Double?, receiver_lon? : Double?, receiver_alt_ft? : Double) -> @tracker.AirspaceTracker
 

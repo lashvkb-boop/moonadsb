@@ -12,6 +12,10 @@ pub fn decode_ac13_altitude(Int32) -> Int32?
 
 pub fn decode_adsb_me(Array[Int32]) -> AdsbMessage
 
+pub fn decode_bds20(Array[Int32]) -> CommBMessage?
+
+pub fn decode_bds30(Array[Int32]) -> CommBMessage?
+
 pub fn decode_bds40(Array[Int32]) -> CommBMessage?
 
 pub fn decode_bds50(Array[Int32]) -> CommBMessage?
@@ -71,6 +75,8 @@ pub(all) enum AltitudeKind {
 
 #derive(Eq, @debug.Debug)
 pub(all) enum CommBMessage {
+  Bds20(callsign~ : String)
+  Bds30(ara_bits~ : Int32, corrective~ : Bool, downward_sense~ : Bool, increased_rate~ : Bool, sense_reversal~ : Bool, altitude_crossing~ : Bool, positive~ : Bool, rac_bits~ : Int32, ra_terminated~ : Bool, multiple_threat~ : Bool, threat_type~ : Int32, threat_icao24~ : Int32?, threat_range_nm~ : Double?, threat_bearing_deg~ : Int32?, advisory_summary~ : String)
   Bds40(mcp_alt_ft~ : Int32?, fms_alt_ft~ : Int32?, qnh_hpa~ : Double?, vnav~ : Bool, alt_hold~ : Bool, approach~ : Bool, target_alt_source~ : TargetAltSource?)
   Bds50(roll_deg~ : Double?, true_track_deg~ : Double?, ground_speed_kt~ : Double?, track_angle_rate_dps~ : Double?, true_airspeed_kt~ : Double?)
   Bds60(mag_heading_deg~ : Double?, ias_kt~ : Int32?, mach~ : Double?, baro_vr_fpm~ : Int32?, inertial_vr_fpm~ : Int32?)
