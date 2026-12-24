@@ -264,6 +264,8 @@
             <button id="btnStep" class="btn">⏭ Step +3s</button>
             <button id="btnReset" class="btn">↺ Reset</button>
             <button id="btnGeoJson" class="btn">⬇ Export GeoJSON</button>
+            <button id="btnKml" class="btn">🌍 Export 3D KML</button>
+            <button id="btnReplaySample" class="btn">📥 Replay AVR/SBS-1 Log</button>
             <label class="toggle">
               <input id="chkFecNoise" type="checkbox" checked />
               Inject 1-Bit RF Noise (Demo CRC-24 FEC)
@@ -320,12 +322,22 @@
             <button class="btn preset-hex" data-hex="8D40621D58C386435CC412692AD6">TC11 Pos Odd</button>
             <button class="btn preset-hex" data-hex="8D485020994409940838175B284F">TC19 Ground Vel</button>
             <button class="btn preset-hex" data-hex="8DA05F219B06B6AF189400CBC33F">TC19 Airspeed</button>
-            <button class="btn preset-hex" data-hex="A0001838CA380031440000F40D53">DF20 BDS 4,0</button>
+            <button class="btn preset-hex" data-hex="A0001838200CC079E38C60000000">DF20 BDS 2,0 ID</button>
+            <button class="btn preset-hex" data-hex="A000183830A40205E06CB0000000">DF20 BDS 3,0 ACAS RA</button>
+            <button class="btn preset-hex" data-hex="A0001838CA380031440000F40D53">DF20 BDS 4,0 Intent</button>
           </div>
           <input id="hexInput" type="text" value="8D4840D6202CC371C32CE0576098" />
           <div class="controls" style="margin-top:10px">
             <button id="btnDissect" class="btn primary">Decode Frame</button>
             <button id="btnFlipBit" class="btn danger">⚡ Flip 1 Random RF Bit</button>
+            <select id="selBdsMode" class="btn" style="padding:7px 10px">
+              <option value="auto">Comm-B: Auto Infer</option>
+              <option value="2,0">Explicit BDS 2,0 (ID)</option>
+              <option value="3,0">Explicit BDS 3,0 (ACAS RA)</option>
+              <option value="4,0">Explicit BDS 4,0 (Vertical Intent)</option>
+              <option value="5,0">Explicit BDS 5,0 (Track &amp; Turn)</option>
+              <option value="6,0">Explicit BDS 6,0 (Heading &amp; Speed)</option>
+            </select>
             <label class="toggle">
               <input id="chkEnableFec" type="checkbox" checked />
               Enable ICAO CRC-24 1-Bit FEC Auto-Repair
@@ -657,6 +669,33 @@
       a.click();
       URL.revokeObjectURL(url);
     });
+    document.getElementById("btnKml").addEventListener("click", () => {
+      const kml = moonadsb.radar_kml();
+      const blob = new Blob([kml], { type: "application/vnd.google-earth.kml+xml" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "moonadsb_airspace_3d.kml";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+    document.getElementById("btnReplaySample").addEventListener("click", () => {
+      const sampleLog = [
+        "# Mixed AVR + SBS-1 Capture Replay (v0.2.0)",
+        "*8D4840D6202CC371C32CE0576098;",
+        "*8D40621D58C382D690C8AC2863A7;",
+        "*8D40621D58C386435CC412692AD6;",
+        "*8D485020994409940838175B284F;",
+        "MSG,1,1,1,780991,1,2026/12/24,10:00:00.000,2026/12/24,10:00:00.000,CSN3108,,,,,,,,,,,0",
+        "MSG,3,1,1,780991,1,2026/12/24,10:00:01.000,2026/12/24,10:00:01.000,,24500,,,22.5820,113.9120,,,0,0,0,0",
+        "MSG,4,1,1,780991,1,2026/12/24,10:00:02.000,2026/12/24,10:00:02.000,,,412,285,,,-640,,,,,0"
+      ].join("\n");
+      const resp = JSON.parse(moonadsb.radar_ingest_batch(sampleLog, true));
+      latestSnapshot = resp.snapshot;
+      recentHex.push(`BATCH: ${resp.frames_ingested} AVR + ${resp.sbs1_ingested} SBS-1 ingested`);
+      updateTelemetryUI();
+      renderRadar();
+    });
 
     // Smooth radar sweep loop
     function animateSweep() {
@@ -674,10 +713,15 @@
     function runDissect() {
       const hex = document.getElementById("hexInput").value.trim();
       const fec = document.getElementById("chkEnableFec").checked;
-      const res = JSON.parse(moonadsb.dissect_hex(hex, fec));
+      const bdsMode = document.getElementById("selBdsMode").value;
+      const res = bdsMode === "auto"
+        ? JSON.parse(moonadsb.dissect_hex(hex, fec))
+        : { ok: true, mode: "explicit_commb", bds: bdsMode, comm_b: JSON.parse(moonadsb.dissect_commb_hex(hex, bdsMode)) };
       document.getElementById("dissectOut").textContent = JSON.stringify(res, null, 2);
       const notice = document.getElementById("fecNotice");
-      if (res.ok && res.fec_corrected_bit != null) {
+      if (bdsMode !== "auto") {
+        notice.textContent = `✓ Explicit Comm-B BDS ${bdsMode} decode executed directly in MoonBit.`;
+      } else if (res.ok && res.fec_corrected_bit != null) {
         notice.textContent = `✓ CRC-24 1-Bit FEC AUTOMATICALLY REPAIRED BIT #${res.fec_corrected_bit}! Recovered valid frame: ${res.raw_hex}`;
       } else if (!res.ok) {
         notice.textContent = `✗ ${res.error}: ${res.detail}`;
@@ -688,11 +732,13 @@
     document.querySelectorAll(".preset-hex").forEach((b) => {
       b.addEventListener("click", () => {
         document.getElementById("hexInput").value = b.dataset.hex;
+        document.getElementById("selBdsMode").value = "auto";
         runDissect();
       });
     });
     document.getElementById("btnDissect").addEventListener("click", runDissect);
     document.getElementById("chkEnableFec").addEventListener("change", runDissect);
+    document.getElementById("selBdsMode").addEventListener("change", runDissect);
     document.getElementById("btnFlipBit").addEventListener("click", () => {
       const cur = document.getElementById("hexInput").value.trim();
       const bit = Math.floor(Math.random() * 112);
@@ -753,12 +799,12 @@
       const usPerFrame = ((ms * 1000.0) / ok).toFixed(2);
       document.getElementById("benchResult").textContent = `${fps.toLocaleString()} frames/sec`;
       document.getElementById("benchDetail").textContent = JSON.stringify({
-        engine: "lashvkb/moonadsb v0.1.0 (Pure MoonBit -> JS ESM Release)",
+        engine: "lashvkb/moonadsb v0.2.0 (Pure MoonBit -> JS ESM Release)",
         frames_decoded: ok,
         elapsed_ms: Number(ms.toFixed(2)),
         throughput_frames_per_sec: fps,
         latency_us_per_frame: Number(usPerFrame),
-        wasm_gc_binary_bytes: 80624,
+        wasm_gc_binary_bytes: 95214,
         zero_dependencies: true,
       }, null, 2);
     }

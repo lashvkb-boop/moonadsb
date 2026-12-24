@@ -177,6 +177,41 @@ pub fn radar_geojson() -> String {
 }
 
 ///|
+#export_name("radar_kml")
+pub fn radar_kml() -> String {
+  live_tracker.val.to_kml()
+}
+
+///|
+#export_name("radar_ingest_batch")
+pub fn radar_ingest_batch(text : String, enable_fec : Bool) -> String {
+  let tr = live_tracker.val
+  let rep = tr.ingest_capture_text(text, base_ms=1000L, step_ms=200L, enable_fec~)
+  "{\"lines_processed\":" +
+  rep.lines_processed.to_string() +
+  ",\"frames_ingested\":" +
+  rep.frames_ingested.to_string() +
+  ",\"sbs1_ingested\":" +
+  rep.sbs1_ingested.to_string() +
+  ",\"fec_recovered\":" +
+  rep.fec_recovered.to_string() +
+  ",\"skipped_lines\":" +
+  rep.skipped_lines.to_string() +
+  ",\"snapshot\":" +
+  tr.to_snapshot_json() +
+  "}"
+}
+
+///|
+#export_name("dissect_commb_hex")
+pub fn dissect_commb_hex(hex : String, bds : String) -> String {
+  match @moonadsb.decode_commb_hex(hex, bds) {
+    Some(msg) => @tracker.commb_to_json(msg)
+    None => "{\"ok\":false,\"error\":\"Invalid DF20/DF21 Comm-B frame or BDS guard mismatch\"}"
+  }
+}
+
+///|
 #export_name("run_bench_frames")
 pub fn run_bench_frames(iterations : Int32) -> Int32 {
   let vectors = [

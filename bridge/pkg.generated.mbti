@@ -6,15 +6,21 @@ pub fn corrupt_bit_hex(String, Int32) -> String
 
 pub fn decode_cpr_pair_json(String, String, Bool) -> String
 
+pub fn dissect_commb_hex(String, String) -> String
+
 pub fn dissect_hex(String, Bool) -> String
 
 pub fn encode_custom_frames_json(String, String, Double, Double, Int32, Double, Double, Int32) -> String
 
 pub fn radar_geojson() -> String
 
+pub fn radar_ingest_batch(String, Bool) -> String
+
 pub fn radar_ingest_hex(String, Double, Bool) -> String
 
 pub fn radar_ingest_sbs1(String, Double) -> String
+
+pub fn radar_kml() -> String
 
 pub fn radar_reset(Double, Double) -> String
 

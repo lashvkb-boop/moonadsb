@@ -17,8 +17,9 @@ A pure-MoonBit 1090MHz Mode-S and ADS-B transponder protocol library (ICAO Annex
 
 动手前查过 `mooncakes.io`，目前还没有航空 1090MHz（Mode-S / ADS-B）相关的协议包。这个协议本身基本都是位域拆包、CRC 校验和球面三角运算，用 MoonBit 写起来比较顺手，且不绑外部依赖，同一份源码可以直接跑在命令行、Node.js 或纯静态网页里。
 
-- **帧解析与 CRC-24 纠错 (`crc24/`)**
-  - 支持裸 Hex、AVR (`*...;`)、带 12MHz 时间戳的 MLAT AVR (`@...;`)、Mode-S Beast 二进制流（处理 `0x1A` 转义）
+- **帧解析、流式分帧与 CRC-24 纠错 (`crc24/`)**
+  - 支持裸 Hex、AVR (`*...;`)、带 12MHz 时间戳的 MLAT AVR (`@...;`)、Mode-S Beast 二进制流编码与解析（处理 `0x1A` 转义）
+  - 新增有状态增量流解析器 **`BeastStreamDecoder`**（适配 `dump1090`/`readsb` 30005 端口任意 TCP 分包/跨包转义/异常字节自恢复）与 **`AvrStreamDecoder`**（30002 端口增量行流）
   - 实现 ICAO `0xFFF409` 24-bit CRC 校验、DF0/4/5/16/20/21 的 AP 字段地址反解，以及 112-bit 单比特前向纠错（FEC）
 - **ICAO 查表与编码工具 (`icao/`)**
   - ICAO Annex 7 24-bit 国籍号段二分查表（覆盖中国 `B-` `780000–7BFFFF` 等 50 个主要区块）
@@ -29,13 +30,13 @@ A pure-MoonBit 1090MHz Mode-S and ADS-B transponder protocol library (ICAO Annex
 - **Mode-S / ADS-B / Comm-B 编解码 (`decoder/`, `encoder/`)**
   - Downlink Formats：`DF0`, `DF4`, `DF5`, `DF11`, `DF16`, `DF17`, `DF18`, `DF20`, `DF21`
   - ADS-B Extended Squitter：`TC 1–4`（呼号/类别）、`TC 5–8`（地面位置与速度）、`TC 9–18 / 20–22`（空中位置与 Q=1 25ft / Q=0 Gillham 格雷码 100ft 高度）、`TC 19`（地速与空速/航向/垂直速率）、`TC 28`（应急状态与应答码）、`TC 29`（目标高度/QNH/自动驾驶状态）、`TC 31`（ADS-B 版本与完好性指标）
-  - **Mode-S Comm-B 寄存器 (`decoder/commb.mbt`)**：支持 `BDS 4,0`（MCP/FMS 目标高度、QNH 气压设定）、`BDS 5,0`（坡度角、真航迹、地速、转弯率、真空速）和 `BDS 6,0`（磁航向、指示空速、马赫数、气压/惯性垂直速率），带保留位校验、显式 BDS 指定及无标签 DF20/DF21 自动推断
+  - **Mode-S Comm-B 寄存器 (`decoder/commb.mbt`)**：完整覆盖 `BDS 2,0`（呼号识别）、`BDS 3,0`（ACAS/TCAS 主动防撞解决通告 RA 含威胁 ICAO24/距离/方位解析）、`BDS 4,0`（MCP/FMS 目标高度、QNH 气压设定）、`BDS 5,0`（坡度角、真航迹、地速、转弯率、真空速）和 `BDS 6,0`（磁航向、指示空速、马赫数、气压/惯性垂直速率），带保留位校验、显式 BDS 指定及无标签 DF20/DF21 自动推断
   - 配套 DF17 编码器（`encoder/`），用于往返测试和生成多机仿真报文流
 - **多机追踪、冲突计算与导出 (`tracker/`, `bridge/`)**
-  - 有状态 `AirspaceTracker`：按 ICAO24 归并航迹、自动配对偶/奇 CPR 帧、接入 30003 端口 SBS-1 CSV、超时目标清理
+  - 有状态 `AirspaceTracker`：按 ICAO24 归并航迹、自动配对偶/奇 CPR 帧、支持混合 AVR/SBS-1 批量日志回放 (`ingest_capture_text`) 与二进制 Beast 流直连 (`ingest_beast_chunk`)、超时目标清理
   - 本地 ENU 切平面 3D CPA/TCPA 计算，区分 `LOSS_OF_SEPARATION`、`TCAS_RA`、`TCAS_TA` 三级告警
-  - 纯 MoonBit 序列化单帧 JSON、空域快照 JSON 与 RFC 7946 GeoJSON `FeatureCollection`
-  - `bridge/` 导出 JS ESM / WASM-GC 接口，配套静态网页 [`docs/index.html`](docs/index.html)
+  - 纯 MoonBit 序列化单帧 JSON、空域快照 JSON、RFC 7946 GeoJSON `FeatureCollection` 及 **OGC 3D KML 2.2**（带绝对气压高度拉伸，可直接导入 Google Earth / QGIS）
+  - `bridge/` 导出 JS ESM / WASM-GC 接口，配套静态网页 [`docs/index.html`](docs/index.html)（含实时雷达、Comm-B BDS 2,0–6,0 解析、AVR/SBS-1 一键回放与 3D KML 导出）
 
 ---
 
@@ -129,10 +130,10 @@ let geojson = tr.to_geojson()
 | 项 | 实测结果 |
 |---|---|
 | `moon check` | 0 errors, 0 warnings |
-| `moon test` | 41 / 41 passed（含 112 位 FEC 穷举、40 点四半球 CPR 往返、Comm-B BDS 4,0/5,0/6,0 及 `examples/` 样本集成测试） |
-| `bridge.wasm` (`wasm-gc --release`) | 86,741 bytes (84.7 KB) |
-| `bridge.wasm` (`wasm --release`) | 112,673 bytes (110.0 KB) |
-| `bridge.js` (`js --release`) | 262,737 bytes (256.6 KB) |
+| `moon test` | 49 / 49 passed（含 112 位 FEC 穷举、40 点四半球 CPR 往返、Beast/AVR 逐字节增量流、Comm-B BDS 2,0/3,0/4,0/5,0/6,0、3D KML 导出及 `examples/` 样本集成测试） |
+| `bridge.wasm` (`wasm-gc --release`) | 95,214 bytes (93.0 KB) |
+| `bridge.wasm` (`wasm --release`) | 123,043 bytes (120.2 KB) |
+| `bridge.js` (`js --release`) | 289,847 bytes (283.1 KB) |
 | 单线程完整 DF17 解码 + CRC-24 | ~650,000 frames/sec（约 1.5 µs/帧） |
 
 ---
