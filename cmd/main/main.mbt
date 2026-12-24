@@ -80,13 +80,25 @@ fn main {
 
   println("[5] Mode-S Comm-B BDS 3,0 (ACAS RA) & Beast Stream Check:")
   match @moonadsb.decode_commb_hex("A000183830A40205E06CB0000000", "3,0") {
-    Some(Bds30(advisory_summary~, threat_icao24~, ..)) =>
-      println("  > BDS 3,0 ACAS RA: \{advisory_summary} (threat=\{threat_icao24})")
+    Some(Bds30(advisory_summary~, threat_icao24~, ..)) => {
+      let tid = match threat_icao24 {
+        Some(v) => v.to_string()
+        None => "none"
+      }
+      println("  > BDS 3,0 ACAS RA: \{advisory_summary} (threat_id=\{tid})")
+    }
     _ => println("  > BDS 3,0 decode failed")
   }
   let raw_klm = @crc24.hex_to_bytes("8D4840D6202CC371C32CE0576098").unwrap()
-  let beast_pkt = @crc24.encode_beast_frame(raw_klm, timestamp_us=12000L, signal_level=0x9A).unwrap()
+  let beast_pkt = @crc24.encode_beast_frame(
+    raw_klm,
+    timestamp_us=12000L,
+    signal_level=0x9A,
+  ).unwrap()
   let bdec = @moonadsb.create_beast_stream()
   let decoded_stream = bdec.push_chunk(beast_pkt)
-  println("  > Beast stream roundtrip: \{decoded_stream.length()} frame(s), signal=\{decoded_stream[0].signal_level}")
+  let sig = decoded_stream[0].signal_level.unwrap_or(0)
+  println(
+    "  > Beast stream roundtrip: \{decoded_stream.length()} frame(s), signal=\{sig}",
+  )
 }
