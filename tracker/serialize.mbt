@@ -292,6 +292,65 @@ fn commb_message_json(msg : @decoder.CommBMessage) -> String {
   let sb = StringBuilder()
   sb.write_char('{')
   match msg {
+    Bds20(callsign~) => {
+      sb.write_string("\"bds\":\"2,0\"")
+      sb.write_string(",\"callsign\":")
+      sb.write_string(json_escape(callsign))
+    }
+    Bds30(
+      ara_bits~,
+      corrective~,
+      downward_sense~,
+      increased_rate~,
+      sense_reversal~,
+      altitude_crossing~,
+      positive~,
+      rac_bits~,
+      ra_terminated~,
+      multiple_threat~,
+      threat_type~,
+      threat_icao24~,
+      threat_range_nm~,
+      threat_bearing_deg~,
+      advisory_summary~,
+    ) => {
+      sb.write_string("\"bds\":\"3,0\"")
+      sb.write_string(",\"advisory_summary\":")
+      sb.write_string(json_escape(advisory_summary))
+      sb.write_string(",\"ara_bits\":")
+      sb.write_string(ara_bits.to_string())
+      sb.write_string(",\"corrective\":")
+      sb.write_string(if corrective { "true" } else { "false" })
+      sb.write_string(",\"downward_sense\":")
+      sb.write_string(if downward_sense { "true" } else { "false" })
+      sb.write_string(",\"increased_rate\":")
+      sb.write_string(if increased_rate { "true" } else { "false" })
+      sb.write_string(",\"sense_reversal\":")
+      sb.write_string(if sense_reversal { "true" } else { "false" })
+      sb.write_string(",\"altitude_crossing\":")
+      sb.write_string(if altitude_crossing { "true" } else { "false" })
+      sb.write_string(",\"positive\":")
+      sb.write_string(if positive { "true" } else { "false" })
+      sb.write_string(",\"rac_bits\":")
+      sb.write_string(rac_bits.to_string())
+      sb.write_string(",\"ra_terminated\":")
+      sb.write_string(if ra_terminated { "true" } else { "false" })
+      sb.write_string(",\"multiple_threat\":")
+      sb.write_string(if multiple_threat { "true" } else { "false" })
+      sb.write_string(",\"threat_type\":")
+      sb.write_string(threat_type.to_string())
+      sb.write_string(",\"threat_icao24\":")
+      sb.write_string(
+        match threat_icao24 {
+          Some(tid) => json_escape(@icao.format_icao24(tid))
+          None => "null"
+        },
+      )
+      sb.write_string(",\"threat_range_nm\":")
+      sb.write_string(opt_double_json(threat_range_nm, 2))
+      sb.write_string(",\"threat_bearing_deg\":")
+      sb.write_string(opt_int_json(threat_bearing_deg))
+    }
     Bds40(
       mcp_alt_ft~,
       fms_alt_ft~,
@@ -361,6 +420,12 @@ fn commb_message_json(msg : @decoder.CommBMessage) -> String {
   }
   sb.write_char('}')
   sb.to_string()
+}
+
+///|
+/// Serialize a decoded Mode-S Comm-B register payload (`BDS 2,0 / 3,0 / 4,0 / 5,0 / 6,0`) to JSON.
+pub fn commb_to_json(msg : @decoder.CommBMessage) -> String {
+  commb_message_json(msg)
 }
 
 ///|

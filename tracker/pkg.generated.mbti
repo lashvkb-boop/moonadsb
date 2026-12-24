@@ -3,11 +3,14 @@ package "lashvkb/moonadsb/tracker"
 
 import {
   "lashvkb/moonadsb/cpr",
+  "lashvkb/moonadsb/crc24",
   "lashvkb/moonadsb/decoder",
   "moonbitlang/core/debug",
 }
 
 // Values
+pub fn commb_to_json(@decoder.CommBMessage) -> String
+
 pub fn compute_pair_cpa(AircraftState, AircraftState, lookahead_sec? : Double) -> ConflictAlert?
 
 pub fn decode_error_to_json(@decoder.DecodeError) -> String
@@ -54,6 +57,8 @@ pub struct AirspaceTracker {
 pub fn AirspaceTracker::aircraft_count(Self) -> Int32
 pub fn AirspaceTracker::detect_conflicts(Self, lookahead_sec? : Double) -> Array[ConflictAlert]
 pub fn AirspaceTracker::get_aircraft(Self, Int32) -> AircraftState?
+pub fn AirspaceTracker::ingest_beast_chunk(Self, @crc24.BeastStreamDecoder, Array[Int32], fallback_ms? : Int64, enable_fec? : Bool) -> Int32
+pub fn AirspaceTracker::ingest_capture_text(Self, String, base_ms? : Int64, step_ms? : Int64, enable_fec? : Bool) -> BatchIngestReport
 pub fn AirspaceTracker::ingest_decoded(Self, @decoder.DecodedFrame, Int64) -> AircraftState
 pub fn AirspaceTracker::ingest_hex(Self, String, Int64, enable_fec? : Bool) -> Result[@decoder.DecodedFrame, @decoder.DecodeError]
 pub fn AirspaceTracker::ingest_sbs1_line(Self, String, Int64) -> Bool
@@ -61,7 +66,17 @@ pub fn AirspaceTracker::list_aircraft(Self) -> Array[AircraftState]
 pub fn AirspaceTracker::new(receiver_pos? : @cpr.GeoPoint?, receiver_alt_ft? : Double, max_trail_points? : Int32, cpr_pair_window_ms? : Int64) -> Self
 pub fn AirspaceTracker::prune_stale(Self, Int64, Int64) -> Int32
 pub fn AirspaceTracker::to_geojson(Self) -> String
+pub fn AirspaceTracker::to_kml(Self, document_name? : String) -> String
 pub fn AirspaceTracker::to_snapshot_json(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BatchIngestReport {
+  lines_processed : Int32
+  frames_ingested : Int32
+  sbs1_ingested : Int32
+  fec_recovered : Int32
+  skipped_lines : Int32
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ConflictAlert {

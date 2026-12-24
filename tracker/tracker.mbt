@@ -311,6 +311,8 @@ fn AirspaceTracker::apply_adsb_message(
 ///|
 fn apply_commb_message(st : AircraftState, msg : @decoder.CommBMessage) -> Unit {
   match msg {
+    Bds20(callsign~) => st.callsign = Some(callsign)
+    Bds30(..) => ()
     Bds40(mcp_alt_ft~, fms_alt_ft~, qnh_hpa~, ..) => {
       match mcp_alt_ft {
         Some(a) => st.selected_alt_ft = Some(a)
