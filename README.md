@@ -1,136 +1,122 @@
 # MoonADSB
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![MoonBit v1.0](https://img.shields.io/badge/MoonBit-v1.0-purple.svg)](https://www.moonbitlang.com/)
-[![Targets: JS | WASM-GC | WASM](https://img.shields.io/badge/Targets-JS%20%7C%20WASM--GC%20%7C%20WASM-brightgreen.svg)](#builds-and-benchmarks)
+[![Targets: JS | WASM-GC | WASM](https://img.shields.io/badge/Targets-JS%20%7C%20WASM--GC%20%7C%20WASM-brightgreen.svg)](#构建与实测数据)
 
-一个用纯 MoonBit 编写的 1090MHz Mode-S / ADS-B 航空应答机报文编解码与航迹追踪库，不依赖第三方 C/Rust/JS 库，支持直接编译到 `js`、`wasm-gc` 与 `wasm`。
+一个用纯 MoonBit 写的 1090MHz Mode-S / ADS-B 报文解析、流式分帧与航迹追踪库，零外部依赖，可直接编译到 `js`、`wasm-gc` 与 `wasm`。
 
-A pure-MoonBit 1090MHz Mode-S and ADS-B transponder protocol library (ICAO Annex 10 / Doc 9871 / RTCA DO-260B) with CRC-24 1-bit FEC, CPR geodesic positioning, Mode-S Comm-B registers, stateful airspace tracking, and 3D CPA/TCPA conflict detection.
-
-- 在线演示页面 / Browser Demo: <https://lashvkb-boop.github.io/moonadsb/>
-- 示例抓包文件 / Sample Captures: [`examples/`](examples/)
+- 在线试玩 / Playground：<https://lashvkb-boop.github.io/moonadsb/>
+- 协议实现笔记与坑点取舍：[`docs/PROTOCOL_NOTES.md`](docs/PROTOCOL_NOTES.md)
+- 本地测试抓包样本：[`examples/`](examples/) · 变更记录：[`CHANGELOG.md`](CHANGELOG.md)
 
 ---
 
-## 功能范围 / Scope
+## 为什么做这个库
 
-动手前查过 `mooncakes.io`，目前还没有航空 1090MHz（Mode-S / ADS-B）相关的协议包。这个协议本身基本都是位域拆包、CRC 校验和球面三角运算，用 MoonBit 写起来比较顺手，且不绑外部依赖，同一份源码可以直接跑在命令行、Node.js 或纯静态网页里。
-
-- **帧解析、流式分帧与 CRC-24 纠错 (`crc24/`)**
-  - 支持裸 Hex、AVR (`*...;`)、带 12MHz 时间戳的 MLAT AVR (`@...;`)、Mode-S Beast 二进制流编码与解析（处理 `0x1A` 转义）
-  - 新增有状态增量流解析器 **`BeastStreamDecoder`**（适配 `dump1090`/`readsb` 30005 端口任意 TCP 分包/跨包转义/异常字节自恢复）与 **`AvrStreamDecoder`**（30002 端口增量行流）
-  - 实现 ICAO `0xFFF409` 24-bit CRC 校验、DF0/4/5/16/20/21 的 AP 字段地址反解，以及 112-bit 单比特前向纠错（FEC）
-- **ICAO 查表与编码工具 (`icao/`)**
-  - ICAO Annex 7 24-bit 国籍号段二分查表（覆盖中国 `B-` `780000–7BFFFF` 等 50 个主要区块）
-  - 6-bit 呼号编解码与 13-bit Mode-A 应答机编码（含 `7500` / `7600` / `7700` 应急分类）
-- **CPR 定位与地理计算 (`cpr/`)**
-  - `NL(lat)` 纬度分区、空中 Global/Local CPR 编解码、地面 Local CPR 解码
-  - WGS-84 Haversine 大圆距离、初始方位角、目标点推算、3D 斜距及 1090MHz 视距计算
-- **Mode-S / ADS-B / Comm-B 编解码 (`decoder/`, `encoder/`)**
-  - Downlink Formats：`DF0`, `DF4`, `DF5`, `DF11`, `DF16`, `DF17`, `DF18`, `DF20`, `DF21`
-  - ADS-B Extended Squitter：`TC 1–4`（呼号/类别）、`TC 5–8`（地面位置与速度）、`TC 9–18 / 20–22`（空中位置与 Q=1 25ft / Q=0 Gillham 格雷码 100ft 高度）、`TC 19`（地速与空速/航向/垂直速率）、`TC 28`（应急状态与应答码）、`TC 29`（目标高度/QNH/自动驾驶状态）、`TC 31`（ADS-B 版本与完好性指标）
-  - **Mode-S Comm-B 寄存器 (`decoder/commb.mbt`)**：完整覆盖 `BDS 2,0`（呼号识别）、`BDS 3,0`（ACAS/TCAS 主动防撞解决通告 RA 含威胁 ICAO24/距离/方位解析）、`BDS 4,0`（MCP/FMS 目标高度、QNH 气压设定）、`BDS 5,0`（坡度角、真航迹、地速、转弯率、真空速）和 `BDS 6,0`（磁航向、指示空速、马赫数、气压/惯性垂直速率），带保留位校验、显式 BDS 指定及无标签 DF20/DF21 自动推断
-  - 配套 DF17 编码器（`encoder/`），用于往返测试和生成多机仿真报文流
-- **多机追踪、冲突计算与导出 (`tracker/`, `bridge/`)**
-  - 有状态 `AirspaceTracker`：按 ICAO24 归并航迹、自动配对偶/奇 CPR 帧、支持混合 AVR/SBS-1 批量日志回放 (`ingest_capture_text`) 与二进制 Beast 流直连 (`ingest_beast_chunk`)、超时目标清理
-  - 本地 ENU 切平面 3D CPA/TCPA 计算，区分 `LOSS_OF_SEPARATION`、`TCAS_RA`、`TCAS_TA` 三级告警
-  - 纯 MoonBit 序列化单帧 JSON、空域快照 JSON、RFC 7946 GeoJSON `FeatureCollection` 及 **OGC 3D KML 2.2**（带绝对气压高度拉伸，可直接导入 Google Earth / QGIS）
-  - `bridge/` 导出 JS ESM / WASM-GC 接口，配套静态网页 [`docs/index.html`](docs/index.html)（含实时雷达、Comm-B BDS 2,0–6,0 解析、AVR/SBS-1 一键回放与 3D KML 导出）
+平时折腾 1090MHz（`dump1090` / `readsb` / `pyModeS`）时，一直想要一个体积小、不绑 C/Rust 工具链、既能跑在命令行里回放日志、又能直接编进静态网页排查单条十六进制报文的解码库。翻了一圈 `mooncakes.io`，目前生态里还没有航空 Mode-S / ADS-B 相关的基础协议包；这类协议几乎全是位域拆包、CRC-24 多项式查错、格雷码和球面三角运算，用 MoonBit 写起来非常贴手，顺便也验证了一下多后端（`js` / `wasm-gc` / `wasm`）同一份代码的构建与运行表现。
 
 ---
 
-## 模块结构 / Architecture
+## 模块划分
 
-```mermaid
-flowchart LR
-  IN["Hex / AVR / Beast / SBS-1"] --> CRC["crc24<br/>CRC-24 & 1-Bit FEC"]
-  CRC --> DEC["decoder<br/>DF0-21, ADS-B TC 1-31, Comm-B BDS 4,0/5,0/6,0"]
-  ICAO["icao<br/>Annex 7 / Callsign / Squawk"] --> DEC
-  CPR["cpr<br/>NL(lat), Global/Local CPR, WGS-84"] --> TRK["tracker<br/>AirspaceTracker + SBS-1"]
-  DEC --> TRK
-  ENC["encoder<br/>DF17 Encoder & Sim Fleet"] --> CRC
-  TRK --> CONF["tracker/conflict<br/>3D CPA/TCPA"]
-  TRK --> SER["tracker/serialize<br/>JSON & GeoJSON"]
-  CONF --> SER
-  SER --> API["moonadsb (Root Facade)"]
-  API --> CLI["cmd/main & cmd/bench"]
-  API --> BR["bridge (JS ESM / WASM-GC)"]
-  BR --> WEB["docs/index.html"]
+```text
+lashvkb/moonadsb
+├── crc24/      Hex/AVR/MLAT 解析、Mode-S Beast 二进制流状态机 (BeastStreamDecoder)、CRC-24 与 112-bit 单比特 FEC
+├── icao/       ICAO Annex 7 24-bit 国籍号段二分查表、6-bit 呼号编解码、Mode-A 应答机编码与 7500/7600/7700 分类
+├── cpr/        NL(lat) 纬度分区、空中 Global/Local CPR 与地面 CPR 编解码、WGS-84 距离/方位/视距计算
+├── decoder/    DF0–DF21、ADS-B TC 1–31（含 Q=0 Gillham 高度）、Mode-S Comm-B BDS 2,0 / 3,0 / 4,0 / 5,0 / 6,0
+├── encoder/    DF17 编码器与多机合成报文流生成器（用于往返测试与离线仿真）
+├── tracker/    AirspaceTracker 状态融合、混合 AVR/SBS-1/Beast 批量导入、3D CPA/TCPA 冲突计算、JSON / GeoJSON / 3D KML 导出
+├── bridge/     供浏览器与边缘运行时调用的 JS ESM / WASM-GC 导出层
+├── cmd/        main（报文剖析与空域回放）与 bench（单线程解码吞吐基准）
+└── docs/       纯静态交互测试页（GitHub Pages）与协议实现笔记
 ```
 
 ---
 
-## 快速开始 / Quick Start
+## 设计取舍与已知限制
+
+写协议库时刻意没有追求“大而全”，几个关键边界在 [`docs/PROTOCOL_NOTES.md`](docs/PROTOCOL_NOTES.md) 里有展开记录，这里列最主要的几条：
+
+1. **FEC 仅作用于 112-bit PI 帧（DF17/DF18），不盲修 DF20/DF21**：DF20/DF21 的校验位与飞机 ICAO24 地址做了异或（AP 字段），缺少活跃飞机白名单时盲修会伪造幽灵目标；同样刻意关闭了 2-bit 盲修以控制误报。
+2. **CPR 跨 `NL(lat)` 纬度带宁可返回 `None` 也不强猜**：Global CPR 在偶/奇帧跨区时数学上无唯一解，由 `AirspaceTracker` 在有接收机坐标时自动回退到 Local CPR，并配合 `<5s` 跳变 `>50 NM` 的速度门限滤除脏点。
+3. **Comm-B 启发式推断与显式解码并存**：被动接收机看不到地面问询的 BDS 号，因此默认按 `BDS 2,0 / 3,0` 头字节 → `BDS 4,0 / 5,0 / 6,0` 保留零位 + 物理范围守卫自动推断；如果调用方已知寄存器号，建议直接调用 `decode_commb_hex(hex, "5,0")` 等显式接口。
+4. **未覆盖范围**：不包含多站 MLAT 双曲线定位解算（仅解 12MHz 时间戳）；地面位置（TC 5–8）需提供 45 NM 内参考坐标；`BDS 1,0 / 1,7 / 4,4` 留待后续版本补充。
+
+---
+
+## 快速上手
 
 ```bash
-# 1. 类型与静态检查
+# 静态检查与全部单元测试（49 项，含 112-bit FEC 穷举、逐字节 Beast 流与示例文件集成测试）
 moon check
-
-# 2. 运行全部单元测试与示例抓包集成测试
 moon test --target js
 
-# 如本地安装了 Wasm 运行时，也可在 wasm-gc / wasm 后端运行测试
+# 如本地有 Wasm 运行时
 moon test --target wasm-gc
 moon test --target wasm
 
-# 3. 运行命令行帧剖析与珠三角空域冲突演示
+# 运行命令行报文剖析、Comm-B ACAS RA 解码与空域冲突演示
 moon run cmd/main
 
-# 4. 运行解码与 CPR 吞吐量测试
+# 运行吞吐基准
 moon run cmd/bench
 
-# 5. 构建发布产物并在本地预览静态网页
+# 本地预览网页测试台
 moon build --target js --release
-moon build --target wasm-gc --release
-moon build --target wasm --release
 python -m http.server 8080 --directory docs
 ```
 
-### 库调用示例 / API Example
+### 代码调用示例
 
 ```moonbit
-// 解码真实 ICAO DF17 报文（默认开启 CRC-24 单比特纠错）
+// 1. 解码单条 ICAO DF17 报文（默认开启 CRC-24 单比特自动纠错）
 let frame = @moonadsb.decode_frame("8D4840D6202CC371C32CE0576098").unwrap()
 
-// 使用偶帧 + 奇帧解算 Global CPR 经纬度
+// 2. 偶帧 + 奇帧解算 Global CPR 经纬度
 let pos = @moonadsb.resolve_cpr_pair(
   "8D40621D58C382D690C8AC2863A7",
   "8D40621D58C386435CC412692AD6",
 ).unwrap()
 
-// 显式解码 DF20 Comm-B BDS 4,0 寄存器
+// 3. 显式解码 DF20 Comm-B 寄存器（支持 "2,0" / "3,0" / "4,0" / "5,0" / "6,0"）
 let bds40 = @moonadsb.decode_commb_hex("A0001838CA380031440000F40D53", "4,0")
+let acas_ra = @moonadsb.decode_commb_hex("A000183830A40205E06CB0000000", "3,0")
 
-// 运行多机追踪、冲突检测与 GeoJSON 导出
-let tr = @moonadsb.simulate_prd_airspace(5, step_sec=5.0)
-let alerts = tr.detect_conflicts()
+// 4. 逐包处理 dump1090 (30005 端口) 二进制 Beast 流并导出 3D KML / GeoJSON
+let bdec = @moonadsb.create_beast_stream()
+let tr = @moonadsb.create_tracker(receiver_lat=Some(22.6393), receiver_lon=Some(113.8107))
+let _ = tr.ingest_beast_chunk(bdec, chunk_bytes)
+let kml_3d = tr.to_kml()
 let geojson = tr.to_geojson()
 ```
 
 ---
 
-## 标准向量验证 / Reference Test Vectors
+## 参考向量核验
 
-| 示例报文（Hex） | 类型 | 验证结果 |
+所有核心位域与公式均对照 ICAO Doc 9871 公开参考报文做了回归测试：
+
+| 报文（Hex） | 协议类型 | 解码结果 |
 |---|---|---|
-| `8D4840D6202CC371C32CE0576098` | DF17 TC 4 | `ICAO=4840D6` (Netherlands), Callsign `KLM1023`, CRC `0x000000` |
-| `8D40621D58C382D690C8AC2863A7` + `8D40621D58C386435CC412692AD6` | DF17 TC 11 (Even+Odd) | `ICAO=40621D` (UK), `38,000 ft`, Global CPR `52.25720°N, 3.91937°E` |
-| `8D485020994409940838175B284F` | DF17 TC 19/1 | `ICAO=485020` (Netherlands), GS `159.2 kt`, Hdg `182.88°`, VR `-832 fpm` |
-| `8DA05F219B06B6AF189400CBC33F` | DF17 TC 19/3 | `ICAO=A05F21` (USA), TAS `375.0 kt`, Hdg `243.98°`, VR `-2304 fpm` |
-| `A0001838CA380031440000F40D53` | DF20 Comm-B BDS 4,0 | `38,000 ft`, MCP Selected Alt `38,000 ft`, QNH `1021.0 hPa` |
-| 上述 DF17 任意翻转 0..111 单比特 | CRC-24 1-Bit FEC | 全部 112 个位点均可定位并还原原帧 |
+| `8D4840D6202CC371C32CE0576098` | DF17 TC 4 | `4840D6` (Netherlands), 呼号 `KLM1023`, CRC `0x000000` |
+| `8D40621D58C382D690C8AC2863A7` + `8D40621D58C386435CC412692AD6` | DF17 TC 11 (Even+Odd) | `40621D` (UK), `38,000 ft`, `52.25720°N, 3.91937°E` |
+| `8D485020994409940838175B284F` | DF17 TC 19/1 | `485020`, GS `159.2 kt`, Track `182.88°`, VR `-832 fpm` |
+| `8DA05F219B06B6AF189400CBC33F` | DF17 TC 19/3 | `A05F21`, TAS `375.0 kt`, Hdg `243.98°`, VR `-2304 fpm` |
+| `A0001838CA380031440000F40D53` | DF20 Comm-B BDS 4,0 | `38,000 ft`, MCP `38,000 ft`, QNH `1021.0 hPa` |
+| `A000183830A40205E06CB0000000` | DF20 Comm-B BDS 3,0 | ACAS RA `INCREASE_CLIMB`, Threat ICAO `781B2C`, RAC `0x8` |
+| 对上述 DF17 逐一翻转 0..111 任意单比特 | CRC-24 1-Bit FEC | 112 / 112 全部定位并还原原帧；双比特错误安全拒收 |
 
 ---
 
-## Builds and Benchmarks
+## 构建与实测数据
 
-测试环境：MoonBit `v1.0.0-rc2` (`moon 0.1.20261207`)，Windows x64 + Node.js V8（GitHub Actions Linux CI 同步验证 `js` / `wasm-gc` / `wasm` 三个后端）：
+环境：MoonBit `v1.0.0-rc2` (`moon 0.1.20261207`)，Windows x64 + Node.js V8；GitHub Actions Linux CI 同步跑 `js` / `wasm-gc` / `wasm` 三个后端：
 
-| 项 | 实测结果 |
+| 指标 | 实测结果 |
 |---|---|
 | `moon check` | 0 errors, 0 warnings |
-| `moon test` | 49 / 49 passed（含 112 位 FEC 穷举、40 点四半球 CPR 往返、Beast/AVR 逐字节增量流、Comm-B BDS 2,0/3,0/4,0/5,0/6,0、3D KML 导出及 `examples/` 样本集成测试） |
+| `moon test` | 49 / 49 passed |
 | `bridge.wasm` (`wasm-gc --release`) | 95,214 bytes (93.0 KB) |
 | `bridge.wasm` (`wasm --release`) | 123,043 bytes (120.2 KB) |
 | `bridge.js` (`js --release`) | 289,847 bytes (283.1 KB) |
@@ -138,6 +124,6 @@ let geojson = tr.to_geojson()
 
 ---
 
-## 协议与说明 / License
+## License
 
-协议位域定义与公式对照公开的 ICAO Annex 10 Volume IV、ICAO Doc 9871 与 RTCA DO-260B 规范编写，未移植外部代码库。仓库采用 [Apache-2.0 License](LICENSE) 开源。
+按公开的 ICAO Annex 10 Volume IV、ICAO Doc 9871 与 RTCA DO-260B 规范独立实现，未移植其他开源仓库代码。项目采用 [Apache License 2.0](LICENSE) 开源。

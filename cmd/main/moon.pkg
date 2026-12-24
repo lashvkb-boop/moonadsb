@@ -1,5 +1,6 @@
 import {
   "lashvkb/moonadsb",
+  "lashvkb/moonadsb/crc24",
   "lashvkb/moonadsb/cpr",
 }
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MoonADSB — Pure-MoonBit 1090MHz Mode-S & ADS-B Radar Studio</title>
+  <title>MoonADSB — 1090MHz Mode-S &amp; ADS-B Protocol Playground</title>
   <style>
     :root {
       --bg: #070d14;
@@ -231,23 +231,23 @@
     <div class="brand">
       <span class="badge-dot"></span>
       <div>
-        <h1>MoonADSB — 1090MHz Mode-S &amp; ADS-B Radar Studio</h1>
-        <div class="subtitle">100% Pure-MoonBit Protocol Engine · ICAO CRC-24 1-Bit FEC · CPR Geodesy · 3D TCAS CPA/TCPA</div>
+        <h1>MoonADSB</h1>
+        <div class="subtitle">1090MHz Mode-S / ADS-B / Comm-B Protocol Playground (MoonBit &rarr; JS ESM)</div>
       </div>
     </div>
     <div class="pills">
-      <span class="pill green">Zero-Backend Client Engine</span>
-      <span class="pill">WASM-GC: 84.7 KB</span>
-      <span class="pill">ICAO Doc 9871 / DO-260B</span>
-      <a class="pill" href="https://github.com/lashvkb-boop/moonadsb" target="_blank">GitHub Repo ↗</a>
+      <span class="pill green">v0.2.0</span>
+      <span class="pill">wasm-gc 93.0 KB</span>
+      <span class="pill">ICAO Doc 9871</span>
+      <a class="pill" href="https://github.com/lashvkb-boop/moonadsb" target="_blank">GitHub</a>
     </div>
   </header>
 
   <nav class="tabs">
-    <button class="active" data-tab="radar">📡 Live Airspace Radar &amp; TCAS (实时空域雷达)</button>
-    <button data-tab="dissector">🔬 Hex Frame &amp; 1-Bit FEC Dissector (帧剖析与纠错)</button>
-    <button data-tab="cpr">🌐 CPR Geodesic &amp; DF17 Encoder Lab (CPR 编解码)</button>
-    <button data-tab="bench">⚡ Live Browser Benchmark (实时压测)</button>
+    <button class="active" data-tab="radar">Airspace Radar &amp; CPA</button>
+    <button data-tab="dissector">Frame Dissector &amp; Comm-B</button>
+    <button data-tab="cpr">CPR &amp; DF17 Encoder</button>
+    <button data-tab="bench">Throughput Bench</button>
   </nav>
 
   <main>
@@ -260,15 +260,15 @@
             <span id="simClock" style="font-family:var(--mono);color:var(--green)">T+0.0s</span>
           </h2>
           <div class="controls">
-            <button id="btnPlay" class="btn primary">▶ Start Live Feed</button>
-            <button id="btnStep" class="btn">⏭ Step +3s</button>
-            <button id="btnReset" class="btn">↺ Reset</button>
-            <button id="btnGeoJson" class="btn">⬇ Export GeoJSON</button>
-            <button id="btnKml" class="btn">🌍 Export 3D KML</button>
-            <button id="btnReplaySample" class="btn">📥 Replay AVR/SBS-1 Log</button>
+            <button id="btnPlay" class="btn primary">Start Feed</button>
+            <button id="btnStep" class="btn">Step +3s</button>
+            <button id="btnReset" class="btn">Reset</button>
+            <button id="btnGeoJson" class="btn">Export GeoJSON</button>
+            <button id="btnKml" class="btn">Export 3D KML</button>
+            <button id="btnReplaySample" class="btn">Replay AVR/SBS-1</button>
             <label class="toggle">
               <input id="chkFecNoise" type="checkbox" checked />
-              Inject 1-Bit RF Noise (Demo CRC-24 FEC)
+              Inject 1-bit RF error (test CRC-24 FEC)
             </label>
           </div>
           <canvas id="radarCanvas" width="600" height="600"></canvas>
@@ -329,7 +329,7 @@
           <input id="hexInput" type="text" value="8D4840D6202CC371C32CE0576098" />
           <div class="controls" style="margin-top:10px">
             <button id="btnDissect" class="btn primary">Decode Frame</button>
-            <button id="btnFlipBit" class="btn danger">⚡ Flip 1 Random RF Bit</button>
+            <button id="btnFlipBit" class="btn danger">Flip 1 Random Bit</button>
             <select id="selBdsMode" class="btn" style="padding:7px 10px">
               <option value="auto">Comm-B: Auto Infer</option>
               <option value="2,0">Explicit BDS 2,0 (ID)</option>
@@ -347,7 +347,7 @@
         </div>
 
         <div class="card">
-          <h2><span>Decoded Protocol Structure (Pure MoonBit Output)</span></h2>
+          <h2><span>Decoded Protocol Structure (JSON)</span></h2>
           <pre id="dissectOut" class="json-out"></pre>
         </div>
       </div>
@@ -379,8 +379,8 @@
             <div><label>VR (fpm)</label><input id="encVr" type="number" value="1280" /></div>
           </div>
           <div class="controls">
-            <button id="btnEncode" class="btn primary">Encode Valid DF17 Burst</button>
-            <button id="btnInjectRadar" class="btn">📡 Inject Into Live Radar</button>
+            <button id="btnEncode" class="btn primary">Encode DF17 Burst</button>
+            <button id="btnInjectRadar" class="btn">Inject Into Radar</button>
           </div>
           <pre id="encOut" class="json-out"></pre>
         </div>
@@ -406,9 +406,10 @@
   </main>
 
   <footer>
-    Built with <strong>MoonBit v1.0-rc2</strong> for <strong>MoonBit Open Source Hackathon 2026 (Dec / Q2)</strong> ·
-    Apache-2.0 Licensed · Zero External Dependencies ·
-    <a href="https://github.com/lashvkb-boop/moonadsb" target="_blank">github.com/lashvkb-boop/moonadsb</a>
+    <strong>MoonADSB v0.2.0</strong> · 1090MHz Mode-S / ADS-B protocol playground (MoonBit &rarr; JS ESM) ·
+    Apache-2.0 ·
+    <a href="https://github.com/lashvkb-boop/moonadsb" target="_blank">github.com/lashvkb-boop/moonadsb</a> ·
+    <a href="https://github.com/lashvkb-boop/moonadsb/blob/main/docs/PROTOCOL_NOTES.md" target="_blank">Protocol Notes</a>
   </footer>
 
   <script type="module">
@@ -603,11 +604,11 @@
       if (conflicts.length > 0) {
         banner.className = "alert-box";
         banner.innerHTML = conflicts.map((c) =>
-          `🚨 <b>${c.severity}</b>: ${c.callsign_a} ↔ ${c.callsign_b} | Now: ${c.current_horizontal_nm} NM / ${c.current_vertical_ft} ft | CPA: <b>${c.cpa_horizontal_nm} NM / ${c.cpa_vertical_ft} ft</b> in <b>${c.time_to_cpa_sec}s</b> (Closing ${c.closing_speed_kt} kt)`
+          `<b>[${c.severity}]</b> ${c.callsign_a} / ${c.callsign_b} | Now: ${c.current_horizontal_nm} NM, ${c.current_vertical_ft} ft | CPA: <b>${c.cpa_horizontal_nm} NM, ${c.cpa_vertical_ft} ft</b> in <b>${c.time_to_cpa_sec}s</b> (closing ${c.closing_speed_kt} kt)`
         ).join("<br/>");
       } else {
         banner.className = "alert-box safe";
-        banner.textContent = "✓ Airspace Separation Nominal (RVSM >= 5 NM or >= 1,000 ft vertical).";
+        banner.textContent = "No separation alerts (RVSM >= 5 NM horizontal or >= 1,000 ft vertical).";
       }
 
       const tbody = document.getElementById("aircraftTable");
@@ -646,7 +647,7 @@
     document.getElementById("btnStep").addEventListener("click", () => stepSimulation(3.0));
     document.getElementById("btnPlay").addEventListener("click", (e) => {
       running = !running;
-      e.target.textContent = running ? "⏸ Pause Feed" : "▶ Start Live Feed";
+      e.target.textContent = running ? "Pause Feed" : "Start Feed";
       if (running) {
         timer = setInterval(() => stepSimulation(3.0), 650);
       } else {
