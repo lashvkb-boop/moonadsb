@@ -68,3 +68,23 @@ test "WGS-84 Haversine distance, bearing, destination projection, and radio hori
   let hor = @cpr.radio_horizon_nm(100.0, 35000.0)
   assert_true(hor > 235.0 && hor < 250.0)
 }
+
+///|
+test "Global Surface CPR resolves southern hemisphere, dateline wrap, and zone mismatch" {
+  // Dateline: -180 deg is 1 deg from +179 ref
+  let dl = @cpr.decode_global_surface(0, 0, 0, 0, 1.0, 179.0, true).unwrap()
+  assert_true(dl.lat.abs() < 0.001)
+  assert_true((dl.lon + 180.0).abs() < 0.001)
+
+  // Cross-equator ref (+0.1 N) should still resolve a -0.1 S surface frame to southern zone
+  let even_lat = ((89.9 / 1.5 - 59.0) * 131072.0).round().to_int()
+  let odd_lat = ((89.9 / (90.0 / 59.0) - 58.0) * 131072.0).round().to_int()
+  let eq = @cpr.decode_global_surface(even_lat, 0, odd_lat, 0, 0.1, 0.0, true).unwrap()
+  assert_true(eq.lat < 0.0 && eq.lat > -0.2)
+
+  // Straddling NL boundary must return None
+  assert_eq(
+    @cpr.decode_global_surface(28672, 0, 122880, 0, 50.0, 0.0, true),
+    None,
+  )
+}

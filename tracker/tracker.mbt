@@ -195,42 +195,56 @@ fn AirspaceTracker::update_cpr(
   } else {
     st.cpr_even = Some(slot)
   }
-  // 1. Try Global Airborne CPR when both even and odd slots exist within pairing window
-  if !surface {
-    match (st.cpr_even, st.cpr_odd) {
-      (Some(ev), Some(od)) => {
-        let delta = if ev.timestamp_ms >= od.timestamp_ms {
-          ev.timestamp_ms - od.timestamp_ms
-        } else {
-          od.timestamp_ms - ev.timestamp_ms
-        }
-        if delta <= self.cpr_pair_window_ms && !ev.surface && !od.surface {
-          let even_newer = ev.timestamp_ms >= od.timestamp_ms
-          match
-            @cpr.decode_global_airborne(
-              ev.lat_cpr,
-              ev.lon_cpr,
-              od.lat_cpr,
-              od.lon_cpr,
-              even_newer,
-            ) {
-            Some(pt) => {
-              self.stats.cpr_global_fixes += 1
-              self.record_position(st, pt, now_ms)
-              return
-            }
-            None => ()
-          }
-        }
-      }
-      _ => ()
-    }
-  }
-  // 2. Fallback to Local CPR using aircraft's previous fix or ground receiver position
   let ref_pt = match st.position {
     Some(p) => Some(p)
     None => self.receiver_pos
   }
+  // 1. Try Global CPR pair when both even and odd slots exist within pairing window
+  match (st.cpr_even, st.cpr_odd) {
+    (Some(ev), Some(od)) => {
+      let delta = if ev.timestamp_ms >= od.timestamp_ms {
+        ev.timestamp_ms - od.timestamp_ms
+      } else {
+        od.timestamp_ms - ev.timestamp_ms
+      }
+      if delta <= self.cpr_pair_window_ms && ev.surface == surface && od.surface == surface {
+        let even_newer = ev.timestamp_ms >= od.timestamp_ms
+        let solved = if !surface {
+          @cpr.decode_global_airborne(
+            ev.lat_cpr,
+            ev.lon_cpr,
+            od.lat_cpr,
+            od.lon_cpr,
+            even_newer,
+          )
+        } else {
+          match ref_pt {
+            Some(rp) =>
+              @cpr.decode_global_surface(
+                ev.lat_cpr,
+                ev.lon_cpr,
+                od.lat_cpr,
+                od.lon_cpr,
+                rp.lat,
+                rp.lon,
+                even_newer,
+              )
+            None => None
+          }
+        }
+        match solved {
+          Some(pt) => {
+            self.stats.cpr_global_fixes += 1
+            self.record_position(st, pt, now_ms)
+            return
+          }
+          None => ()
+        }
+      }
+    }
+    _ => ()
+  }
+  // 2. Fallback to Local CPR using aircraft's previous fix or ground receiver position
   match ref_pt {
     Some(rp) => {
       let pt = if surface {

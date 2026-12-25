@@ -167,3 +167,39 @@ test "record_position jump filter uses last position timestamp rather than last_
   let p_after_reacq = tr.get_aircraft(0x780999).unwrap().position.unwrap()
   assert_true((p_after_reacq.lat - 23.6).abs() < 0.001)
 }
+
+///|
+test "tracker global surface CPR resolves real Sao Paulo pair and CPA wraps across dateline" {
+  // Real surface pair near Sao Paulo GRU (-23.4265, -46.4816)
+  let tr = @tracker.AirspaceTracker::new(
+    receiver_pos=Some({ lat: -23.43, lon: -46.48, }),
+  )
+  let _ = tr.ingest_hex("8FE48C033A9FA184B934E744C6FD", 1000L).unwrap()
+  let _ = tr.ingest_hex("8FE48C033A9FA68F7C3D39B1C2F0", 4000L).unwrap()
+  let ac = tr.get_aircraft(0xE48C03).unwrap()
+  assert_true(ac.on_ground)
+  let pos = ac.position.unwrap()
+  assert_true((pos.lat - -23.4265).abs() < 0.05)
+  assert_true((pos.lon - -46.4816).abs() < 0.05)
+  assert_eq(tr.stats.cpr_global_fixes, 1)
+
+  // Converging head-on pair straddling +-180 dateline (~7.8 NM apart at 35N)
+  let pac = @tracker.AirspaceTracker::new()
+  assert_true(
+    pac.ingest_sbs1_line(
+      "MSG,3,1,1,A00001,1,2026/12/25,12:00:00,2026/12/25,12:00:00,PAC1,35000,450,90,35.0,179.92,0,2001,0,0,0,0",
+      1000L,
+    ),
+  )
+  assert_true(
+    pac.ingest_sbs1_line(
+      "MSG,3,1,1,A00002,1,2026/12/25,12:00:00,2026/12/25,12:00:00,PAC2,35000,450,270,35.0,-179.92,0,2002,0,0,0,0",
+      1000L,
+    ),
+  )
+  let alerts = pac.detect_conflicts()
+  assert_eq(alerts.length(), 1)
+  assert_eq(alerts[0].severity, @tracker.ResolutionAdvisory)
+  assert_true(alerts[0].closing_speed_kt > 850.0)
+  assert_true(alerts[0].cpa_horizontal_nm < 0.5)
+}

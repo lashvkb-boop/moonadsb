@@ -46,10 +46,16 @@ pub fn compute_pair_cpa(
   let cur_horiz = @cpr.distance_nm(pos_a, pos_b)
   let cur_vert = (alt_b - alt_a).abs()
 
-  // Local ENU tangent-plane relative position (NM) from A to B
+  // Local ENU tangent-plane relative position (NM) from A to B (wrap longitude across +-180)
   let mid_lat_rad = (pos_a.lat + pos_b.lat) * 0.5 * @math.PI / 180.0
   let cos_lat = @math.cos(mid_lat_rad)
-  let dx_nm = (pos_b.lon - pos_a.lon) * 60.0 * cos_lat
+  let mut dlon = pos_b.lon - pos_a.lon
+  if dlon > 180.0 {
+    dlon -= 360.0
+  } else if dlon < -180.0 {
+    dlon += 360.0
+  }
+  let dx_nm = dlon * 60.0 * cos_lat
   let dy_nm = (pos_b.lat - pos_a.lat) * 60.0
   let dz_ft = alt_b - alt_a
 

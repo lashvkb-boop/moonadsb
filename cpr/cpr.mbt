@@ -195,6 +195,80 @@ pub fn decode_local_airborne(
 }
 
 ///|
+/// Global Surface CPR decoding from an even/odd pair plus a receiver reference.
+/// Resolves the 90-degree latitude ambiguity and 4 longitude quadrants by nearest
+/// circular distance to `(ref_lat, ref_lon)`. Returns `None` if `NL` zones mismatch.
+pub fn decode_global_surface(
+  even_lat_cpr : Int32,
+  even_lon_cpr : Int32,
+  odd_lat_cpr : Int32,
+  odd_lon_cpr : Int32,
+  ref_lat : Double,
+  ref_lon : Double,
+  even_newer : Bool,
+) -> GeoPoint? {
+  let d_lat_e = 90.0 / (4.0 * CPR_NZ)
+  let d_lat_o = 90.0 / (4.0 * CPR_NZ - 1.0)
+  let lat_e_norm = even_lat_cpr.to_double() / CPR_MAX
+  let lon_e_norm = even_lon_cpr.to_double() / CPR_MAX
+  let lat_o_norm = odd_lat_cpr.to_double() / CPR_MAX
+  let lon_o_norm = odd_lon_cpr.to_double() / CPR_MAX
+
+  let j = (59.0 * lat_e_norm - 60.0 * lat_o_norm + 0.5).floor()
+  let lat_e_n = d_lat_e * (mod_pos(j, 60.0) + lat_e_norm)
+  let lat_o_n = d_lat_o * (mod_pos(j, 59.0) + lat_o_norm)
+  let lat_e_s = lat_e_n - 90.0
+  let lat_o_s = lat_o_n - 90.0
+
+  // Pick northern vs southern 90-deg zone by proximity to ref_lat (handles cross-equator refs)
+  let dist_n = (ref_lat - (if even_newer { lat_e_n } else { lat_o_n })).abs()
+  let dist_s = (ref_lat - (if even_newer { lat_e_s } else { lat_o_s })).abs()
+  let (lat_e, lat_o) = if dist_s < dist_n {
+    (lat_e_s, lat_o_s)
+  } else {
+    (lat_e_n, lat_o_n)
+  }
+
+  let nl_e = nl(lat_e)
+  let nl_o = nl(lat_o)
+  if nl_e != nl_o {
+    return None
+  }
+
+  let lat = if even_newer { lat_e } else { lat_o }
+  let ni = if even_newer {
+    if nl_e > 1 {
+      nl_e
+    } else {
+      1
+    }
+  } else if nl_e - 1 > 1 {
+    nl_e - 1
+  } else {
+    1
+  }
+  let m = (lon_e_norm * (nl_e - 1).to_double() -
+  lon_o_norm * nl_e.to_double() +
+  0.5).floor()
+  let lon_norm = if even_newer { lon_e_norm } else { lon_o_norm }
+  let lon_base = 90.0 / ni.to_double() * (mod_pos(m, ni.to_double()) + lon_norm)
+
+  // Pick the closest of the 4 90-degree longitude quadrants using circular wrap around +-180
+  let mut best_lon = mod_pos(lon_base + 180.0, 360.0) - 180.0
+  let mut best_dist = (mod_pos(best_lon - ref_lon + 180.0, 360.0) - 180.0).abs()
+  let offsets : Array[Double] = [90.0, 180.0, 270.0]
+  for q in offsets {
+    let cand = mod_pos(lon_base + q + 180.0, 360.0) - 180.0
+    let d = (mod_pos(cand - ref_lon + 180.0, 360.0) - 180.0).abs()
+    if d < best_dist {
+      best_dist = d
+      best_lon = cand
+    }
+  }
+  Some({ lat, lon: best_lon, })
+}
+
+///|
 /// Local Surface CPR Decoding (valid within 45 NM of the airport/receiver reference point).
 pub fn decode_local_surface(
   ref_lat : Double,

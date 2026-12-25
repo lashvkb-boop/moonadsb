@@ -20,6 +20,8 @@ pub fn bearing_deg(GeoPoint, GeoPoint) -> Double
 
 pub fn decode_global_airborne(Int32, Int32, Int32, Int32, Bool) -> GeoPoint?
 
+pub fn decode_global_surface(Int32, Int32, Int32, Int32, Double, Double, Bool) -> GeoPoint?
+
 pub fn decode_local_airborne(Double, Double, Int32, Int32, Bool) -> GeoPoint
 
 pub fn decode_local_surface(Double, Double, Int32, Int32, Bool) -> GeoPoint
