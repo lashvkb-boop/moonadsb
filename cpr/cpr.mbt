@@ -47,37 +47,48 @@ fn mod_pos(x : Double, m : Double) -> Double {
 }
 
 ///|
+/// DO-260B §A.1.7.2 transition latitudes where `NL(lat)` steps down from 59 to 1.
+let nl_boundaries : Array[Double] = [
+  10.47047129996848, 14.828174368686794, 18.186263570713354, 21.029394926028463,
+  23.545044865570706, 25.829247070587755, 27.938987101219045, 29.911356857318083,
+  31.77209707681077, 33.53993436298484, 35.22899597796385, 36.85025107593526,
+  38.41241892412256, 39.922566843338615, 41.38651832260239, 42.80914012243555,
+  44.194549514192744, 45.546267226602346, 46.867332524987454, 48.160391280966216,
+  49.42776439255687, 50.67150165553835, 51.893424691687684, 53.09516152796003,
+  54.278174722729, 55.44378444495043, 56.59318756205918, 57.72747353866114,
+  58.84763776148457, 59.954592766940294, 61.04917774246351, 62.13216659210329,
+  63.20427479381928, 64.2661652256744, 65.31845309682089, 66.36171008382617,
+  67.39646774084667, 68.4232202208333, 69.44242631144024, 70.454510749876,
+  71.45986473028982, 72.45884544728945, 73.45177441667865, 74.43893415725137,
+  75.42056256653356, 76.39684390794469, 77.36789461328188, 78.33374082922747,
+  79.29428225456925, 80.24923213280512, 81.19801349271948, 82.13956980510606,
+  83.07199444719814, 83.99173562980565, 84.89166190702085, 85.75541620944418,
+  86.535369975121, 87.0,
+]
+
+///|
 /// Compute the ICAO Doc 9871 `NL(lat)` number of longitude zones (1..59)
-/// at a given latitude in degrees.
+/// at a given latitude in degrees via binary search on the DO-260B table.
 pub fn nl(lat : Double) -> Int32 {
   let abs_lat = lat.abs()
-  if abs_lat == 0.0 {
+  if abs_lat < nl_boundaries[0] {
     return 59
   }
-  if abs_lat >= 87.0 {
+  if abs_lat > 87.0 {
     return 1
   }
-  let nz_term = 1.0 - @math.cos(@math.PI / (2.0 * CPR_NZ))
-  let cos_lat = @math.cos(@math.PI * abs_lat / 180.0)
-  let denom = cos_lat * cos_lat
-  if denom <= 1.0e-12 {
-    return 1
+  // Find first index i where abs_lat <= nl_boundaries[i] (so exactly 87.0 yields NL = 2)
+  let mut lo = 0
+  let mut hi = nl_boundaries.length()
+  while lo < hi {
+    let mid = (lo + hi) / 2
+    if nl_boundaries[mid] < abs_lat {
+      lo = mid + 1
+    } else {
+      hi = mid
+    }
   }
-  let arg = 1.0 - nz_term / denom
-  if arg <= -1.0 {
-    return 1
-  }
-  if arg >= 1.0 {
-    return 59
-  }
-  let val = (2.0 * @math.PI / @math.acos(arg)).floor().to_int()
-  if val < 1 {
-    1
-  } else if val > 59 {
-    59
-  } else {
-    val
-  }
+  59 - lo
 }
 
 ///|

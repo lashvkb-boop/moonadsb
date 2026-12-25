@@ -2,10 +2,22 @@
 test "ICAO NL(lat) transition table boundary checks" {
   assert_eq(@cpr.nl(0.0), 59)
   assert_eq(@cpr.nl(10.0), 59)
+  assert_eq(@cpr.nl(45.0), 42)
   assert_eq(@cpr.nl(52.2572), 36)
   assert_eq(@cpr.nl(-52.2572), 36)
-  assert_eq(@cpr.nl(87.0), 1)
-  assert_eq(@cpr.nl(89.5), 1)
+  assert_eq(@cpr.nl(80.0), 10)
+  // Per DO-260B, |lat| == 87.0 is NL = 2; strictly above 87.0 is NL = 1
+  assert_eq(@cpr.nl(87.0), 2)
+  assert_eq(@cpr.nl(-87.0), 2)
+  assert_eq(@cpr.nl(87.5), 1)
+  assert_eq(@cpr.nl(-89.5), 1)
+  // Monotone non-increasing from 0 to 89 deg
+  let mut prev = @cpr.nl(0.0)
+  for deg = 1; deg <= 89; deg = deg + 1 {
+    let cur = @cpr.nl(deg.to_double())
+    assert_true(cur <= prev)
+    prev = cur
+  }
 }
 
 ///|
@@ -87,4 +99,31 @@ test "Global Surface CPR resolves southern hemisphere, dateline wrap, and zone m
     @cpr.decode_global_surface(28672, 0, 122880, 0, 50.0, 0.0, true),
     None,
   )
+}
+
+///|
+test "CPR edge cases from pyModeS golden vectors (boundary ref, impossible lat, LFBO surface)" {
+  // Zone-boundary numerical challenge (8D06A15358BF17FF7D4A84B47B95: odd, lat=131006, lon=84612)
+  let pt = @cpr.decode_local_airborne(
+    30.508474576271183,
+    36.0 + 3.0e-15,
+    131006,
+    84612,
+    true,
+  )
+  assert_true((pt.lat - 30.50540).abs() < 0.001)
+  assert_true((pt.lon - 33.44787).abs() < 0.001)
+
+  // Real OpenSky pair that resolves outside [-90, 90] must return None
+  assert_eq(
+    @cpr.decode_global_airborne(113939, 119217, 72761, 59498, false),
+    None,
+  )
+
+  // Real DF18 LFBO taxiway surface pair (903a23ff426a38565950432ebf95 / 903a23ff426a4e65f7487a775d17)
+  let lfbo = @cpr.decode_global_surface(
+    11052, 86083, 78587, 84090, 43.63, 1.37, false,
+  ).unwrap()
+  assert_true((lfbo.lat - 43.62646).abs() < 0.001)
+  assert_true((lfbo.lon - 1.37476).abs() < 0.001)
 }
