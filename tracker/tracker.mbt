@@ -143,13 +143,24 @@ fn AirspaceTracker::record_position(
   pt : @cpr.GeoPoint,
   now_ms : Int64,
 ) -> Unit {
-  // Reject unphysical jumps (> 50 NM in < 5 seconds) if we already have a position
+  // Reject unphysical CPR jumps using the previous POSITION timestamp (not last_seen_ms,
+  // which can be refreshed by intervening non-position velocity/ident/Comm-B frames).
   match st.position {
     Some(prev) => {
-      let dt_s = (now_ms - st.last_seen_ms).to_double() / 1000.0
-      if dt_s >= 0.0 && dt_s < 5.0 {
-        let jump_nm = @cpr.distance_nm(prev, pt)
+      let prev_pos_ms = if st.trail.length() > 0 {
+        st.trail[st.trail.length() - 1].timestamp_ms
+      } else {
+        st.last_seen_ms
+      }
+      let dt_s = (now_ms - prev_pos_ms).to_double() / 1000.0
+      let jump_nm = @cpr.distance_nm(prev, pt)
+      if dt_s <= 0.0 {
         if jump_nm > 50.0 {
+          return
+        }
+      } else if dt_s < 30.0 && jump_nm > 10.0 {
+        let implied_kt = jump_nm / (dt_s / 3600.0)
+        if implied_kt > 1500.0 {
           return
         }
       }

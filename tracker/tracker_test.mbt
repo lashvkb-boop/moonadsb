@@ -130,3 +130,40 @@ test "JSON snapshot, frame dissection, and GeoJSON export produce valid structur
   assert_true(fj.contains("\"KLM1023\""))
   assert_true(fj.contains("\"Netherlands\""))
 }
+
+///|
+test "record_position jump filter uses last position timestamp rather than last_seen_ms" {
+  let tr = @tracker.AirspaceTracker::new()
+  // Initial position fix at t = 0s
+  assert_true(
+    tr.ingest_sbs1_line(
+      "MSG,3,1,1,780999,1,2026/12/25,12:00:00,2026/12/25,12:00:00,CSN999,30000,450,90,22.6000,113.8000,0,2000,0,0,0,0",
+      0L,
+    ),
+  )
+  // 1. Unphysical ghost jump (> 100 NM in 2s) must be rejected
+  assert_true(
+    tr.ingest_sbs1_line(
+      "MSG,3,1,1,780999,1,2026/12/25,12:00:02,2026/12/25,12:00:02,CSN999,30000,450,90,24.6000,113.8000,0,2000,0,0,0,0",
+      2000L,
+    ),
+  )
+  let p_after_ghost = tr.get_aircraft(0x780999).unwrap().position.unwrap()
+  assert_true((p_after_ghost.lat - 22.6).abs() < 0.001)
+
+  // 2. Intervening non-position velocity frame at t = 420s updates last_seen_ms without moving position
+  let vel_hex = @crc24.bytes_to_hex(
+    @encoder.encode_airborne_velocity(0x780999, 450.0, 0.0, 0),
+  )
+  let _ = tr.ingest_hex(vel_hex, 420000L).unwrap()
+
+  // 3. Legitimate new position fix 1 second later (t = 421s), ~60 NM north (~513 kt over 421s) MUST be accepted
+  assert_true(
+    tr.ingest_sbs1_line(
+      "MSG,3,1,1,780999,1,2026/12/25,12:07:01,2026/12/25,12:07:01,CSN999,30000,450,0,23.6000,113.8000,0,2000,0,0,0,0",
+      421000L,
+    ),
+  )
+  let p_after_reacq = tr.get_aircraft(0x780999).unwrap().position.unwrap()
+  assert_true((p_after_reacq.lat - 23.6).abs() < 0.001)
+}

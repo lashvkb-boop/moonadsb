@@ -127,3 +127,65 @@ test "Gillham Gray-code Q=0 barometric altitude decoding" {
   let alt12_100 = (1 << 11) | (1 << 9) | (1 << 3) | (1 << 1)
   assert_eq(@decoder.decode_ac12_altitude(alt12_100), Some(100))
 }
+
+///|
+test "decode real DO-260B DF17 TC 29 subtype 1 target state & status (pyModeS golden)" {
+  // Real aircraft capture (A05629): MCP 16992 ft, QNH 1012.8 hPa, HDG ~66.8 deg,
+  // NACp=9, NICbaro=1, SIL=3, mode_status=1, AP=1, VNAV=1, ALT_HOLD=0, APP=0, TCAS=1, LNAV=1
+  let f = @decoder.decode_hex("8DA05629EA21485CBF3F8CADAEEB").unwrap()
+  assert_eq(f.icao24_hex, "A05629")
+  assert_true(f.crc_valid)
+  match f.payload {
+    ExtendedSquitter(
+      message=TargetStateStatus(
+        subtype=1,
+        selected_alt_ft=Some(16992),
+        qnh_hpa=Some(qnh),
+        selected_heading_deg=Some(hdg),
+        autopilot=true,
+        vnav=true,
+        alt_hold=false,
+        approach=false,
+        lnav=true,
+        tcas_operational=true,
+      ),
+      ..
+    ) => {
+      assert_true((qnh - 1012.8).abs() < 0.05)
+      assert_true((hdg - 66.8).abs() < 0.1)
+    }
+    _ => fail("unexpected TC 29 subtype 1 golden decode")
+  }
+
+  // Heading sign bit = 1 (~246.80 deg) with same payload layout (re-stamped CRC)
+  let raw = @crc24.hex_to_bytes("8DA05629EA21485EBF3F8C000000").unwrap()
+  let stamped = @crc24.crc24_stamp(raw)
+  let f2 = @decoder.decode_bytes(stamped, enable_fec=false).unwrap()
+  match f2.payload {
+    ExtendedSquitter(
+      message=TargetStateStatus(selected_heading_deg=Some(hdg2), ..),
+      ..
+    ) => assert_true((hdg2 - 246.796875).abs() < 0.01)
+    _ => fail("unexpected TC 29 heading sign bit decode")
+  }
+
+  // When mode_status (b9 bit 1) = 0, AP/VNAV/LNAV must be gated false while TCAS (b10 bit 3) stays true
+  let raw3 = @crc24.hex_to_bytes("8DA05629EA21485CBF3D8C000000").unwrap()
+  let stamped3 = @crc24.crc24_stamp(raw3)
+  let f3 = @decoder.decode_bytes(stamped3, enable_fec=false).unwrap()
+  match f3.payload {
+    ExtendedSquitter(
+      message=TargetStateStatus(
+        autopilot=false,
+        vnav=false,
+        alt_hold=false,
+        approach=false,
+        lnav=false,
+        tcas_operational=true,
+        ..
+      ),
+      ..
+    ) => ()
+    _ => fail("mode_status=0 must gate autopilot/nav bits without clearing tcas_operational")
+  }
+}

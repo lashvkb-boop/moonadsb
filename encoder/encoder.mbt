@@ -201,24 +201,30 @@ pub fn encode_target_state(
     }
     None => (0, 0)
   }
-  let mut mode_byte = 0x80 // mode bits valid
+  // RTCA DO-260B §2.2.3.2.7.1 (BDS 6,2):
+  // Default integrity fields: NACp = 10 (0b1010), NIC_baro = 1, SIL = 3 (0b11).
+  let nac_p = 10
+  let nic_baro = 1
+  let sil = 3
+  let mut b9 = ((nac_p & 0x07) << 5) | (nic_baro << 4) | ((sil & 0x03) << 2) | 0x02 // bit 1 = mode status valid
   if autopilot {
-    mode_byte = mode_byte | 0x40
+    b9 = b9 | 0x01
   }
+  let mut b10 = 0
   if vnav {
-    mode_byte = mode_byte | 0x20
+    b10 = b10 | 0x80
   }
   if alt_hold {
-    mode_byte = mode_byte | 0x10
+    b10 = b10 | 0x40
   }
   if approach {
-    mode_byte = mode_byte | 0x04
+    b10 = b10 | 0x10
   }
   if tcas_operational {
-    mode_byte = mode_byte | 0x02
+    b10 = b10 | 0x08
   }
   if lnav {
-    mode_byte = mode_byte | 0x01
+    b10 = b10 | 0x04
   }
 
   bytes[4] = (29 << 3) | (1 << 1) // TC=29, subtype=1
@@ -227,8 +233,9 @@ pub fn encode_target_state(
   bytes[7] = ((baro_raw & 0x1F) << 3) |
     (hdg_status << 2) |
     ((hdg_raw >> 7) & 0x03)
-  bytes[8] = (hdg_raw & 0x7F) << 1
-  bytes[9] = mode_byte
+  bytes[8] = ((hdg_raw & 0x7F) << 1) | ((nac_p >> 3) & 0x01)
+  bytes[9] = b9
+  bytes[10] = b10
   @crc24.crc24_stamp(bytes)
 }
 

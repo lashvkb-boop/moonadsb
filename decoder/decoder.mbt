@@ -349,13 +349,18 @@ pub fn decode_adsb_me(bytes : Array[Int32]) -> AdsbMessage {
       } else {
         None
       }
-      let mode_valid = ((b9 >> 7) & 1) == 1
-      let autopilot = mode_valid && ((b9 >> 6) & 1) == 1
-      let vnav = mode_valid && ((b9 >> 5) & 1) == 1
-      let alt_hold = mode_valid && ((b9 >> 4) & 1) == 1
-      let approach = mode_valid && ((b9 >> 2) & 1) == 1
-      let tcas_operational = ((b9 >> 1) & 1) == 1
-      let lnav = mode_valid && (b9 & 1) == 1
+      // DO-260B §2.2.3.2.7.1 Target State & Status (Subtype 1 / BDS 6,2):
+      // ME bits 39..42 (b8[0] + b9[7:5]) = NACp, bit 43 (b9[4]) = NICbaro, bits 44..45 (b9[3:2]) = SIL.
+      // ME bit 46 (b9[1]) = mode status (gates autopilot/vnav/alt_hold/approach/lnav).
+      // ME bit 47 (b9[0]) = autopilot; b10[7]=vnav, b10[6]=alt_hold, b10[5]=IMF,
+      // b10[4]=approach, b10[3]=tcas_operational (always valid), b10[2]=lnav.
+      let mode_valid = ((b9 >> 1) & 1) == 1
+      let autopilot = mode_valid && (b9 & 1) == 1
+      let vnav = mode_valid && ((b10 >> 7) & 1) == 1
+      let alt_hold = mode_valid && ((b10 >> 6) & 1) == 1
+      let approach = mode_valid && ((b10 >> 4) & 1) == 1
+      let tcas_operational = ((b10 >> 3) & 1) == 1
+      let lnav = mode_valid && ((b10 >> 2) & 1) == 1
       TargetStateStatus(
         subtype~,
         selected_alt_ft~,

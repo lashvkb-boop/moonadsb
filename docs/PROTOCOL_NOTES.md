@@ -36,7 +36,16 @@ Global CPR 需要把同一架飞机的偶帧（`F=0`）和奇帧（`F=1`）配�
 
 因此在 `cpr/` 里：
 - `decode_global_airborne` 一旦检测到 `nl(lat_even) != nl(lat_odd)`，**直接返回 `None`**；
-- 在上层 `AirspaceTracker` 中，如果配置了接收机参考坐标，会自动降级到 **Local CPR**（单帧即可在 ±180 NM 范围内解出唯一位置）；同时 `record_position` 加了一层物理速度门限（`< 5s` 内跳变超过 `50 NM` 直接丢弃），挡掉跨区或偶发错配导致的“飞到南极”脏点。
+- 在上层 `AirspaceTracker` 中，如果配置了接收机参考坐标，会自动降级到 **Local CPR**（单帧即可在 ±180 NM 范围内解出唯一位置）；同时 `record_position` 按**上一次有效定位点时间戳**（而非任意非位置报文刷新的 `last_seen_ms`）计算隐含地速，拦截 30s 内隐含地速 `> 1500 kt` 且跳变 `> 10 NM` 的脏点，既挡住跨区“飞到南极”假跳点，也不会误杀长时间遮挡后重新捕获的正常目标。
+
+---
+
+## 3.5 RTCA DO-260B `TC 29` Subtype 1（BDS 6,2）模式位偏移校验
+
+`TC 29` Subtype 1（Target State and Status）的 56-bit `ME` 载荷里，容易漏掉位于 `b8[0] + b9[7:2]` 的 `NACp (4 bit)`、`NICbaro (1 bit)` 与 `SIL (2 bit)`：
+
+- **正确位序**（对照 RTCA DO-260B §2.2.3.2.7.1 与 `pyModeS/bds62.py` 实测真机帧 `8DA05629EA21485CBF3F8CADAEEB`）：`mode_status` 在 ME bit 46（`b9[1]`），`autopilot` 在 bit 47（`b9[0]`），`vnav`/`alt_hold`/`approach`/`tcas_operational`/`lnav` 位于 `b10` 的 bits `7, 6, 4, 3, 2`，且 `tcas_operational` 不受 `mode_status` 门控。
+- `decoder/decoder.mbt` 与 `encoder/encoder.mbt` 已按真实位表对齐，并在 `decoder_test.mbt` 中加入了真机黄金帧与 `mode_status = 0` 回归测试。
 
 ---
 
