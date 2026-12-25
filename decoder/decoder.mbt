@@ -389,9 +389,18 @@ pub fn decode_adsb_me(bytes : Array[Int32]) -> AdsbMessage {
 }
 
 ///|
+fn expected_frame_len(df : Int32) -> Int32? {
+  match df {
+    0 | 4 | 5 | 11 => Some(7)
+    16 | 17 | 18 | 20 | 21 => Some(14)
+    _ => None
+  }
+}
+
+///|
 /// Decode a raw Mode-S / ADS-B frame byte array (7 bytes or 14 bytes).
 /// If `enable_fec` is `true`, performs automatic ICAO CRC-24 1-bit Forward Error Correction
-/// on DF11, DF17, and DF18 frames before decoding.
+/// on DF11 (II=0), DF17, and DF18 frames before decoding.
 pub fn decode_bytes(
   raw : Array[Int32],
   enable_fec~ : Bool = true,
@@ -402,19 +411,42 @@ pub fn decode_bytes(
   }
   let mut bytes = raw.copy()
   let mut df = (bytes[0] >> 3) & 0x1F
+  match expected_frame_len(df) {
+    Some(want) => if len != want { return Err(InvalidLength(len)) }
+    None => ()
+  }
   let mut crc_valid = true
   let mut fec_bit : Int32? = None
 
-  // For DF11, DF17, DF18 (explicit ICAO address in bytes 1..3), verify CRC-24 and run 1-bit FEC if needed
-  let uses_direct_crc = df == 17 || df == 18 || df == 11
-  if uses_direct_crc {
+  if df == 11 {
+    // DF11 parity is CRC24 XOR 7-bit interrogator ID (II/SI in low 7 bits),
+    // so only the upper 17 bits must be zero on an error-free reply.
+    let syn = @crc24.crc24_syndrome(bytes)
+    if (syn & 0xFFFF80) != 0 {
+      if enable_fec {
+        let fec = @crc24.crc24_fix_single_bit(bytes)
+        if fec.valid && ((fec.bytes[0] >> 3) & 0x1F) == 11 {
+          bytes = fec.bytes
+          fec_bit = fec.corrected_bit
+        } else {
+          return Err(InvalidCrc(syn))
+        }
+      } else {
+        return Err(InvalidCrc(syn))
+      }
+    }
+  } else if df == 17 || df == 18 {
     let syn = @crc24.crc24_syndrome(bytes)
     if syn != 0 {
-      if enable_fec && (df == 17 || df == 18) {
+      if enable_fec {
         let fec = @crc24.crc24_fix_single_bit(bytes)
         if fec.valid {
           bytes = fec.bytes
           df = (bytes[0] >> 3) & 0x1F
+          match expected_frame_len(df) {
+            Some(want) => if len != want { return Err(InvalidCrc(syn)) }
+            None => ()
+          }
           fec_bit = fec.corrected_bit
           crc_valid = true
         } else {
@@ -467,25 +499,23 @@ pub fn decode_bytes(
         altitude_ft=decode_ac13_altitude(ac13),
       )
     }
-    17 => {
-      if len != 14 {
-        return Err(InvalidLength(len))
-      }
+    17 =>
       ExtendedSquitter(
         capability=bytes[0] & 0x07,
         message=decode_adsb_me(bytes),
       )
-    }
     18 => {
-      if len != 14 {
-        return Err(InvalidLength(len))
+      let cf = bytes[0] & 0x07
+      // Only CF 0/1 (ES/NT), 2/5 (Fine TIS-B), and 6 (ADS-R) use standard ADS-B ME layout.
+      // CF 3 (Coarse TIS-B), 4 (TIS-B Management), and 7 (Reserved) have different bit layouts.
+      let msg = if cf == 0 || cf == 1 || cf == 2 || cf == 5 || cf == 6 {
+        decode_adsb_me(bytes)
+      } else {
+        UnknownAdsb(type_code=(bytes[4] >> 3) & 0x1F)
       }
-      TisbAdsr(control_field=bytes[0] & 0x07, message=decode_adsb_me(bytes))
+      TisbAdsr(control_field=cf, message=msg)
     }
     20 => {
-      if len != 14 {
-        return Err(InvalidLength(len))
-      }
       let fs = bytes[0] & 0x07
       let ac13 = ((bytes[2] & 0x1F) << 8) | (bytes[3] & 0xFF)
       CommBAltitude(
@@ -495,9 +525,6 @@ pub fn decode_bytes(
       )
     }
     21 => {
-      if len != 14 {
-        return Err(InvalidLength(len))
-      }
       let fs = bytes[0] & 0x07
       let id13 = ((bytes[2] & 0x1F) << 8) | (bytes[3] & 0xFF)
       CommBIdentity(
@@ -510,11 +537,20 @@ pub fn decode_bytes(
   }
 
   let icao_hex = @icao.format_icao24(icao24)
+  let non_icao = df == 18 && {
+    let cf = bytes[0] & 0x07
+    cf == 1 || cf == 4 || cf == 5 || cf == 7
+  }
+  let country = if non_icao {
+    "Non-ICAO"
+  } else {
+    @icao.country_name(icao24)
+  }
   Ok({
     downlink_format: df,
     icao24,
     icao24_hex: icao_hex,
-    country: @icao.country_name(icao24),
+    country,
     crc_valid,
     fec_corrected_bit: fec_bit,
     payload,

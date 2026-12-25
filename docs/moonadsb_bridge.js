@@ -612,31 +612,33 @@ var _M0FP37lashvkb8moonadsb7decoder20nic__radius__for__tcN6constrS1467 = new _M0
 var _M0FP37lashvkb8moonadsb7decoder20nic__radius__for__tcN6constrS1468 = new _M0DTPC16option6OptionGdE4Some(20);
 var _M0FP37lashvkb8moonadsb7decoder22decode__surface__speedN6constrS1472 = new _M0DTPC16option6OptionGdE4Some(0);
 var _M0FP37lashvkb8moonadsb7decoder22decode__surface__speedN6constrS1473 = new _M0DTPC16option6OptionGdE4Some(175);
-var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1923 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(7866898, "CSN301", 5, 22.61, 113.72, 24000, 430, 90, 0, "2145", 0, 24000);
-var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1924 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(7867204, "CCA981", 5, 22.628, 113.94, 24200, 420, 266, -128, "3210", 0, 24000);
-var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1925 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(7864977, "CSZ9108", 3, 22.745, 113.86, 11800, 285, 195, -1408, "4512", 0, 6000);
-var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1926 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(7868040, "CPA882", 5, 22.33, 113.915, 8400, 260, 42, 1920, "1402", 0, 32000);
-var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1927 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(7785733, "SIA856", 5, 22.42, 114.21, 35000, 472, 315, 0, "5071", 0, 35000);
-var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1928 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(8657452, "ANA811", 5, 22.88, 114.18, 29000, 455, 225, -896, "7700", 1, 10000);
-var _M0FP37lashvkb8moonadsb7decoder13decode__bds30N6constrS1626 = new _M0DTPC16option6OptionGdE4Some(0.05);
-var _M0FP37lashvkb8moonadsb7decoder13decode__bds30N6constrS1627 = new _M0DTPC16option6OptionGdE4Some(12.6);
+var _M0FP37lashvkb8moonadsb7decoder20expected__frame__lenN6constrS1557 = 14;
+var _M0FP37lashvkb8moonadsb7decoder20expected__frame__lenN6constrS1558 = 7;
+var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1943 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(7866898, "CSN301", 5, 22.61, 113.72, 24000, 430, 90, 0, "2145", 0, 24000);
+var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1944 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(7867204, "CCA981", 5, 22.628, 113.94, 24200, 420, 266, -128, "3210", 0, 24000);
+var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1945 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(7864977, "CSZ9108", 3, 22.745, 113.86, 11800, 285, 195, -1408, "4512", 0, 6000);
+var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1946 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(7868040, "CPA882", 5, 22.33, 113.915, 8400, 260, 42, 1920, "1402", 0, 32000);
+var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1947 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(7785733, "SIA856", 5, 22.42, 114.21, 35000, 472, 315, 0, "5071", 0, 35000);
+var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1948 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(8657452, "ANA811", 5, 22.88, 114.18, 29000, 455, 225, -896, "7700", 1, 10000);
+var _M0FP37lashvkb8moonadsb7decoder13decode__bds30N6constrS1631 = new _M0DTPC16option6OptionGdE4Some(0.05);
+var _M0FP37lashvkb8moonadsb7decoder13decode__bds30N6constrS1632 = new _M0DTPC16option6OptionGdE4Some(12.6);
 var _M0MPC16string6String4trimN6recordS637 = new _M0TPC16string10StringView("\t\n\r ", 0, 4);
 var _M0FP37lashvkb8moonadsb5crc2416parse__avr__lineN6constrS1188 = 13;
-var _M0FP37lashvkb8moonadsb6bridge23decode__cpr__pair__jsonN2rxS2608 = new _M0TP37lashvkb8moonadsb3cpr8GeoPoint(22.6393, 113.8107);
+var _M0FP37lashvkb8moonadsb6bridge23decode__cpr__pair__jsonN2rxS2628 = new _M0TP37lashvkb8moonadsb3cpr8GeoPoint(22.6393, 113.8107);
 var _M0FPB4seed = _M0FPB12random__seed();
-var _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker11new_2einnerN6constrS1944 = 32;
-var _M0FP37lashvkb8moonadsb6bridge13live__trackerN6recordS2600 = new _M0TP37lashvkb8moonadsb3cpr8GeoPoint(22.6393, 113.8107);
-var _M0FP37lashvkb8moonadsb6bridge13live__trackerN6constrS2601 = _M0FP37lashvkb8moonadsb6bridge13live__trackerN6recordS2600;
-var _M0FP37lashvkb8moonadsb6bridge13live__tracker = new _M0TPC13ref3RefGRP37lashvkb8moonadsb7tracker15AirspaceTrackerE(_M0MP37lashvkb8moonadsb7tracker15AirspaceTracker11new_2einner(_M0FP37lashvkb8moonadsb6bridge13live__trackerN6constrS2601, 120, 64, 10000n));
-var _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2362 = 0;
-var _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2363 = 1;
-var _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2364 = 2;
-var _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker20apply__adsb__messageN6constrS1999 = 0;
+var _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker11new_2einnerN6constrS1964 = 32;
+var _M0FP37lashvkb8moonadsb6bridge13live__trackerN6recordS2620 = new _M0TP37lashvkb8moonadsb3cpr8GeoPoint(22.6393, 113.8107);
+var _M0FP37lashvkb8moonadsb6bridge13live__trackerN6constrS2621 = _M0FP37lashvkb8moonadsb6bridge13live__trackerN6recordS2620;
+var _M0FP37lashvkb8moonadsb6bridge13live__tracker = new _M0TPC13ref3RefGRP37lashvkb8moonadsb7tracker15AirspaceTrackerE(_M0MP37lashvkb8moonadsb7tracker15AirspaceTracker11new_2einner(_M0FP37lashvkb8moonadsb6bridge13live__trackerN6constrS2621, 120, 64, 10000n));
+var _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2382 = 0;
+var _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2383 = 1;
+var _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2384 = 2;
+var _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker20apply__adsb__messageN6constrS2019 = 0;
 var _M0MPC16string10StringView4trimN6recordS630 = new _M0TPC16string10StringView("\t\n\r ", 0, 4);
 var _M0MPC16string10StringView4findN6constrS424 = 0;
-var _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker18ingest__sbs1__lineN6recordS2150 = new _M0TPC16string10StringView(",", 0, 1);
-var _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker29ingest__capture__text_2einnerN6recordS2526 = new _M0TPC16string10StringView("\n", 0, 1);
-var _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker29ingest__capture__text_2einnerN6recordS2527 = new _M0TPC16string10StringView("MSG,", 0, 4);
+var _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker18ingest__sbs1__lineN6recordS2170 = new _M0TPC16string10StringView(",", 0, 1);
+var _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker29ingest__capture__text_2einnerN6recordS2546 = new _M0TPC16string10StringView("\n", 0, 1);
+var _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker29ingest__capture__text_2einnerN6recordS2547 = new _M0TPC16string10StringView("MSG,", 0, 4);
 function _M0MPC16string10StringView12unsafe__view(self, start, end) {
   return new _M0TPC16string10StringView(self.str, self.start + start | 0, self.start + end | 0);
 }
@@ -3200,136 +3202,136 @@ function _M0FP37lashvkb8moonadsb4icao13country__name(icao24) {
     return _a.country;
   }
 }
-function _M0IP37lashvkb8moonadsb7decoder16AircraftCategoryPB2Eq5equal(_x_951, _x_952) {
-  switch (_x_951.$tag) {
+function _M0IP37lashvkb8moonadsb7decoder16AircraftCategoryPB2Eq5equal(_x_960, _x_961) {
+  switch (_x_960.$tag) {
     case 0: {
-      if (_x_952.$tag === 0) {
+      if (_x_961.$tag === 0) {
         return true;
       } else {
         return false;
       }
     }
     case 1: {
-      if (_x_952.$tag === 1) {
+      if (_x_961.$tag === 1) {
         return true;
       } else {
         return false;
       }
     }
     case 2: {
-      if (_x_952.$tag === 2) {
+      if (_x_961.$tag === 2) {
         return true;
       } else {
         return false;
       }
     }
     case 3: {
-      if (_x_952.$tag === 3) {
+      if (_x_961.$tag === 3) {
         return true;
       } else {
         return false;
       }
     }
     case 4: {
-      if (_x_952.$tag === 4) {
+      if (_x_961.$tag === 4) {
         return true;
       } else {
         return false;
       }
     }
     case 5: {
-      if (_x_952.$tag === 5) {
+      if (_x_961.$tag === 5) {
         return true;
       } else {
         return false;
       }
     }
     case 6: {
-      if (_x_952.$tag === 6) {
+      if (_x_961.$tag === 6) {
         return true;
       } else {
         return false;
       }
     }
     case 7: {
-      if (_x_952.$tag === 7) {
+      if (_x_961.$tag === 7) {
         return true;
       } else {
         return false;
       }
     }
     case 8: {
-      if (_x_952.$tag === 8) {
+      if (_x_961.$tag === 8) {
         return true;
       } else {
         return false;
       }
     }
     case 9: {
-      if (_x_952.$tag === 9) {
+      if (_x_961.$tag === 9) {
         return true;
       } else {
         return false;
       }
     }
     case 10: {
-      if (_x_952.$tag === 10) {
+      if (_x_961.$tag === 10) {
         return true;
       } else {
         return false;
       }
     }
     case 11: {
-      if (_x_952.$tag === 11) {
+      if (_x_961.$tag === 11) {
         return true;
       } else {
         return false;
       }
     }
     case 12: {
-      if (_x_952.$tag === 12) {
+      if (_x_961.$tag === 12) {
         return true;
       } else {
         return false;
       }
     }
     case 13: {
-      if (_x_952.$tag === 13) {
+      if (_x_961.$tag === 13) {
         return true;
       } else {
         return false;
       }
     }
     case 14: {
-      if (_x_952.$tag === 14) {
+      if (_x_961.$tag === 14) {
         return true;
       } else {
         return false;
       }
     }
     case 15: {
-      if (_x_952.$tag === 15) {
+      if (_x_961.$tag === 15) {
         return true;
       } else {
         return false;
       }
     }
     case 16: {
-      if (_x_952.$tag === 16) {
+      if (_x_961.$tag === 16) {
         return true;
       } else {
         return false;
       }
     }
     default: {
-      const _Reserved = _x_951;
-      const _$42$x0_953 = _Reserved._0;
-      const _$42$x1_954 = _Reserved._1;
-      if (_x_952.$tag === 17) {
-        const _Reserved$2 = _x_952;
-        const _$42$y0_955 = _Reserved$2._0;
-        const _$42$y1_956 = _Reserved$2._1;
-        return _$42$x0_953 === _$42$y0_955 && _$42$x1_954 === _$42$y1_956;
+      const _Reserved = _x_960;
+      const _$42$x0_962 = _Reserved._0;
+      const _$42$x1_963 = _Reserved._1;
+      if (_x_961.$tag === 17) {
+        const _Reserved$2 = _x_961;
+        const _$42$y0_964 = _Reserved$2._0;
+        const _$42$y1_965 = _Reserved$2._1;
+        return _$42$x0_962 === _$42$y0_964 && _$42$x1_963 === _$42$y1_965;
       } else {
         return false;
       }
@@ -3758,6 +3760,46 @@ function _M0FP37lashvkb8moonadsb7decoder16decode__adsb__me(bytes) {
     }
   }
 }
+function _M0FP37lashvkb8moonadsb7decoder20expected__frame__len(df) {
+  _L: {
+    _L$2: {
+      switch (df) {
+        case 0: {
+          break _L$2;
+        }
+        case 4: {
+          break _L$2;
+        }
+        case 5: {
+          break _L$2;
+        }
+        case 11: {
+          break _L$2;
+        }
+        case 16: {
+          break _L;
+        }
+        case 17: {
+          break _L;
+        }
+        case 18: {
+          break _L;
+        }
+        case 20: {
+          break _L;
+        }
+        case 21: {
+          break _L;
+        }
+        default: {
+          return undefined;
+        }
+      }
+    }
+    return _M0FP37lashvkb8moonadsb7decoder20expected__frame__lenN6constrS1558;
+  }
+  return _M0FP37lashvkb8moonadsb7decoder20expected__frame__lenN6constrS1557;
+}
 function _M0FP37lashvkb8moonadsb7decoder16bds40__plausible(msg) {
   if (msg.$tag === 2) {
     const _Bds40 = msg;
@@ -4053,7 +4095,7 @@ function _M0FP37lashvkb8moonadsb7decoder13decode__bds30(bytes) {
         if (b_raw > 60) {
           return undefined;
         }
-        threat_range_nm = r_raw === 0 ? _M0DTPC16option6OptionGdE4None__ : r_raw === 1 ? _M0FP37lashvkb8moonadsb7decoder13decode__bds30N6constrS1626 : r_raw === 127 ? _M0FP37lashvkb8moonadsb7decoder13decode__bds30N6constrS1627 : new _M0DTPC16option6OptionGdE4Some(((r_raw - 1 | 0) + 0) * 0.1);
+        threat_range_nm = r_raw === 0 ? _M0DTPC16option6OptionGdE4None__ : r_raw === 1 ? _M0FP37lashvkb8moonadsb7decoder13decode__bds30N6constrS1631 : r_raw === 127 ? _M0FP37lashvkb8moonadsb7decoder13decode__bds30N6constrS1632 : new _M0DTPC16option6OptionGdE4Some(((r_raw - 1 | 0) + 0) * 0.1);
         threat_bearing_deg = b_raw === 0 ? undefined : Math.imul(b_raw - 1 | 0, 6) | 0;
       }
     }
@@ -4357,23 +4399,35 @@ function _M0FP37lashvkb8moonadsb7decoder21decode__bytes_2einner(raw, enable_fec)
     $panic();
   }
   let df = _bind.buf[0] >> 3 & 31;
+  const _bind$2 = _M0FP37lashvkb8moonadsb7decoder20expected__frame__len(df);
+  if (_bind$2 === undefined) {
+  } else {
+    const _Some = _bind$2;
+    const _want = _Some;
+    if (len !== _want) {
+      return new _M0DTPB6ResultGRP37lashvkb8moonadsb7decoder12DecodedFrameRP37lashvkb8moonadsb7decoder11DecodeErrorE3Err(new _M0DTP37lashvkb8moonadsb7decoder11DecodeError13InvalidLength(len));
+    }
+  }
   let crc_valid = true;
   let fec_bit = undefined;
-  const uses_direct_crc = df === 17 || (df === 18 || df === 11);
-  if (uses_direct_crc) {
+  if (df === 11) {
     const syn = _M0FP37lashvkb8moonadsb5crc2415crc24__syndrome(bytes);
-    if (syn !== 0) {
-      if (enable_fec && (df === 17 || df === 18)) {
+    if ((syn & 16777088) !== 0) {
+      if (enable_fec) {
         const fec = _M0FP37lashvkb8moonadsb5crc2423crc24__fix__single__bit(bytes);
+        let _tmp;
         if (fec.valid) {
-          bytes = fec.bytes;
-          const _bind$2 = bytes;
-          if (0 >= _bind$2.len) {
+          const _bind$3 = fec.bytes;
+          if (0 >= _bind$3.len) {
             $panic();
           }
-          df = _bind$2.buf[0] >> 3 & 31;
+          _tmp = (_bind$3.buf[0] >> 3 & 31) === 11;
+        } else {
+          _tmp = false;
+        }
+        if (_tmp) {
+          bytes = fec.bytes;
           fec_bit = fec.corrected_bit;
-          crc_valid = true;
         } else {
           return new _M0DTPB6ResultGRP37lashvkb8moonadsb7decoder12DecodedFrameRP37lashvkb8moonadsb7decoder11DecodeErrorE3Err(new _M0DTP37lashvkb8moonadsb7decoder11DecodeError10InvalidCrc(syn));
         }
@@ -4381,177 +4435,208 @@ function _M0FP37lashvkb8moonadsb7decoder21decode__bytes_2einner(raw, enable_fec)
         return new _M0DTPB6ResultGRP37lashvkb8moonadsb7decoder12DecodedFrameRP37lashvkb8moonadsb7decoder11DecodeErrorE3Err(new _M0DTP37lashvkb8moonadsb7decoder11DecodeError10InvalidCrc(syn));
       }
     }
+  } else {
+    if (df === 17 || df === 18) {
+      const syn = _M0FP37lashvkb8moonadsb5crc2415crc24__syndrome(bytes);
+      if (syn !== 0) {
+        if (enable_fec) {
+          const fec = _M0FP37lashvkb8moonadsb5crc2423crc24__fix__single__bit(bytes);
+          if (fec.valid) {
+            bytes = fec.bytes;
+            const _bind$3 = bytes;
+            if (0 >= _bind$3.len) {
+              $panic();
+            }
+            df = _bind$3.buf[0] >> 3 & 31;
+            const _bind$4 = _M0FP37lashvkb8moonadsb7decoder20expected__frame__len(df);
+            if (_bind$4 === undefined) {
+            } else {
+              const _Some = _bind$4;
+              const _want = _Some;
+              if (len !== _want) {
+                return new _M0DTPB6ResultGRP37lashvkb8moonadsb7decoder12DecodedFrameRP37lashvkb8moonadsb7decoder11DecodeErrorE3Err(new _M0DTP37lashvkb8moonadsb7decoder11DecodeError10InvalidCrc(syn));
+              }
+            }
+            fec_bit = fec.corrected_bit;
+            crc_valid = true;
+          } else {
+            return new _M0DTPB6ResultGRP37lashvkb8moonadsb7decoder12DecodedFrameRP37lashvkb8moonadsb7decoder11DecodeErrorE3Err(new _M0DTP37lashvkb8moonadsb7decoder11DecodeError10InvalidCrc(syn));
+          }
+        } else {
+          return new _M0DTPB6ResultGRP37lashvkb8moonadsb7decoder12DecodedFrameRP37lashvkb8moonadsb7decoder11DecodeErrorE3Err(new _M0DTP37lashvkb8moonadsb7decoder11DecodeError10InvalidCrc(syn));
+        }
+      }
+    }
   }
   let icao24;
   if (df === 11 || (df === 17 || df === 18)) {
-    const _bind$2 = bytes;
-    if (1 >= _bind$2.len) {
-      $panic();
-    }
-    const _tmp = (_bind$2.buf[1] & 255) << 16;
     const _bind$3 = bytes;
-    if (2 >= _bind$3.len) {
+    if (1 >= _bind$3.len) {
       $panic();
     }
-    const _tmp$2 = _tmp | (_bind$3.buf[2] & 255) << 8;
+    const _tmp = (_bind$3.buf[1] & 255) << 16;
     const _bind$4 = bytes;
-    if (3 >= _bind$4.len) {
+    if (2 >= _bind$4.len) {
       $panic();
     }
-    icao24 = _tmp$2 | _bind$4.buf[3] & 255;
+    const _tmp$2 = _tmp | (_bind$4.buf[2] & 255) << 8;
+    const _bind$5 = bytes;
+    if (3 >= _bind$5.len) {
+      $panic();
+    }
+    icao24 = _tmp$2 | _bind$5.buf[3] & 255;
   } else {
     icao24 = _M0FP37lashvkb8moonadsb5crc2415crc24__syndrome(bytes);
   }
-  const _bind$2 = df;
+  const _bind$3 = df;
   let payload;
-  switch (_bind$2) {
+  switch (_bind$3) {
     case 0: {
-      const _bind$3 = bytes;
-      if (0 >= _bind$3.len) {
-        $panic();
-      }
-      const vs = (_bind$3.buf[0] >> 2 & 1) === 1;
       const _bind$4 = bytes;
-      if (2 >= _bind$4.len) {
+      if (0 >= _bind$4.len) {
         $panic();
       }
-      const _tmp = (_bind$4.buf[2] & 31) << 8;
+      const vs = (_bind$4.buf[0] >> 2 & 1) === 1;
       const _bind$5 = bytes;
-      if (3 >= _bind$5.len) {
+      if (2 >= _bind$5.len) {
         $panic();
       }
-      const ac13 = _tmp | _bind$5.buf[3] & 255;
+      const _tmp = (_bind$5.buf[2] & 31) << 8;
+      const _bind$6 = bytes;
+      if (3 >= _bind$6.len) {
+        $panic();
+      }
+      const ac13 = _tmp | _bind$6.buf[3] & 255;
       payload = new _M0DTP37lashvkb8moonadsb7decoder12ModeSPayload9ShortAcas(vs, _M0FP37lashvkb8moonadsb7decoder22decode__ac13__altitude(ac13));
       break;
     }
     case 4: {
-      const _bind$6 = bytes;
-      if (0 >= _bind$6.len) {
-        $panic();
-      }
-      const fs = _bind$6.buf[0] & 7;
       const _bind$7 = bytes;
-      if (2 >= _bind$7.len) {
+      if (0 >= _bind$7.len) {
         $panic();
       }
-      const _tmp$2 = (_bind$7.buf[2] & 31) << 8;
+      const fs = _bind$7.buf[0] & 7;
       const _bind$8 = bytes;
-      if (3 >= _bind$8.len) {
+      if (2 >= _bind$8.len) {
         $panic();
       }
-      const ac13$2 = _tmp$2 | _bind$8.buf[3] & 255;
+      const _tmp$2 = (_bind$8.buf[2] & 31) << 8;
+      const _bind$9 = bytes;
+      if (3 >= _bind$9.len) {
+        $panic();
+      }
+      const ac13$2 = _tmp$2 | _bind$9.buf[3] & 255;
       payload = new _M0DTP37lashvkb8moonadsb7decoder12ModeSPayload20SurveillanceAltitude(fs, _M0FP37lashvkb8moonadsb7decoder22decode__ac13__altitude(ac13$2));
       break;
     }
     case 5: {
-      const _bind$9 = bytes;
-      if (0 >= _bind$9.len) {
-        $panic();
-      }
-      const fs$2 = _bind$9.buf[0] & 7;
       const _bind$10 = bytes;
-      if (2 >= _bind$10.len) {
+      if (0 >= _bind$10.len) {
         $panic();
       }
-      const _tmp$3 = (_bind$10.buf[2] & 31) << 8;
+      const fs$2 = _bind$10.buf[0] & 7;
       const _bind$11 = bytes;
-      if (3 >= _bind$11.len) {
+      if (2 >= _bind$11.len) {
         $panic();
       }
-      const id13 = _tmp$3 | _bind$11.buf[3] & 255;
+      const _tmp$3 = (_bind$11.buf[2] & 31) << 8;
+      const _bind$12 = bytes;
+      if (3 >= _bind$12.len) {
+        $panic();
+      }
+      const id13 = _tmp$3 | _bind$12.buf[3] & 255;
       payload = new _M0DTP37lashvkb8moonadsb7decoder12ModeSPayload20SurveillanceIdentity(fs$2, _M0FP37lashvkb8moonadsb4icao20decode__id13__squawk(id13));
       break;
     }
     case 11: {
-      const _bind$12 = bytes;
-      if (0 >= _bind$12.len) {
-        $panic();
-      }
-      payload = new _M0DTP37lashvkb8moonadsb7decoder12ModeSPayload12AllCallReply(_bind$12.buf[0] & 7);
-      break;
-    }
-    case 16: {
       const _bind$13 = bytes;
       if (0 >= _bind$13.len) {
         $panic();
       }
-      const vs$2 = (_bind$13.buf[0] >> 2 & 1) === 1;
+      payload = new _M0DTP37lashvkb8moonadsb7decoder12ModeSPayload12AllCallReply(_bind$13.buf[0] & 7);
+      break;
+    }
+    case 16: {
       const _bind$14 = bytes;
-      if (2 >= _bind$14.len) {
+      if (0 >= _bind$14.len) {
         $panic();
       }
-      const _tmp$4 = (_bind$14.buf[2] & 31) << 8;
+      const vs$2 = (_bind$14.buf[0] >> 2 & 1) === 1;
       const _bind$15 = bytes;
-      if (3 >= _bind$15.len) {
+      if (2 >= _bind$15.len) {
         $panic();
       }
-      const ac13$3 = _tmp$4 | _bind$15.buf[3] & 255;
+      const _tmp$4 = (_bind$15.buf[2] & 31) << 8;
+      const _bind$16 = bytes;
+      if (3 >= _bind$16.len) {
+        $panic();
+      }
+      const ac13$3 = _tmp$4 | _bind$16.buf[3] & 255;
       payload = new _M0DTP37lashvkb8moonadsb7decoder12ModeSPayload8LongAcas(vs$2, _M0FP37lashvkb8moonadsb7decoder22decode__ac13__altitude(ac13$3));
       break;
     }
     case 17: {
-      if (len !== 14) {
-        return new _M0DTPB6ResultGRP37lashvkb8moonadsb7decoder12DecodedFrameRP37lashvkb8moonadsb7decoder11DecodeErrorE3Err(new _M0DTP37lashvkb8moonadsb7decoder11DecodeError13InvalidLength(len));
-      }
-      const _bind$16 = bytes;
-      if (0 >= _bind$16.len) {
-        $panic();
-      }
-      payload = new _M0DTP37lashvkb8moonadsb7decoder12ModeSPayload16ExtendedSquitter(_bind$16.buf[0] & 7, _M0FP37lashvkb8moonadsb7decoder16decode__adsb__me(bytes));
-      break;
-    }
-    case 18: {
-      if (len !== 14) {
-        return new _M0DTPB6ResultGRP37lashvkb8moonadsb7decoder12DecodedFrameRP37lashvkb8moonadsb7decoder11DecodeErrorE3Err(new _M0DTP37lashvkb8moonadsb7decoder11DecodeError13InvalidLength(len));
-      }
       const _bind$17 = bytes;
       if (0 >= _bind$17.len) {
         $panic();
       }
-      payload = new _M0DTP37lashvkb8moonadsb7decoder12ModeSPayload8TisbAdsr(_bind$17.buf[0] & 7, _M0FP37lashvkb8moonadsb7decoder16decode__adsb__me(bytes));
+      payload = new _M0DTP37lashvkb8moonadsb7decoder12ModeSPayload16ExtendedSquitter(_bind$17.buf[0] & 7, _M0FP37lashvkb8moonadsb7decoder16decode__adsb__me(bytes));
       break;
     }
-    case 20: {
-      if (len !== 14) {
-        return new _M0DTPB6ResultGRP37lashvkb8moonadsb7decoder12DecodedFrameRP37lashvkb8moonadsb7decoder11DecodeErrorE3Err(new _M0DTP37lashvkb8moonadsb7decoder11DecodeError13InvalidLength(len));
-      }
+    case 18: {
       const _bind$18 = bytes;
       if (0 >= _bind$18.len) {
         $panic();
       }
-      const fs$3 = _bind$18.buf[0] & 7;
+      const cf = _bind$18.buf[0] & 7;
+      let msg;
+      if (cf === 0 || (cf === 1 || (cf === 2 || (cf === 5 || cf === 6)))) {
+        msg = _M0FP37lashvkb8moonadsb7decoder16decode__adsb__me(bytes);
+      } else {
+        const _bind$19 = bytes;
+        if (4 >= _bind$19.len) {
+          $panic();
+        }
+        msg = new _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage11UnknownAdsb(_bind$19.buf[4] >> 3 & 31);
+      }
+      payload = new _M0DTP37lashvkb8moonadsb7decoder12ModeSPayload8TisbAdsr(cf, msg);
+      break;
+    }
+    case 20: {
       const _bind$19 = bytes;
-      if (2 >= _bind$19.len) {
+      if (0 >= _bind$19.len) {
         $panic();
       }
-      const _tmp$5 = (_bind$19.buf[2] & 31) << 8;
+      const fs$3 = _bind$19.buf[0] & 7;
       const _bind$20 = bytes;
-      if (3 >= _bind$20.len) {
+      if (2 >= _bind$20.len) {
         $panic();
       }
-      const ac13$4 = _tmp$5 | _bind$20.buf[3] & 255;
+      const _tmp$5 = (_bind$20.buf[2] & 31) << 8;
+      const _bind$21 = bytes;
+      if (3 >= _bind$21.len) {
+        $panic();
+      }
+      const ac13$4 = _tmp$5 | _bind$21.buf[3] & 255;
       payload = new _M0DTP37lashvkb8moonadsb7decoder12ModeSPayload13CommBAltitude(fs$3, _M0FP37lashvkb8moonadsb7decoder22decode__ac13__altitude(ac13$4), _M0FP37lashvkb8moonadsb7decoder12infer__commb(bytes));
       break;
     }
     case 21: {
-      if (len !== 14) {
-        return new _M0DTPB6ResultGRP37lashvkb8moonadsb7decoder12DecodedFrameRP37lashvkb8moonadsb7decoder11DecodeErrorE3Err(new _M0DTP37lashvkb8moonadsb7decoder11DecodeError13InvalidLength(len));
-      }
-      const _bind$21 = bytes;
-      if (0 >= _bind$21.len) {
-        $panic();
-      }
-      const fs$4 = _bind$21.buf[0] & 7;
       const _bind$22 = bytes;
-      if (2 >= _bind$22.len) {
+      if (0 >= _bind$22.len) {
         $panic();
       }
-      const _tmp$6 = (_bind$22.buf[2] & 31) << 8;
+      const fs$4 = _bind$22.buf[0] & 7;
       const _bind$23 = bytes;
-      if (3 >= _bind$23.len) {
+      if (2 >= _bind$23.len) {
         $panic();
       }
-      const id13$2 = _tmp$6 | _bind$23.buf[3] & 255;
+      const _tmp$6 = (_bind$23.buf[2] & 31) << 8;
+      const _bind$24 = bytes;
+      if (3 >= _bind$24.len) {
+        $panic();
+      }
+      const id13$2 = _tmp$6 | _bind$24.buf[3] & 255;
       payload = new _M0DTP37lashvkb8moonadsb7decoder12ModeSPayload13CommBIdentity(fs$4, _M0FP37lashvkb8moonadsb4icao20decode__id13__squawk(id13$2), _M0FP37lashvkb8moonadsb7decoder12infer__commb(bytes));
       break;
     }
@@ -4560,7 +4645,19 @@ function _M0FP37lashvkb8moonadsb7decoder21decode__bytes_2einner(raw, enable_fec)
     }
   }
   const icao_hex = _M0FP37lashvkb8moonadsb4icao14format__icao24(icao24);
-  return new _M0DTPB6ResultGRP37lashvkb8moonadsb7decoder12DecodedFrameRP37lashvkb8moonadsb7decoder11DecodeErrorE2Ok(new _M0TP37lashvkb8moonadsb7decoder12DecodedFrame(df, icao24, icao_hex, _M0FP37lashvkb8moonadsb4icao13country__name(icao24), crc_valid, fec_bit, payload, _M0FP37lashvkb8moonadsb5crc2414bytes__to__hex(bytes)));
+  let non_icao;
+  if (df === 18) {
+    const _bind$25 = bytes;
+    if (0 >= _bind$25.len) {
+      $panic();
+    }
+    const cf$2 = _bind$25.buf[0] & 7;
+    non_icao = cf$2 === 1 || (cf$2 === 4 || (cf$2 === 5 || cf$2 === 7));
+  } else {
+    non_icao = false;
+  }
+  const country = non_icao ? "Non-ICAO" : _M0FP37lashvkb8moonadsb4icao13country__name(icao24);
+  return new _M0DTPB6ResultGRP37lashvkb8moonadsb7decoder12DecodedFrameRP37lashvkb8moonadsb7decoder11DecodeErrorE2Ok(new _M0TP37lashvkb8moonadsb7decoder12DecodedFrame(df, icao24, icao_hex, country, crc_valid, fec_bit, payload, _M0FP37lashvkb8moonadsb5crc2414bytes__to__hex(bytes)));
 }
 function _M0FP37lashvkb8moonadsb7decoder19decode__hex_2einner(hex, enable_fec) {
   const _bind = _M0FP37lashvkb8moonadsb5crc2416parse__avr__line(hex);
@@ -4919,7 +5016,7 @@ function _M0FP37lashvkb8moonadsb7encoder29encode__target__state_2einner(icao24, 
   return _M0FP37lashvkb8moonadsb5crc2412crc24__stamp(bytes);
 }
 function _M0FP37lashvkb8moonadsb7encoder19default__prd__fleet() {
-  return new _M0TPB5ArrayGRP37lashvkb8moonadsb7encoder11SimAircraftE([_M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1923, _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1924, _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1925, _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1926, _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1927, _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1928], 6);
+  return new _M0TPB5ArrayGRP37lashvkb8moonadsb7encoder11SimAircraftE([_M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1943, _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1944, _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1945, _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1946, _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1947, _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS1948], 6);
 }
 function _M0FP37lashvkb8moonadsb7encoder26emit__aircraft__burst__hex(ac, dt_sec) {
   const dist_nm = ac.speed_kt * (dt_sec / 3600);
@@ -4943,7 +5040,7 @@ function _M0FP37lashvkb8moonadsb7encoder26emit__aircraft__burst__hex(ac, dt_sec)
 }
 function _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker11new_2einner(receiver_pos, receiver_alt_ft, max_trail_points, cpr_pair_window_ms) {
   const _bind = [];
-  return new _M0TP37lashvkb8moonadsb7tracker15AirspaceTracker(receiver_pos, receiver_alt_ft, max_trail_points, cpr_pair_window_ms, _M0MPB3Map3MapGiRP37lashvkb8moonadsb7tracker13AircraftStateE(new _M0TPB9ArrayViewGUiRP37lashvkb8moonadsb7tracker13AircraftStateEE(_bind, 0, 0), _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker11new_2einnerN6constrS1944), new _M0TP37lashvkb8moonadsb7tracker12TrackerStats(0, 0, 0, 0, 0, 0, 0));
+  return new _M0TP37lashvkb8moonadsb7tracker15AirspaceTracker(receiver_pos, receiver_alt_ft, max_trail_points, cpr_pair_window_ms, _M0MPB3Map3MapGiRP37lashvkb8moonadsb7tracker13AircraftStateE(new _M0TPB9ArrayViewGUiRP37lashvkb8moonadsb7tracker13AircraftStateEE(_bind, 0, 0), _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker11new_2einnerN6constrS1964), new _M0TP37lashvkb8moonadsb7tracker12TrackerStats(0, 0, 0, 0, 0, 0, 0));
 }
 function _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker15get__or__create(self, icao24, now_ms) {
   const _bind = _M0MPB3Map3getGiRP37lashvkb8moonadsb7tracker13AircraftStateE(self.aircraft, icao24);
@@ -5086,7 +5183,7 @@ function _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker20apply__adsb__message(
       const _lat_cpr = _SurfacePosition._4;
       const _lon_cpr = _SurfacePosition._5;
       st.on_ground = true;
-      st.altitude_ft = _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker20apply__adsb__messageN6constrS1999;
+      st.altitude_ft = _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker20apply__adsb__messageN6constrS2019;
       if (_ground_speed_kt.$tag === 1) {
         const _Some = _ground_speed_kt;
         const _s = _Some._0;
@@ -5505,7 +5602,7 @@ function _M0FP37lashvkb8moonadsb7tracker21parse__double__simple(s) {
 }
 function _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker18ingest__sbs1__line(self, line, now_ms) {
   const parts = new _M0TPB5ArrayGsE([], 0);
-  const _it = _M0MPC16string6String5split(line, _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker18ingest__sbs1__lineN6recordS2150);
+  const _it = _M0MPC16string6String5split(line, _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker18ingest__sbs1__lineN6recordS2170);
   while (true) {
     const _bind = _M0MPB4Iter4nextGRPC16string10StringViewE(_it);
     if (_bind === undefined) {
@@ -6709,7 +6806,7 @@ function _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einner(a, b, looka
               const cpa_horiz = Math.sqrt(cpa_x * cpa_x + cpa_y * cpa_y);
               const cpa_vert = Math.abs(dz_ft + rvz_fps * tcpa);
               const closing_kt = cur_horiz < 1e-006 ? 0 : -(dx_nm * rvx + dy_nm * rvy) / cur_horiz * 3600;
-              const severity = cur_horiz < 5 && cur_vert < 1000 ? _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2362 : tcpa <= 45 && (cpa_horiz < 2 && cpa_vert < 600) ? _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2363 : tcpa <= 90 && (cpa_horiz < 5 && cpa_vert < 1000) ? _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2364 : undefined;
+              const severity = cur_horiz < 5 && cur_vert < 1000 ? _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2382 : tcpa <= 45 && (cpa_horiz < 2 && cpa_vert < 600) ? _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2383 : tcpa <= 90 && (cpa_horiz < 5 && cpa_vert < 1000) ? _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2384 : undefined;
               if (severity === undefined) {
                 return undefined;
               } else {
@@ -7400,7 +7497,7 @@ function _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker29ingest__capture__text
   let fec_recovered = 0;
   let skipped_lines = 0;
   let cur_ms = base_ms;
-  const _it = _M0MPC16string6String5split(text, _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker29ingest__capture__text_2einnerN6recordS2526);
+  const _it = _M0MPC16string6String5split(text, _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker29ingest__capture__text_2einnerN6recordS2546);
   while (true) {
     const _bind = _M0MPB4Iter4nextGRPC16string10StringViewE(_it);
     if (_bind === undefined) {
@@ -7418,7 +7515,7 @@ function _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker29ingest__capture__text
         skipped_lines = skipped_lines + 1 | 0;
         continue;
       }
-      if (_M0MPC16string6String11has__prefix(line, _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker29ingest__capture__text_2einnerN6recordS2527)) {
+      if (_M0MPC16string6String11has__prefix(line, _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker29ingest__capture__text_2einnerN6recordS2547)) {
         if (_M0MP37lashvkb8moonadsb7tracker15AirspaceTracker18ingest__sbs1__line(self, line, cur_ms)) {
           sbs1_ingested = sbs1_ingested + 1 | 0;
         } else {
@@ -7584,7 +7681,7 @@ function _M0FP37lashvkb8moonadsb6bridge23decode__cpr__pair__json(even_hex, odd_h
     const _Some = _bind;
     const _pt = _Some;
     const nl_val = _M0FP37lashvkb8moonadsb3cpr2nl(_pt.lat);
-    const dist_szx = _M0FP37lashvkb8moonadsb3cpr12distance__nm(_M0FP37lashvkb8moonadsb6bridge23decode__cpr__pair__jsonN2rxS2608, _pt);
+    const dist_szx = _M0FP37lashvkb8moonadsb3cpr12distance__nm(_M0FP37lashvkb8moonadsb6bridge23decode__cpr__pair__jsonN2rxS2628, _pt);
     return `{\"ok\":true,\"lat\":${String(_pt.lat)},\"lon\":${String(_pt.lon)},\"nl_zones\":${_M0MPC13int3Int18to__string_2einner(nl_val, 10)},\"distance_from_szx_nm\":${String(dist_szx)}}`;
   }
 }

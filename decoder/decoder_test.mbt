@@ -189,3 +189,91 @@ test "decode real DO-260B DF17 TC 29 subtype 1 target state & status (pyModeS go
     _ => fail("mode_status=0 must gate autopilot/nav bits without clearing tcas_operational")
   }
 }
+
+///|
+test "DF11 accepts non-zero interrogator IDs, runs 1-bit FEC on II=0, and enforces 7-byte length" {
+  // Acquisition squitter (II=0): CA=5, ICAO=4CA2D4
+  let base = @crc24.crc24_stamp(@crc24.hex_to_bytes("5D4CA2D4000000").unwrap())
+  let ok0 = @decoder.decode_bytes(base, enable_fec=false).unwrap()
+  assert_eq(ok0.downlink_format, 11)
+  assert_eq(ok0.icao24_hex, "4CA2D4")
+  assert_eq(ok0.fec_corrected_bit, None)
+  assert_eq(ok0.payload, @decoder.AllCallReply(capability=5))
+
+  // Interrogated reply with II=7 (syndrome 0x000007) and SI=42 (syndrome 0x00002A)
+  let with_ii = base.copy()
+  with_ii[6] = with_ii[6] ^ 0x07
+  let ok_ii = @decoder.decode_bytes(with_ii, enable_fec=false).unwrap()
+  assert_eq(ok_ii.icao24_hex, "4CA2D4")
+
+  let with_si = base.copy()
+  with_si[6] = with_si[6] ^ 0x2A
+  let ok_si = @decoder.decode_bytes(with_si, enable_fec=false).unwrap()
+  assert_eq(ok_si.icao24_hex, "4CA2D4")
+
+  // Corrupt bit 20 on II=0 frame -> rejected without FEC, recovered with FEC
+  let bad = @crc24.flip_bit(base, 20)
+  assert_true(@decoder.decode_bytes(bad, enable_fec=false) is Err(_))
+  let fixed = @decoder.decode_bytes(bad, enable_fec=true).unwrap()
+  assert_eq(fixed.fec_corrected_bit, Some(20))
+  assert_eq(fixed.icao24_hex, "4CA2D4")
+
+  // Short DFs reject 14-byte frames; long DFs reject 7-byte frames
+  let bad_df11_14 = @crc24.hex_to_bytes("5D4CA2D400000000000000000000").unwrap()
+  assert_eq(@decoder.decode_bytes(bad_df11_14), Err(@decoder.InvalidLength(14)))
+  let bad_df4_14 = @crc24.hex_to_bytes("2000000000000000000000000000").unwrap()
+  assert_eq(@decoder.decode_bytes(bad_df4_14), Err(@decoder.InvalidLength(14)))
+  let bad_df16_7 = @crc24.hex_to_bytes("80000000000000").unwrap()
+  assert_eq(@decoder.decode_bytes(bad_df16_7), Err(@decoder.InvalidLength(7)))
+  let bad_df17_7 = @crc24.hex_to_bytes("8D4840D6000000").unwrap()
+  assert_eq(@decoder.decode_bytes(bad_df17_7), Err(@decoder.InvalidLength(7)))
+}
+
+///|
+test "DF18 routes ADS-B/Fine TIS-B/ADS-R payloads and skips Coarse/Mgmt control fields" {
+  // Base TC 4 identification payload from 406B90 (EZY85MH)
+  let mk_df18 = fn(cf : Int32) {
+    let b = @crc24.hex_to_bytes("90406B902015A678D4D220000000").unwrap()
+    b[0] = (18 << 3) | (cf & 0x07)
+    @crc24.crc24_stamp(b)
+  }
+
+  // CF=0: ES/NT with ICAO address
+  let f0 = @decoder.decode_bytes(mk_df18(0), enable_fec=false).unwrap()
+  assert_eq(f0.country, "United Kingdom")
+  match f0.payload {
+    TisbAdsr(control_field=0, message=Identification(callsign="EZY85MH", ..)) =>
+      ()
+    _ => fail("expected CF=0 identification")
+  }
+
+  // CF=1: ES/NT with non-ICAO address
+  let f1 = @decoder.decode_bytes(mk_df18(1), enable_fec=false).unwrap()
+  assert_eq(f1.country, "Non-ICAO")
+  match f1.payload {
+    TisbAdsr(control_field=1, message=Identification(callsign="EZY85MH", ..)) =>
+      ()
+    _ => fail("expected CF=1 identification")
+  }
+
+  // CF=6: ADS-R rebroadcast
+  let f6 = @decoder.decode_bytes(mk_df18(6), enable_fec=false).unwrap()
+  match f6.payload {
+    TisbAdsr(control_field=6, message=Identification(callsign="EZY85MH", ..)) =>
+      ()
+    _ => fail("expected CF=6 ADS-R identification")
+  }
+
+  // CF=3 (Coarse TIS-B) and CF=4 (TIS-B Management) must not be mis-parsed as ADS-B ME
+  let f3 = @decoder.decode_bytes(mk_df18(3), enable_fec=false).unwrap()
+  match f3.payload {
+    TisbAdsr(control_field=3, message=UnknownAdsb(..)) => ()
+    _ => fail("CF=3 Coarse TIS-B must not decode as ADS-B ME")
+  }
+  let f4 = @decoder.decode_bytes(mk_df18(4), enable_fec=false).unwrap()
+  assert_eq(f4.country, "Non-ICAO")
+  match f4.payload {
+    TisbAdsr(control_field=4, message=UnknownAdsb(..)) => ()
+    _ => fail("CF=4 TIS-B Management must not decode as ADS-B ME")
+  }
+}
