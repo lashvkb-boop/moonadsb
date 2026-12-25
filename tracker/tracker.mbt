@@ -381,6 +381,47 @@ fn apply_commb_message(st : AircraftState, msg : @decoder.CommBMessage) -> Unit 
 }
 
 ///|
+/// Update `on_ground` from Mode-S Capability (DF11/DF17 CA): 4 = ground, 5 = airborne.
+fn apply_capability(st : AircraftState, ca : Int32) -> Unit {
+  if ca == 4 {
+    st.on_ground = true
+  } else if ca == 5 {
+    st.on_ground = false
+  }
+}
+
+///|
+/// Update `on_ground` from Mode-S Flight Status (DF4/5/20/21 FS): 0/2 = airborne, 1/3 = ground.
+fn apply_flight_status(st : AircraftState, fs : Int32) -> Unit {
+  if fs == 1 || fs == 3 {
+    st.on_ground = true
+  } else if fs == 0 || fs == 2 {
+    st.on_ground = false
+  }
+}
+
+///|
+fn resolve_commb_with_track(
+  st : AircraftState,
+  frame : @decoder.DecodedFrame,
+  fallback : @decoder.CommBMessage,
+) -> @decoder.CommBMessage {
+  if st.speed_kt is None && st.heading_deg is None && st.vertical_rate_fpm is None {
+    return fallback
+  }
+  match @crc24.hex_to_bytes(frame.raw_hex) {
+    Some(bytes) =>
+      @decoder.infer_commb_with_state(
+        bytes,
+        known_speed_kt=st.speed_kt,
+        known_heading_deg=st.heading_deg,
+        known_vr_fpm=st.vertical_rate_fpm,
+      )
+    None => fallback
+  }
+}
+
+///|
 /// Ingest a decoded Mode-S / ADS-B frame at timestamp `now_ms`.
 pub fn AirspaceTracker::ingest_decoded(
   self : AirspaceTracker,
@@ -394,8 +435,10 @@ pub fn AirspaceTracker::ingest_decoded(
   let st = self.get_or_create(frame.icao24, now_ms)
   st.message_count += 1
   match frame.payload {
-    ExtendedSquitter(message~, ..) =>
+    ExtendedSquitter(capability~, message~) => {
+      apply_capability(st, capability)
       self.apply_adsb_message(st, message, now_ms)
+    }
     TisbAdsr(message~, ..) => self.apply_adsb_message(st, message, now_ms)
     ShortAcas(vertical_status_ground~, altitude_ft~)
     | LongAcas(vertical_status_ground~, altitude_ft~) => {
@@ -405,19 +448,23 @@ pub fn AirspaceTracker::ingest_decoded(
         None => ()
       }
     }
-    SurveillanceAltitude(altitude_ft~, ..) =>
+    SurveillanceAltitude(flight_status~, altitude_ft~) => {
+      apply_flight_status(st, flight_status)
       match altitude_ft {
         Some(a) => st.altitude_ft = Some(a)
         None => ()
       }
-    CommBAltitude(altitude_ft~, comm_b~, ..) => {
-      match altitude_ft {
-        Some(a) => st.altitude_ft = Some(a)
-        None => ()
-      }
-      apply_commb_message(st, comm_b)
     }
-    SurveillanceIdentity(squawk~, ..) => {
+    CommBAltitude(flight_status~, altitude_ft~, comm_b~) => {
+      apply_flight_status(st, flight_status)
+      match altitude_ft {
+        Some(a) => st.altitude_ft = Some(a)
+        None => ()
+      }
+      apply_commb_message(st, resolve_commb_with_track(st, frame, comm_b))
+    }
+    SurveillanceIdentity(flight_status~, squawk~) => {
+      apply_flight_status(st, flight_status)
       st.squawk = Some(squawk)
       match @icao.classify_squawk(squawk) {
         @icao.GeneralEmergency =>
@@ -429,7 +476,8 @@ pub fn AirspaceTracker::ingest_decoded(
         @icao.Normal => ()
       }
     }
-    CommBIdentity(squawk~, comm_b~, ..) => {
+    CommBIdentity(flight_status~, squawk~, comm_b~) => {
+      apply_flight_status(st, flight_status)
       st.squawk = Some(squawk)
       match @icao.classify_squawk(squawk) {
         @icao.GeneralEmergency =>
@@ -440,9 +488,10 @@ pub fn AirspaceTracker::ingest_decoded(
           st.emergency = @decoder.EmergencyState::UnlawfulInterference
         @icao.Normal => ()
       }
-      apply_commb_message(st, comm_b)
+      apply_commb_message(st, resolve_commb_with_track(st, frame, comm_b))
     }
-    AllCallReply(..) | OtherDownlink(..) => ()
+    AllCallReply(capability~) => apply_capability(st, capability)
+    OtherDownlink(..) => ()
   }
   st.last_seen_ms = now_ms
   st

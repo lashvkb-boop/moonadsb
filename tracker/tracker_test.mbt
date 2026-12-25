@@ -203,3 +203,39 @@ test "tracker global surface CPR resolves real Sao Paulo pair and CPA wraps acro
   assert_true(alerts[0].closing_speed_kt > 850.0)
   assert_true(alerts[0].cpa_horizontal_nm < 0.5)
 }
+
+///|
+test "tracker applies DF11/DF4 ground status and uses track context to disambiguate Comm-B" {
+  let tr = @tracker.AirspaceTracker::new()
+
+  // DF11 CA=4 (on-ground) -> on_ground=true; DF4 FS=0 (airborne) -> on_ground=false
+  let df11_gnd = @crc24.crc24_stamp(
+    @crc24.hex_to_bytes("5C780B44000000").unwrap(),
+  )
+  let _ = tr.ingest_hex(@crc24.bytes_to_hex(df11_gnd), 1000L).unwrap()
+  assert_true(tr.get_aircraft(0x780B44).unwrap().on_ground)
+
+  // Seed level SW-bound kinematics (380 kt, 225 deg, 0 fpm) via DF17 velocity
+  let vel_hex = @crc24.bytes_to_hex(
+    @encoder.encode_airborne_velocity(0x780B44, 380.0, 225.0, 0),
+  )
+  let _ = tr.ingest_hex(vel_hex, 2000L).unwrap()
+
+  // Ambiguous DF20 (FS=0 airborne, AC13=38000 ft, MB=817A012FA004B4 = BDS 5,0 / 6,0 overlap)
+  // Compute AP = CRC24 ^ 0x780B44
+  let raw = @crc24.hex_to_bytes("A0001838817A012FA004B4000000").unwrap()
+  let crc = @crc24.crc24_payload(raw)
+  let ap = crc ^ 0x780B44
+  raw[11] = (ap >> 16) & 0xFF
+  raw[12] = (ap >> 8) & 0xFF
+  raw[13] = ap & 0xFF
+  let _ = tr.ingest_hex(@crc24.bytes_to_hex(raw), 3000L).unwrap()
+
+  let ac = tr.get_aircraft(0x780B44).unwrap()
+  assert_eq(ac.on_ground, false)
+  assert_eq(ac.altitude_ft, Some(38000))
+  // If misclassified as BDS 6,0, vertical_rate_fpm would be overwritten with +5760 fpm!
+  assert_eq(ac.vertical_rate_fpm, Some(0))
+  assert_true((ac.speed_kt.unwrap() - 380.0).abs() < 0.5)
+  assert_true((ac.heading_deg.unwrap() - 225.0).abs() < 0.5)
+}

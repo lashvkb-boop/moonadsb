@@ -30,6 +30,8 @@ pub fn decode_hex(String, enable_fec? : Bool) -> Result[DecodedFrame, DecodeErro
 
 pub fn infer_commb(Array[Int32]) -> CommBMessage
 
+pub fn infer_commb_with_state(Array[Int32], known_speed_kt? : Double?, known_heading_deg? : Double?, known_vr_fpm? : Int32?) -> CommBMessage
+
 // Errors
 
 // Types and methods

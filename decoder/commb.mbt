@@ -484,11 +484,11 @@ fn bds50_plausible(msg : CommBMessage) -> Bool {
       true_airspeed_kt~,
     ) => {
       match roll_deg {
-        Some(r) => if r.abs() > 60.0 { return false }
+        Some(r) => if r.abs() > 40.0 { return false }
         None => ()
       }
       match ground_speed_kt {
-        Some(gs) => if gs > 700.0 { return false }
+        Some(gs) => if gs > 650.0 { return false }
         None => ()
       }
       match track_angle_rate_dps {
@@ -496,7 +496,7 @@ fn bds50_plausible(msg : CommBMessage) -> Bool {
         None => ()
       }
       match true_airspeed_kt {
-        Some(tas) => if tas > 700.0 { return false }
+        Some(tas) => if tas > 650.0 { return false }
         None => ()
       }
       match (ground_speed_kt, true_airspeed_kt) {
@@ -531,15 +531,15 @@ fn bds60_plausible(msg : CommBMessage) -> Bool {
         None => ()
       }
       match mach {
-        Some(m) => if m > 1.2 { return false }
+        Some(m) => if m > 1.0 { return false }
         None => ()
       }
       match baro_vr_fpm {
-        Some(vr) => if vr.abs() > 8000 { return false }
+        Some(vr) => if vr.abs() > 6000 { return false }
         None => ()
       }
       match inertial_vr_fpm {
-        Some(vr) => if vr.abs() > 8000 { return false }
+        Some(vr) => if vr.abs() > 6000 { return false }
         None => ()
       }
       let mut present = 0
@@ -562,9 +562,84 @@ fn bds60_plausible(msg : CommBMessage) -> Bool {
 }
 
 ///|
-/// Heuristically identify and decode an unlabeled DF20/DF21 Comm-B MB register
-/// (BDS 2,0 / 3,0 header-tagged -> BDS 4,0 -> BDS 5,0 -> BDS 6,0) using ICAO guards and physical bounds.
-pub fn infer_commb(bytes : Array[Int32]) -> CommBMessage {
+fn angular_diff_deg(a : Double, b : Double) -> Double {
+  let mut d = (a - b).abs()
+  while d >= 360.0 {
+    d -= 360.0
+  }
+  if d > 180.0 {
+    360.0 - d
+  } else {
+    d
+  }
+}
+
+///|
+/// Score how well a BDS 5,0 or BDS 6,0 candidate matches known aircraft kinematics.
+/// Lower mean normalized distance is better; returns `None` if no fields overlap.
+fn score_commb_candidate(
+  msg : CommBMessage,
+  known_speed_kt : Double?,
+  known_heading_deg : Double?,
+  known_vr_fpm : Int32?,
+) -> Double? {
+  let mut sum = 0.0
+  let mut count = 0
+  match msg {
+    Bds50(true_track_deg~, ground_speed_kt~, ..) => {
+      match (true_track_deg, known_heading_deg) {
+        (Some(trk), Some(kh)) => {
+          sum += angular_diff_deg(trk, kh) / 30.0
+          count += 1
+        }
+        _ => ()
+      }
+      match (ground_speed_kt, known_speed_kt) {
+        (Some(gs), Some(ks)) => {
+          sum += (gs - ks).abs() / 50.0
+          count += 1
+        }
+        _ => ()
+      }
+    }
+    Bds60(mag_heading_deg~, baro_vr_fpm~, inertial_vr_fpm~, ..) => {
+      match (mag_heading_deg, known_heading_deg) {
+        (Some(hdg), Some(kh)) => {
+          sum += angular_diff_deg(hdg, kh) / 30.0
+          count += 1
+        }
+        _ => ()
+      }
+      let vr_cand = match inertial_vr_fpm {
+        Some(v) => Some(v)
+        None => baro_vr_fpm
+      }
+      match (vr_cand, known_vr_fpm) {
+        (Some(vr), Some(kvr)) => {
+          sum += (vr - kvr).abs().to_double() / 500.0
+          count += 1
+        }
+        _ => ()
+      }
+    }
+    _ => ()
+  }
+  if count > 0 {
+    Some(sum / count.to_double())
+  } else {
+    None
+  }
+}
+
+///|
+/// Identify and decode an unlabeled DF20/DF21 Comm-B MB register, using optional
+/// known aircraft kinematics to disambiguate overlapping BDS 5,0 / 6,0 payloads.
+pub fn infer_commb_with_state(
+  bytes : Array[Int32],
+  known_speed_kt~ : Double? = None,
+  known_heading_deg~ : Double? = None,
+  known_vr_fpm~ : Int32? = None,
+) -> CommBMessage {
   if bytes.length() != 14 || is_mb_all_zero(bytes) {
     return UnknownCommB
   }
@@ -591,17 +666,38 @@ pub fn infer_commb(bytes : Array[Int32]) -> CommBMessage {
   match (c50, c60) {
     (Some(m50), None) => m50
     (None, Some(m60)) => m60
-    (Some(m50), Some(_)) =>
-      // Tie-break: if BDS 6,0 Mach is in typical cruise/climb range (0.20..0.95) and IAS > 80, prefer BDS 6,0; else BDS 5,0
-      match c60 {
-        Some(Bds60(ias_kt=Some(ias), mach=Some(mach), ..)) =>
+    (Some(m50), Some(m60)) => {
+      match
+        (
+          score_commb_candidate(m50, known_speed_kt, known_heading_deg, known_vr_fpm),
+          score_commb_candidate(m60, known_speed_kt, known_heading_deg, known_vr_fpm),
+        ) {
+        (Some(s50), Some(s60)) =>
+          if s50 <= s60 {
+            return m50
+          } else {
+            return m60
+          }
+        _ => ()
+      }
+      // Stateless fallback when no reference kinematics are available
+      match m60 {
+        Bds60(ias_kt=Some(ias), mach=Some(mach), ..) =>
           if ias >= 80 && mach >= 0.2 && mach <= 0.95 {
-            c60.unwrap()
+            m60
           } else {
             m50
           }
         _ => m50
       }
+    }
     (None, None) => UnknownCommB
   }
+}
+
+///|
+/// Heuristically identify and decode an unlabeled DF20/DF21 Comm-B MB register
+/// (BDS 2,0 / 3,0 header-tagged -> BDS 4,0 -> BDS 5,0 -> BDS 6,0) using ICAO guards and physical bounds.
+pub fn infer_commb(bytes : Array[Int32]) -> CommBMessage {
+  infer_commb_with_state(bytes)
 }

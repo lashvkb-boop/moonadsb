@@ -221,3 +221,56 @@ test "empty Comm-B MB payload yields UnknownCommB cleanly" {
     _ => fail("expected UnknownCommB for zero MB")
   }
 }
+
+///|
+test "infer_commb_with_state disambiguates overlapping BDS 5,0 and BDS 6,0 payloads" {
+  // Construct a real BDS 5,0 report (roll=+2 deg, track=225 deg, GS=380 kt, TAR=0, TAS=360 kt)
+  // whose bits also decode as a plausible BDS 6,0 (hdg=4.0 deg, IAS=256 kt, Mach=0.76, IVR=+5760 fpm).
+  let mb = Array::make(7, 0)
+  set_mb_bits(mb, 1, 1, 1)
+  set_mb_bits(mb, 2, 1, 0)
+  set_mb_bits(mb, 3, 9, 11) // ~+1.93 deg roll
+  set_mb_bits(mb, 12, 1, 1)
+  set_mb_bits(mb, 13, 1, 1)
+  set_mb_bits(mb, 14, 10, 256) // 225.0 deg true track
+  set_mb_bits(mb, 24, 1, 1)
+  set_mb_bits(mb, 25, 10, 190) // 380 kt GS
+  set_mb_bits(mb, 35, 1, 1)
+  set_mb_bits(mb, 36, 1, 0)
+  set_mb_bits(mb, 37, 9, 0) // 0 deg/s TAR
+  set_mb_bits(mb, 46, 1, 1)
+  set_mb_bits(mb, 47, 10, 180) // 360 kt TAS
+  let frame = build_df20_frame(0x780B44, 0x1838, mb)
+
+  // Stateless inference prefers BDS 6,0 due to cruise IAS/Mach tie-break
+  match @decoder.infer_commb(frame) {
+    Bds60(ias_kt=Some(256), ..) => ()
+    _ => fail("expected stateless tie-break to pick BDS 6,0")
+  }
+
+  // With SW-bound aircraft state (225 deg, 380 kt, level flight), contextual scoring picks BDS 5,0
+  match
+    @decoder.infer_commb_with_state(
+      frame,
+      known_speed_kt=Some(380.0),
+      known_heading_deg=Some(225.0),
+      known_vr_fpm=Some(0),
+    ) {
+    Bds50(true_track_deg=Some(trk), ground_speed_kt=Some(gs), ..) => {
+      assert_true((trk - 225.0).abs() < 0.2)
+      assert_true((gs - 380.0).abs() < 0.1)
+    }
+    _ => fail("expected contextual disambiguation to pick BDS 5,0")
+  }
+
+  // With N-bound climbing state matching BDS 6,0, contextual scoring picks BDS 6,0
+  match
+    @decoder.infer_commb_with_state(
+      frame,
+      known_heading_deg=Some(5.0),
+      known_vr_fpm=Some(5600),
+    ) {
+    Bds60(ias_kt=Some(256), ..) => ()
+    _ => fail("expected contextual disambiguation to pick BDS 6,0")
+  }
+}
