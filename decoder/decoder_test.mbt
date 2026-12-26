@@ -277,3 +277,54 @@ test "DF18 routes ADS-B/Fine TIS-B/ADS-R payloads and skips Coarse/Mgmt control 
     _ => fail("CF=4 TIS-B Management must not decode as ADS-B ME")
   }
 }
+
+///|
+test "TC 28 Subtype 2 decodes 1090ES ACAS RA broadcast via BDS 3,0 layout" {
+  // DF17 TC=28 Subtype=2 (0xE2) + BDS 3,0 active INCREASE_CLIMB RA against ICAO 0x781B2C
+  let raw = @crc24.hex_to_bytes("8D780A12E2A40205E06CB0000000").unwrap()
+  let frame = @decoder.decode_bytes(@crc24.crc24_stamp(raw), enable_fec=false).unwrap()
+  match frame.payload {
+    ExtendedSquitter(
+      message=AcasRaBroadcast(
+        subtype=2,
+        advisory=Bds30(
+          advisory_summary="INCREASE_CLIMB",
+          threat_type=1,
+          threat_icao24=Some(0x781B2C),
+          rac_bits=8,
+          ra_terminated=false,
+          ..,
+        ),
+      ),
+      ..,
+    ) => ()
+    _ => fail("expected TC 28 Subtype 2 ACAS RA broadcast")
+  }
+
+  // Clear-of-conflict (RAT=1, TTI=0, bits 31..56 zero)
+  let coc = @crc24.hex_to_bytes("8D780A12E2000020000000000000").unwrap()
+  let f_coc = @decoder.decode_bytes(@crc24.crc24_stamp(coc), enable_fec=false).unwrap()
+  match f_coc.payload {
+    ExtendedSquitter(
+      message=AcasRaBroadcast(
+        subtype=2,
+        advisory=Bds30(
+          advisory_summary="CLEAR_OF_CONFLICT",
+          ra_terminated=true,
+          threat_type=0,
+          ..,
+        ),
+      ),
+      ..,
+    ) => ()
+    _ => fail("expected CLEAR_OF_CONFLICT TC 28 Subtype 2")
+  }
+
+  // Invalid TTI=3 must be rejected instead of emitting bogus RA
+  let bad = @crc24.hex_to_bytes("8D780A12E2A4020C000000000000").unwrap()
+  let f_bad = @decoder.decode_bytes(@crc24.crc24_stamp(bad), enable_fec=false).unwrap()
+  match f_bad.payload {
+    ExtendedSquitter(message=UnknownAdsb(type_code=28), ..) => ()
+    _ => fail("invalid TTI=3 must fall back to UnknownAdsb(28)")
+  }
+}

@@ -111,12 +111,14 @@ pub(all) enum AdsbMessage {
     vr_source~ : VerticalRateSource,
     gnss_baro_diff_ft~ : Int32?,
   )
-  /// TC 28: Aircraft emergency / priority status & Mode-A squawk.
+  /// TC 28 Subtype 1: Aircraft emergency / priority status & Mode-A squawk.
   AircraftStatus(
     subtype~ : Int32,
     emergency~ : EmergencyState,
     squawk~ : String,
   )
+  /// TC 28 Subtype 2: 1090ES ACAS/TCAS Resolution Advisory broadcast (BDS 6,1 -> BDS 3,0 layout).
+  AcasRaBroadcast(subtype~ : Int32, advisory~ : CommBMessage)
   /// TC 29: Target State & Status (MCP/FCU selected altitude, QNH hPa, autopilot flags).
   TargetStateStatus(
     subtype~ : Int32,

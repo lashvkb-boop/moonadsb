@@ -231,6 +231,13 @@ fn adsb_message_json(msg : @decoder.AdsbMessage) -> String {
       sb.write_string(",\"squawk\":")
       sb.write_string(json_escape(squawk))
     }
+    AcasRaBroadcast(subtype~, advisory~) => {
+      sb.write_string("\"kind\":\"AcasRaBroadcast\"")
+      sb.write_string(",\"subtype\":")
+      sb.write_string(subtype.to_string())
+      sb.write_string(",\"advisory\":")
+      sb.write_string(commb_message_json(advisory))
+    }
     TargetStateStatus(
       subtype~,
       selected_alt_ft~,

@@ -323,6 +323,14 @@ pub fn decode_adsb_me(bytes : Array[Int32]) -> AdsbMessage {
       let id13 = ((b5 & 0x1F) << 8) | b6
       let sq = @icao.decode_id13_squawk(id13)
       AircraftStatus(subtype~, emergency=decode_emergency(emg_code), squawk=sq)
+    } else if subtype == 2 {
+      // TC 28 Subtype 2 carries the exact 48-bit ACAS RA payload of Comm-B BDS 3,0 in bytes 5..10.
+      let syn = bytes.copy()
+      syn[4] = 0x30
+      match decode_bds30(syn) {
+        Some(advisory) => AcasRaBroadcast(subtype~, advisory~)
+        None => UnknownAdsb(type_code=tc)
+      }
     } else {
       UnknownAdsb(type_code=tc)
     }

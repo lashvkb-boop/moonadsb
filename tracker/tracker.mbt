@@ -318,6 +318,7 @@ fn AirspaceTracker::apply_adsb_message(
       st.emergency = emergency
       st.squawk = Some(squawk)
     }
+    AcasRaBroadcast(..) => ()
     TargetStateStatus(selected_alt_ft~, qnh_hpa~, ..) => {
       match selected_alt_ft {
         Some(a) => st.selected_alt_ft = Some(a)
