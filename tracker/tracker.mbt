@@ -380,6 +380,28 @@ fn apply_commb_message(st : AircraftState, msg : @decoder.CommBMessage) -> Unit 
   }
 }
 
+fn apply_squawk(st : AircraftState, squawk : String) -> Unit {
+  st.squawk = Some(squawk)
+  match @icao.classify_squawk(squawk) {
+    @icao.GeneralEmergency =>
+      st.emergency = @decoder.EmergencyState::GeneralEmergency
+    @icao.RadioFailure =>
+      st.emergency = @decoder.EmergencyState::NoCommunications
+    @icao.Hijack =>
+      st.emergency = @decoder.EmergencyState::UnlawfulInterference
+    @icao.Normal => ()
+  }
+}
+
+///|
+fn parse_sbs_flag(s : String) -> Bool? {
+  match s {
+    "1" | "-1" | "true" | "True" | "TRUE" => Some(true)
+    "0" | "false" | "False" | "FALSE" => Some(false)
+    _ => None
+  }
+}
+
 ///|
 /// Update `on_ground` from Mode-S Capability (DF11/DF17 CA): 4 = ground, 5 = airborne.
 fn apply_capability(st : AircraftState, ca : Int32) -> Unit {
@@ -465,29 +487,11 @@ pub fn AirspaceTracker::ingest_decoded(
     }
     SurveillanceIdentity(flight_status~, squawk~) => {
       apply_flight_status(st, flight_status)
-      st.squawk = Some(squawk)
-      match @icao.classify_squawk(squawk) {
-        @icao.GeneralEmergency =>
-          st.emergency = @decoder.EmergencyState::GeneralEmergency
-        @icao.RadioFailure =>
-          st.emergency = @decoder.EmergencyState::NoCommunications
-        @icao.Hijack =>
-          st.emergency = @decoder.EmergencyState::UnlawfulInterference
-        @icao.Normal => ()
-      }
+      apply_squawk(st, squawk)
     }
     CommBIdentity(flight_status~, squawk~, comm_b~) => {
       apply_flight_status(st, flight_status)
-      st.squawk = Some(squawk)
-      match @icao.classify_squawk(squawk) {
-        @icao.GeneralEmergency =>
-          st.emergency = @decoder.EmergencyState::GeneralEmergency
-        @icao.RadioFailure =>
-          st.emergency = @decoder.EmergencyState::NoCommunications
-        @icao.Hijack =>
-          st.emergency = @decoder.EmergencyState::UnlawfulInterference
-        @icao.Normal => ()
-      }
+      apply_squawk(st, squawk)
       apply_commb_message(st, resolve_commb_with_track(st, frame, comm_b))
     }
     AllCallReply(capability~) => apply_capability(st, capability)
@@ -639,7 +643,27 @@ pub fn AirspaceTracker::ingest_sbs1_line(
     None => ()
   }
   if parts[17].length() == 4 {
-    st.squawk = Some(parts[17])
+    apply_squawk(st, parts[17])
+  }
+  // Field 20 (Emergency flag): BaseStation uses -1, dump1090/readsb uses 1
+  if parts.length() > 19 {
+    match parse_sbs_flag(parts[19]) {
+      Some(true) =>
+        if st.emergency == @decoder.EmergencyState::NoEmergency {
+          st.emergency = @decoder.EmergencyState::GeneralEmergency
+        }
+      _ => ()
+    }
+  }
+  // MSG,2 is surface position; Field 22 (IsOnGround) overrides when present
+  if parts[1] == "2" {
+    st.on_ground = true
+  }
+  if parts.length() > 21 {
+    match parse_sbs_flag(parts[21]) {
+      Some(g) => st.on_ground = g
+      None => ()
+    }
   }
   st.last_seen_ms = now_ms
   true

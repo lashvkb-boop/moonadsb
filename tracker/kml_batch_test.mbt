@@ -47,3 +47,70 @@ test "tracker ingests chunked binary beast stream end to end" {
   assert_eq(ac.length(), 1)
   assert_eq(ac[0].callsign, Some("KLM1023"))
 }
+
+///|
+test "sbs1 parses emergency squawks, emergency flag, and ground state" {
+  let tr = @tracker.AirspaceTracker::new()
+
+  // Squawk 7700 sets GeneralEmergency even when field 20 is 0
+  assert_true(
+    tr.ingest_sbs1_line(
+      "MSG,3,1,1,841A2C,1,2026/12/23,04:00:00.000,2026/12/23,04:00:00.000,ANA811,29000,455,225,22.8800,114.1800,-896,7700,0,0,0,0",
+      1000L,
+    ),
+  )
+  let ana = tr.get_aircraft(0x841A2C).unwrap()
+  assert_eq(ana.squawk, Some("7700"))
+  assert_eq(ana.emergency, @decoder.EmergencyState::GeneralEmergency)
+  assert_eq(ana.on_ground, false)
+
+  // Squawk 7500 + Emergency=-1 preserves UnlawfulInterference
+  assert_true(
+    tr.ingest_sbs1_line(
+      "MSG,6,1,1,780B44,1,2026/12/23,04:00:01.000,2026/12/23,04:00:01.000,,,,,,,,7500,0,-1,0,0",
+      2000L,
+    ),
+  )
+  assert_eq(
+    tr.get_aircraft(0x780B44).unwrap().emergency,
+    @decoder.EmergencyState::UnlawfulInterference,
+  )
+
+  // Field 20 Emergency=1 without squawk still flags GeneralEmergency
+  assert_true(
+    tr.ingest_sbs1_line(
+      "MSG,5,1,1,780291,1,2026/12/23,04:00:02.000,2026/12/23,04:00:02.000,,18000,,,,,,,0,1,0,0",
+      3000L,
+    ),
+  )
+  assert_eq(
+    tr.get_aircraft(0x780291).unwrap().emergency,
+    @decoder.EmergencyState::GeneralEmergency,
+  )
+
+  // Two close ground aircraft via MSG,2 / IsOnGround=-1 must not trigger airborne CPA alerts
+  assert_true(
+    tr.ingest_sbs1_line(
+      "MSG,2,1,1,780001,1,2026/12/23,04:00:03.000,2026/12/23,04:00:03.000,,0,12,90,22.6393,113.8107,,,,,0,-1",
+      4000L,
+    ),
+  )
+  assert_true(
+    tr.ingest_sbs1_line(
+      "MSG,3,1,1,780002,1,2026/12/23,04:00:03.000,2026/12/23,04:00:03.000,,0,10,270,22.6395,113.8110,,,0,0,0,1",
+      4000L,
+    ),
+  )
+  assert_eq(tr.get_aircraft(0x780001).unwrap().on_ground, true)
+  assert_eq(tr.get_aircraft(0x780002).unwrap().on_ground, true)
+  assert_eq(tr.detect_conflicts().length(), 0)
+
+  // Takeoff updates IsOnGround back to false
+  assert_true(
+    tr.ingest_sbs1_line(
+      "MSG,3,1,1,780001,1,2026/12/23,04:01:00.000,2026/12/23,04:01:00.000,,1200,,,22.6500,113.8200,,,0,0,0,0",
+      61000L,
+    ),
+  )
+  assert_eq(tr.get_aircraft(0x780001).unwrap().on_ground, false)
+}
