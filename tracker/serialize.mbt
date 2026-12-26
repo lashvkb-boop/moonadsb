@@ -272,7 +272,16 @@ fn adsb_message_json(msg : @decoder.AdsbMessage) -> String {
       sb.write_string(",\"tcas_operational\":")
       sb.write_string(if tcas_operational { "true" } else { "false" })
     }
-    OperationalStatus(subtype~, adsb_version~, nac_p~, sil~, nic_supplement~) => {
+    OperationalStatus(
+      subtype~,
+      adsb_version~,
+      nac_p~,
+      sil~,
+      nic_supplement~,
+      hrd_magnetic~,
+      nic_baro~,
+      sil_supplement~,
+    ) => {
       sb.write_string("\"kind\":\"OperationalStatus\"")
       sb.write_string(",\"subtype\":")
       sb.write_string(subtype.to_string())
@@ -284,6 +293,12 @@ fn adsb_message_json(msg : @decoder.AdsbMessage) -> String {
       sb.write_string(sil.to_string())
       sb.write_string(",\"nic_supplement\":")
       sb.write_string(nic_supplement.to_string())
+      sb.write_string(",\"hrd\":")
+      sb.write_string(if hrd_magnetic { "\"Magnetic\"" } else { "\"True\"" })
+      sb.write_string(",\"nic_baro\":")
+      sb.write_string(opt_int_json(nic_baro))
+      sb.write_string(",\"sil_supplement\":")
+      sb.write_string(opt_int_json(sil_supplement))
     }
     UnknownAdsb(type_code~) => {
       sb.write_string("\"kind\":\"UnknownAdsb\",\"type_code\":")

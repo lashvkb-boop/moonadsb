@@ -246,10 +246,11 @@ pub fn decode_adsb_me(bytes : Array[Int32]) -> AdsbMessage {
       let mag = (vr_raw - 1) * 64
       Some(if vr_sign == 1 { -mag } else { mag })
     }
-    // GNSS - Baro altitude difference: b10 bit 7 = sign, b10[6:0] = value (25 ft steps)
+    // GNSS - Baro altitude difference: b10 bit 7 = sign, b10[6:0] = value (25 ft steps).
+    // 0 = unavailable, 127 = saturated (>3137.5 ft) per DO-260B Table 2-88.
     let diff_sign = (b10 >> 7) & 1
     let diff_raw = b10 & 0x7F
-    let gnss_baro_diff_ft = if diff_raw == 0 {
+    let gnss_baro_diff_ft = if diff_raw == 0 || diff_raw == 127 {
       None
     } else {
       let mag = (diff_raw - 1) * 25
@@ -386,11 +387,34 @@ pub fn decode_adsb_me(bytes : Array[Int32]) -> AdsbMessage {
     }
   } else if tc == 31 {
     let subtype = b4 & 0x07
+    if subtype != 0 && subtype != 1 {
+      return UnknownAdsb(type_code=tc)
+    }
     let adsb_version = (b9 >> 5) & 0x07
     let nic_supplement = (b9 >> 4) & 1
     let nac_p = b9 & 0x0F
     let sil = (b10 >> 4) & 0x03
-    OperationalStatus(subtype~, adsb_version~, nac_p~, sil~, nic_supplement~)
+    let nic_baro = if subtype == 0 && adsb_version >= 1 {
+      Some((b10 >> 3) & 1)
+    } else {
+      None
+    }
+    let hrd_magnetic = ((b10 >> 2) & 1) == 1
+    let sil_supplement = if adsb_version == 2 {
+      Some((b10 >> 1) & 1)
+    } else {
+      None
+    }
+    OperationalStatus(
+      subtype~,
+      adsb_version~,
+      nac_p~,
+      sil~,
+      nic_supplement~,
+      hrd_magnetic~,
+      nic_baro~,
+      sil_supplement~,
+    )
   } else {
     UnknownAdsb(type_code=tc)
   }

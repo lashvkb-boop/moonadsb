@@ -132,13 +132,16 @@ pub(all) enum AdsbMessage {
     lnav~ : Bool,
     tcas_operational~ : Bool,
   )
-  /// TC 31: Aircraft operational status (ADS-B version 0/1/2, NACp, SIL, NIC).
+  /// TC 31: Aircraft operational status (ADS-B version 0/1/2, NACp, SIL, NIC, HRD).
   OperationalStatus(
     subtype~ : Int32,
     adsb_version~ : Int32,
     nac_p~ : Int32,
     sil~ : Int32,
     nic_supplement~ : Int32,
+    hrd_magnetic~ : Bool,
+    nic_baro~ : Int32?,
+    sil_supplement~ : Int32?,
   )
   /// Unsupported or reserved Type Code.
   UnknownAdsb(type_code~ : Int32)

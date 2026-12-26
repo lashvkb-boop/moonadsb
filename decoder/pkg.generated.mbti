@@ -44,7 +44,7 @@ pub(all) enum AdsbMessage {
   AircraftStatus(subtype~ : Int32, emergency~ : EmergencyState, squawk~ : String)
   AcasRaBroadcast(subtype~ : Int32, advisory~ : CommBMessage)
   TargetStateStatus(subtype~ : Int32, selected_alt_ft~ : Int32?, qnh_hpa~ : Double?, selected_heading_deg~ : Double?, autopilot~ : Bool, vnav~ : Bool, alt_hold~ : Bool, approach~ : Bool, lnav~ : Bool, tcas_operational~ : Bool)
-  OperationalStatus(subtype~ : Int32, adsb_version~ : Int32, nac_p~ : Int32, sil~ : Int32, nic_supplement~ : Int32)
+  OperationalStatus(subtype~ : Int32, adsb_version~ : Int32, nac_p~ : Int32, sil~ : Int32, nic_supplement~ : Int32, hrd_magnetic~ : Bool, nic_baro~ : Int32?, sil_supplement~ : Int32?)
   UnknownAdsb(type_code~ : Int32)
 }
 
