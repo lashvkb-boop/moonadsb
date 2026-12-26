@@ -1,23 +1,23 @@
 ///|
 /// Pure-MoonBit 3D KML (OGC KML 2.2 / Google Earth) airspace track exporter
-/// with absolute barometric altitude extrusion and active TCAS conflict markers.
+/// with barometric altitude extrusion, terrain-clamped surface tracks, and TCAS conflict links.
 
 ///|
 fn xml_escape(s : String) -> String {
   let sb = StringBuilder()
-  let len = s.length()
-  for i = 0; i < len; i = i + 1 {
-    let c = s[i].to_int()
-    if c == 38 {
+  for ch in s {
+    if ch == '&' {
       sb.write_string("&amp;")
-    } else if c == 60 {
+    } else if ch == '<' {
       sb.write_string("&lt;")
-    } else if c == 62 {
+    } else if ch == '>' {
       sb.write_string("&gt;")
-    } else if c == 34 {
+    } else if ch == '"' {
       sb.write_string("&quot;")
+    } else if ch == '\'' {
+      sb.write_string("&apos;")
     } else {
-      sb.write_char(Int32::unsafe_to_char(c))
+      sb.write_char(ch)
     }
   }
   sb.to_string()
@@ -52,22 +52,45 @@ pub fn AirspaceTracker::to_kml(
     "    <Style id=\"trackNormal\"><LineStyle><color>ffeb9b25</color><width>3</width></LineStyle><PolyStyle><color>44eb9b25</color></PolyStyle></Style>\n",
   )
   sb.write_string(
+    "    <Style id=\"trackGround\"><LineStyle><color>ff94b822</color><width>3</width></LineStyle></Style>\n",
+  )
+  sb.write_string(
     "    <Style id=\"trackAlert\"><LineStyle><color>ff4444ef</color><width>4</width></LineStyle><PolyStyle><color>554444ef</color></PolyStyle></Style>\n",
   )
+  sb.write_string(
+    "    <Style id=\"conflictLink\"><LineStyle><color>ff0055ff</color><width>4</width></LineStyle></Style>\n",
+  )
+
+  let conflicts = self.detect_conflicts()
+  let conflict_icaos : Map[String, Bool] = Map([], capacity=conflicts.length() * 2)
+  for c in conflicts {
+    conflict_icaos.set(c.icao_a, true)
+    conflict_icaos.set(c.icao_b, true)
+  }
 
   let list = self.list_aircraft()
+  let pos_index : Map[String, (Double, Double, String)] = Map([], capacity=list.length())
+
   for ac in list {
     let label = match ac.callsign {
       Some(cs) => cs + " (" + ac.icao24_hex + ")"
       None => ac.icao24_hex
     }
-    let style_id = match ac.emergency {
-      NoEmergency => "#trackNormal"
-      _ => "#trackAlert"
+    let has_emergency = ac.emergency != @decoder.EmergencyState::NoEmergency
+    let in_conflict = conflict_icaos.get(ac.icao24_hex).unwrap_or(false)
+    let style_id = if has_emergency || in_conflict {
+      "#trackAlert"
+    } else if ac.on_ground {
+      "#trackGround"
+    } else {
+      "#trackNormal"
     }
     match ac.position {
       Some(pt) => {
-        let alt_m = ft_to_meters_str(ac.altitude_ft)
+        let alt_m = if ac.on_ground { "0.0" } else { ft_to_meters_str(ac.altitude_ft) }
+        pos_index.set(ac.icao24_hex, (pt.lon, pt.lat, alt_m))
+        let clamp = ac.on_ground || ac.altitude_ft is None
+
         sb.write_string("    <Placemark>\n")
         sb.write_string("      <name>")
         sb.write_string(xml_escape(label))
@@ -77,13 +100,17 @@ pub fn AirspaceTracker::to_kml(
         sb.write_string(ac.icao24_hex)
         sb.write_string(" | Country: ")
         sb.write_string(xml_escape(ac.country))
-        match ac.altitude_ft {
-          Some(a) => {
-            sb.write_string(" | Alt: ")
-            sb.write_string(a.to_string())
-            sb.write_string(" ft")
+        if ac.on_ground {
+          sb.write_string(" | Alt: GND")
+        } else {
+          match ac.altitude_ft {
+            Some(a) => {
+              sb.write_string(" | Alt: ")
+              sb.write_string(a.to_string())
+              sb.write_string(" ft")
+            }
+            None => ()
           }
-          None => ()
         }
         match ac.speed_kt {
           Some(s) => {
@@ -93,15 +120,32 @@ pub fn AirspaceTracker::to_kml(
           }
           None => ()
         }
+        match ac.squawk {
+          Some(sq) => {
+            sb.write_string(" | Squawk: ")
+            sb.write_string(xml_escape(sq))
+          }
+          None => ()
+        }
+        if has_emergency {
+          sb.write_string(" | Emergency: ")
+          sb.write_string(emergency_label(ac.emergency))
+        }
         sb.write_string("</description>\n")
         sb.write_string("      <styleUrl>")
         sb.write_string(style_id)
         sb.write_string("</styleUrl>\n")
         if ac.trail.length() >= 2 {
           sb.write_string("      <LineString>\n")
-          sb.write_string("        <extrude>1</extrude>\n")
-          sb.write_string("        <tessellate>1</tessellate>\n")
-          sb.write_string("        <altitudeMode>absolute</altitudeMode>\n")
+          if clamp {
+            // Surface tracks drape onto terrain instead of sinking under MSL at high-elevation airports.
+            sb.write_string("        <tessellate>1</tessellate>\n")
+            sb.write_string("        <altitudeMode>clampToGround</altitudeMode>\n")
+          } else {
+            sb.write_string("        <extrude>1</extrude>\n")
+            sb.write_string("        <tessellate>1</tessellate>\n")
+            sb.write_string("        <altitudeMode>absolute</altitudeMode>\n")
+          }
           sb.write_string("        <coordinates>")
           for k = 0; k < ac.trail.length(); k = k + 1 {
             if k > 0 {
@@ -112,25 +156,79 @@ pub fn AirspaceTracker::to_kml(
             sb.write_char(',')
             sb.write_string(fmt_num(tp.lat, 5))
             sb.write_char(',')
-            sb.write_string(ft_to_meters_str(tp.altitude_ft))
+            sb.write_string(if clamp { "0.0" } else { ft_to_meters_str(tp.altitude_ft) })
           }
           sb.write_string("</coordinates>\n")
           sb.write_string("      </LineString>\n")
         } else {
           sb.write_string("      <Point>\n")
-          sb.write_string("        <altitudeMode>absolute</altitudeMode>\n")
+          sb.write_string(
+            if clamp {
+              "        <altitudeMode>clampToGround</altitudeMode>\n"
+            } else {
+              "        <altitudeMode>absolute</altitudeMode>\n"
+            },
+          )
           sb.write_string("        <coordinates>")
           sb.write_string(fmt_num(pt.lon, 5))
           sb.write_char(',')
           sb.write_string(fmt_num(pt.lat, 5))
           sb.write_char(',')
-          sb.write_string(alt_m)
+          sb.write_string(if clamp { "0.0" } else { alt_m })
           sb.write_string("</coordinates>\n")
           sb.write_string("      </Point>\n")
         }
         sb.write_string("    </Placemark>\n")
       }
       None => ()
+    }
+  }
+
+  for c in conflicts {
+    match (pos_index.get(c.icao_a), pos_index.get(c.icao_b)) {
+      (Some((lon_a, lat_a, alt_a)), Some((lon_b, lat_b, alt_b))) => {
+        let title = severity_label(c.severity) +
+          ": " +
+          c.callsign_a +
+          " vs " +
+          c.callsign_b
+        sb.write_string("    <Placemark>\n")
+        sb.write_string("      <name>")
+        sb.write_string(xml_escape(title))
+        sb.write_string("</name>\n")
+        sb.write_string("      <description>")
+        sb.write_string("Sep: ")
+        sb.write_string(fmt_num(c.current_horizontal_nm, 2))
+        sb.write_string(" NM / ")
+        sb.write_string(fmt_num(c.current_vertical_ft, 0))
+        sb.write_string(" ft | CPA: ")
+        sb.write_string(fmt_num(c.cpa_horizontal_nm, 2))
+        sb.write_string(" NM in ")
+        sb.write_string(fmt_num(c.time_to_cpa_sec, 1))
+        sb.write_string(" s | Closing: ")
+        sb.write_string(fmt_num(c.closing_speed_kt, 0))
+        sb.write_string(" kt")
+        sb.write_string("</description>\n")
+        sb.write_string("      <styleUrl>#conflictLink</styleUrl>\n")
+        sb.write_string("      <LineString>\n")
+        sb.write_string("        <altitudeMode>absolute</altitudeMode>\n")
+        sb.write_string("        <coordinates>")
+        sb.write_string(fmt_num(lon_a, 5))
+        sb.write_char(',')
+        sb.write_string(fmt_num(lat_a, 5))
+        sb.write_char(',')
+        sb.write_string(alt_a)
+        sb.write_char(' ')
+        sb.write_string(fmt_num(lon_b, 5))
+        sb.write_char(',')
+        sb.write_string(fmt_num(lat_b, 5))
+        sb.write_char(',')
+        sb.write_string(alt_b)
+        sb.write_string("</coordinates>\n")
+        sb.write_string("      </LineString>\n")
+        sb.write_string("    </Placemark>\n")
+      }
+      _ => ()
     }
   }
 

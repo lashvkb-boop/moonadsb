@@ -114,3 +114,47 @@ test "sbs1 parses emergency squawks, emergency flag, and ground state" {
   )
   assert_eq(tr.get_aircraft(0x780001).unwrap().on_ground, false)
 }
+
+///|
+test "kml clamps ground tracks, exports conflict links, and escapes xml" {
+  let tr = @tracker.AirspaceTracker::new()
+
+  // Taxiing aircraft with 2 surface points should clamp to ground instead of extruding at 0m MSL
+  assert_true(
+    tr.ingest_sbs1_line(
+      "MSG,2,1,1,780100,1,2026/12/26,07:00:00.000,2026/12/26,07:00:00.000,GND01,0,14,90,39.9000,116.4000,,,,,0,-1",
+      1000L,
+    ),
+  )
+  assert_true(
+    tr.ingest_sbs1_line(
+      "MSG,2,1,1,780100,1,2026/12/26,07:00:05.000,2026/12/26,07:00:05.000,GND01,0,15,90,39.9005,116.4020,,,,,0,-1",
+      6000L,
+    ),
+  )
+
+  // Two airborne aircraft within 3 NM / 200 ft trigger LossOfSeparation + squawk 7700
+  assert_true(
+    tr.ingest_sbs1_line(
+      "MSG,3,1,1,780201,1,2026/12/26,07:00:05.000,2026/12/26,07:00:05.000,CCA101,31000,450,90,22.6000,113.8000,0,7700,0,0,0,0",
+      6000L,
+    ),
+  )
+  assert_true(
+    tr.ingest_sbs1_line(
+      "MSG,3,1,1,780202,1,2026/12/26,07:00:05.000,2026/12/26,07:00:05.000,CSN202,31200,450,270,22.6000,113.8400,0,2000,0,0,0,0",
+      6000L,
+    ),
+  )
+
+  let kml = tr.to_kml(document_name="A & B <Live> \"Test\" 'Airspace'")
+  assert_true(kml.contains("A &amp; B &lt;Live&gt; &quot;Test&quot; &apos;Airspace&apos;"))
+  assert_true(kml.contains("<altitudeMode>clampToGround</altitudeMode>"))
+  assert_true(kml.contains("Alt: GND"))
+  assert_true(kml.contains("<styleUrl>#trackGround</styleUrl>"))
+  assert_true(kml.contains("Squawk: 7700"))
+  assert_true(kml.contains("Emergency: GeneralEmergency"))
+  assert_true(kml.contains("<styleUrl>#trackAlert</styleUrl>"))
+  assert_true(kml.contains("<styleUrl>#conflictLink</styleUrl>"))
+  assert_true(kml.contains("LOSS_OF_SEPARATION: CCA101 vs CSN202"))
+}
