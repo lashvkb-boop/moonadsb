@@ -4,16 +4,16 @@
 
 ---
 
-## 1. 为什么只对 112-bit DF17/DF18 做单比特 FEC，不对 DF20/DF21 做？
+## 1. 为什么只对 PI 帧（DF17/DF18 与 `II=0` 的 DF11）做单比特 FEC，不对 DF20/DF21 做？
 
 Mode-S 报文的最后 24 bit 有两种截然不同的用法：
 
-- **PI（Parity / Interrogator ID，用于 DF11 / DF17 / DF18）**：直接存放对前 88 bit（或 32 bit）做 ICAO 多项式 `0xFFF409` CRC 后的余数，无错时整帧余数必为 `0x000000`。
+- **PI（Parity / Interrogator ID，用于 DF11 / DF17 / DF18）**：直接存放对前 88 bit（或 32 bit）做 ICAO 多项式 `0xFFF409` CRC 后的余数。DF17/DF18 无错时余数必为 `0x000000`；DF11 的低 7 bit 会与地面二次雷达询问器编号（`II=1..15` 或 `SI=1..63`）异或，因此只需高 17 位 `(syn & 0xFFFF80) == 0` 即可判有效。
 - **AP（Address / Parity，用于 DF0 / DF4 / DF5 / DF16 / DF20 / DF21）**：把算出的 24 bit CRC 直接和飞机的 24 bit ICAO 地址异或。收端反过来用 `crc24_payload(frame) ^ parity_bytes` 就能直接把飞机地址解出来。
 
-这就带来一个很现实的限制：**如果一帧 DF20 发生了 1-bit 翻转，你根本无法仅凭单帧判断“这是 780A12 错了一位”，还是“另一架合法飞机发了正常报文”**——除非拿活跃飞机白名单反查。因此 `decoder/` 刻意把单比特 FEC 限定在 PI 类 112-bit 帧上，且不做 2-bit 盲修（2-bit 错位综合征表有 `C(112,2) = 6216` 项，在无白名单时误修率偏高，会把噪声帧变成幽灵目标）。
+这就带来一个很现实的限制：**如果一帧 DF20 发生了 1-bit 翻转，你根本无法仅凭单帧判断“这是 780A12 错了一位”，还是“另一架合法飞机发了正常报文”**——除非拿活跃飞机白名单反查。因此 `decoder/` 刻意把单比特 FEC 限定在 PI 类帧上（112-bit DF17/DF18 以及 `II=0` 的 56-bit DF11），且不做 2-bit 盲修（2-bit 错位综合征表有 `C(112,2) = 6216` 项，在无白名单时误修率偏高，会把噪声帧变成幽灵目标）。同时在进入解析前强制校验各 DF 对应的 56-bit / 112-bit 帧长，并按 DF18 Control Field（`CF`）分流：仅对标准 ADS-B ME 格式（`CF = 0, 1, 2, 5, 6`）解码，对 `CF = 3, 4, 7` 直接拒收，并将 `CF = 1, 4, 5, 7` 标为 `"Non-ICAO"`。
 
-实现细节上，我们在 `crc24/crc24.mbt` 里按 112 个 bit 位计算单比特错误综合征；若收到的帧余数命中某一位，翻转该位后再做一次全帧 `crc24_syndrome == 0` 复验才放行。
+实现细节上，我们在 `crc24/crc24.mbt` 里按 56/112 个 bit 位计算单比特错误综合征；若收到的帧余数命中某一位，翻转该位后再做一次全帧 `crc24_syndrome == 0` 复验才放行。
 
 ---
 
@@ -35,17 +35,16 @@ Compact Position Reporting（CPR）为了把经纬度塞进 34 bit（17 bit 纬�
 Global CPR 需要把同一架飞机的偶帧（`F=0`）和奇帧（`F=1`）配对解算。只要飞机在偶帧和奇帧之间恰好跨过某一条 `NL(lat)` 纬线，两帧对应的 `NL(lat_even) != NL(lat_odd)`，此时 Global 经度解是不唯一的——硬算会产生数度的假跳点。
 
 因此在 `cpr/` 里：
-- `decode_global_airborne` 一旦检测到 `nl(lat_even) != nl(lat_odd)`，**直接返回 `None`**；
-- 在上层 `AirspaceTracker` 中，如果配置了接收机参考坐标，会自动降级到 **Local CPR**（单帧即可在 ±180 NM 范围内解出唯一位置）；同时 `record_position` 按**上一次有效定位点时间戳**（而非任意非位置报文刷新的 `last_seen_ms`）计算隐含地速，拦截 30s 内隐含地速 `> 1500 kt` 且跳变 `> 10 NM` 的脏点，既挡住跨区“飞到南极”假跳点，也不会误杀长时间遮挡后重新捕获的正常目标。
+- `nl(lat)` 使用 RTCA DO-260B §A.1.7.2 的 58 项静态分界表二分查找（精确保证 `|lat| == 87.0°` 落在 `NL = 2`、严格 `> 87.0°` 才为 `1`，同时避免热路径浮点三角函数误差）；
+- `decode_global_airborne` 与 `decode_global_surface`（90° 纬度区 + 4 象限经度循环消歧）一旦检测到 `nl(lat_even) != nl(lat_odd)`，**直接返回 `None`**；
+- 在上层 `AirspaceTracker` 中，如果配置了接收机参考坐标，会自动降级到 **Local CPR**（空中 ±180 NM / 地面 ±45 NM 范围内单帧解出唯一位置）；同时 `record_position` 按**上一次有效定位点时间戳**（而非任意非位置报文刷新的 `last_seen_ms`）计算隐含地速，拦截 30s 内隐含地速 `> 1500 kt` 且跳变 `> 10 NM` 的脏点，既挡住跨区“飞到南极”假跳点，也不会误杀长时间遮挡后重新捕获的正常目标。
 
 ---
 
-## 3.5 RTCA DO-260B `TC 29` Subtype 1（BDS 6,2）模式位偏移校验
+## 3.5 RTCA DO-260B `TC 28/2`（BDS 6,1）与 `TC 29/1`（BDS 6,2）校验
 
-`TC 29` Subtype 1（Target State and Status）的 56-bit `ME` 载荷里，容易漏掉位于 `b8[0] + b9[7:2]` 的 `NACp (4 bit)`、`NICbaro (1 bit)` 与 `SIL (2 bit)`：
-
-- **正确位序**（对照 RTCA DO-260B §2.2.3.2.7.1 与 `pyModeS/bds62.py` 实测真机帧 `8DA05629EA21485CBF3F8CADAEEB`）：`mode_status` 在 ME bit 46（`b9[1]`），`autopilot` 在 bit 47（`b9[0]`），`vnav`/`alt_hold`/`approach`/`tcas_operational`/`lnav` 位于 `b10` 的 bits `7, 6, 4, 3, 2`，且 `tcas_operational` 不受 `mode_status` 门控。
-- `decoder/decoder.mbt` 与 `encoder/encoder.mbt` 已按真实位表对齐，并在 `decoder_test.mbt` 中加入了真机黄金帧与 `mode_status = 0` 回归测试。
+- **`TC 28` Subtype 2（1090ES ACAS RA Broadcast）**：后 48 bit 载荷与 Comm-B `BDS 3,0` 的位表完全一致；`decoder/decoder.mbt` 将其拼回 `0x30` 头字节后直接复用 `decode_bds30`，统一保留 `TTI = 3` 与保留位守卫。
+- **`TC 29` Subtype 1（Target State and Status）**：56-bit `ME` 载荷里容易漏掉位于 `b8[0] + b9[7:2]` 的 `NACp (4 bit)`、`NICbaro (1 bit)` 与 `SIL (2 bit)`。对照 RTCA DO-260B §2.2.3.2.7.1 与 `pyModeS/bds62.py` 实测真机帧 `8DA05629EA21485CBF3F8CADAEEB`：`mode_status` 在 ME bit 46（`b9[1]`），`autopilot` 在 bit 47（`b9[0]`），`vnav`/`alt_hold`/`approach`/`tcas_operational`/`lnav` 位于 `b10` 的 bits `7, 6, 4, 3, 2`，且 `tcas_operational` 不受 `mode_status` 门控。`decoder/decoder.mbt` 与 `encoder/encoder.mbt` 已按真实位表对齐。
 
 ---
 
@@ -56,8 +55,8 @@ DF20/DF21 的 56-bit `MB` 字段本身**不带寄存器编号**（唯一例外�
 实测下来，`BDS 5,0`（坡度/真航迹/地速/真空速）和 `BDS 6,0`（磁航向/指示空速/马赫数/垂直速率）在位宽分布上非常接近，仅靠“状态位为 0 时数据位必须为 0”的约束仍然会出现少量双重命中。我们在 `decoder/commb.mbt` 里采取了三层防线：
 
 1. **优先精确识别带头字节的寄存器**：先验 `BDS 2,0`（`0x20` + 全部 8 个 6-bit 字符合法）与 `BDS 3,0`（`0x30` + `TTI != 3` + 保留位全 0）；
-2. **严格检查 ICAO 保留零位与物理边界**：`BDS 4,0` 强制检查 bits `40..47` 与 `52..53` 全 0；`BDS 5,0` 校验 `|roll| <= 60°` 且 `|GS - TAS| <= 200 kt`；`BDS 6,0` 校验 `IAS <= 500 kt`、`Mach <= 1.2`、`VR <= 8000 fpm`；
-3. **保留显式解码入口**：在调用方已知寄存器号时，直接用 `decode_commb_hex(hex, "5,0")` 跳过启发式猜解。
+2. **严格检查 ICAO 保留零位与物理包络**：`BDS 4,0` 强制检查 bits `40..47` 与 `52..53` 全 0；`BDS 5,0` 校验 `|roll| <= 40°`、`GS/TAS <= 650 kt`、`|GS - TAS| <= 200 kt`；`BDS 6,0` 校验 `IAS <= 500 kt`、`Mach <= 1.0`、`|VR| <= 6000 fpm`；
+3. **航迹运动学消歧 + 显式解码入口**：在 `AirspaceTracker` 中通过 `infer_commb_with_state` 对比双候选与飞机已知航向/地速/垂直速率的归一化偏差来消歧；在调用方已知寄存器号时，也可直接用 `decode_commb_hex(hex, "5,0")` 跳过启发式猜解。
 
 ---
 
@@ -69,9 +68,11 @@ DF20/DF21 的 56-bit `MB` 字段本身**不带寄存器编号**（唯一例外�
 
 ---
 
-## 6. 3D CPA/TCPA 冲突计算为何采用局部 ENU 切平面
+## 6. 3D CPA/TCPA 冲突计算与 OGC KML 2.2 导出细节
 
-两机相对运动在 2–5 分钟短时窗内（水平距离通常 `< 60 NM`），把两机当前经纬度投影到中点处的局部东-北-天（ENU）切平面后，水平和垂直最近会遇时间 `TCPA` 与最近距离 `CPA` 都有解析闭式解，不需要反复迭代球面大圆求解，单次检查耗时在微秒级，与球面精确解的偏差在 `< 0.01 NM` 量级（远小于民航 5 NM 水平间隔门槛）。
+两机相对运动在 2–5 分钟短时窗内（水平距离通常 `< 60 NM`），把两机当前经纬度投影到中点处的局部东-北-天（ENU）切平面后，水平和垂直最近会遇时间 `TCPA` 与最近距离 `CPA` 都有解析闭式解，不需要反复迭代球面大圆求解，单次检查耗时在微秒级，与球面精确解的偏差在 `< 0.01 NM` 量级（远小于民航 5 NM 水平间隔门槛）。计算经度差前会规范化到 `[-180°, 180°)` 以正确跨越 ±180° 国际日期变更线，同时过滤已标记 `on_ground` 的地面滑行目标（综合 ADS-B 地面报文、Mode-S `CA/FS` 位与 SBS-1 第 22 列标志）。
+
+导出 3D KML 时，空中轨迹采用 `absolute` 高度并拉伸到地面；地面滑行及未知高度轨迹遵循 OGC KML 2.2 改用 `clampToGround`（不设 `extrude`，避免在高海拔机场被地形遮挡），并把当前活跃的 TCAS 冲突对渲染为 3D 连线 Placemark。
 
 ---
 
@@ -79,5 +80,5 @@ DF20/DF21 的 56-bit `MB` 字段本身**不带寄存器编号**（唯一例外�
 
 - **不实现多站 MLAT 双曲线定位解算**：只提取 Beast / `@...;` 的 12MHz 48-bit 硬件时间戳供上游使用；
 - **不支持 2-bit 盲目纠错**：理由见第 1 节；
-- **地面位置 `TC 5–8` 依赖参考点**：单帧地面 CPR 周期仅 90 NM，必须配置接收机经纬度（`AirspaceTracker::new(receiver_pos=...)`）才能消歧；
+- **无配对的单帧地面位置 `TC 5–8` 依赖参考点**：单帧地面 CPR 周期仅 90 NM，没有偶/奇帧配对时必须配置接收机经纬度（`AirspaceTracker::new(receiver_pos=...)`）才能消歧；双帧成对已支持 `decode_global_surface`；
 - **尚未覆盖全部 Comm-B 寄存器**：目前覆盖最常用的 `BDS 2,0 / 3,0 / 4,0 / 5,0 / 6,0`，`BDS 1,0 / 1,7` 能力表和 `BDS 4,4 / 4,5` 气象寄存器留待后续按需补齐。
