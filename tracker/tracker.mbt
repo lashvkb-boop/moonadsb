@@ -288,7 +288,15 @@ fn AirspaceTracker::apply_adsb_message(
       }
       self.update_cpr(st, odd, lat_cpr, lon_cpr, true, now_ms)
     }
-    AirbornePosition(altitude_ft~, odd~, lat_cpr~, lon_cpr~, nic_radius_nm~, ..) => {
+    AirbornePosition(
+      type_code~,
+      altitude_ft~,
+      odd~,
+      lat_cpr~,
+      lon_cpr~,
+      nic_radius_nm~,
+      ..
+    ) => {
       st.on_ground = false
       match altitude_ft {
         Some(a) => st.altitude_ft = Some(a)
@@ -298,7 +306,14 @@ fn AirspaceTracker::apply_adsb_message(
         Some(r) => st.nic_radius_nm = Some(r)
         None => ()
       }
-      self.update_cpr(st, odd, lat_cpr, lon_cpr, false, now_ms)
+      // Filter faulty TC 15 reports (zero alt, zero lon, zero lat LSB) seen on some transponders
+      let faulty_tc15 = type_code == 15 &&
+        altitude_ft is None &&
+        lon_cpr == 0 &&
+        (lat_cpr & 0x0FFF) == 0
+      if !faulty_tc15 {
+        self.update_cpr(st, odd, lat_cpr, lon_cpr, false, now_ms)
+      }
     }
     AirborneVelocity(speed_kt~, heading_deg~, vertical_rate_fpm~, ..) => {
       st.on_ground = false

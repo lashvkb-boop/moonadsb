@@ -201,13 +201,21 @@ pub fn BeastStreamDecoder::push_chunk(
 /// Reassembles frames split across arbitrary string chunks delimited by `\n`, `\r`, or `;`.
 pub struct AvrStreamDecoder {
   buf : StringBuilder
+  mut in_comment : Bool
+  mut has_content : Bool
   mut frames_decoded : Int32
   mut ignored_lines : Int32
 }
 
 ///|
 pub fn AvrStreamDecoder::new() -> AvrStreamDecoder {
-  { buf: StringBuilder(), frames_decoded: 0, ignored_lines: 0 }
+  {
+    buf: StringBuilder(),
+    in_comment: false,
+    has_content: false,
+    frames_decoded: 0,
+    ignored_lines: 0,
+  }
 }
 
 ///|
@@ -227,13 +235,8 @@ fn AvrStreamDecoder::commit_line(
 ) -> Unit {
   let line = self.buf.to_string().trim().to_owned()
   self.buf.reset()
+  self.has_content = false
   if line.length() == 0 {
-    return
-  }
-  let first = line[0].to_int()
-  if first == 35 {
-    // '#' comment line in capture files
-    self.ignored_lines += 1
     return
   }
   match parse_avr_line(line) {
@@ -255,13 +258,26 @@ pub fn AvrStreamDecoder::push_chunk(
   let len = chunk.length()
   for i = 0; i < len; i = i + 1 {
     let code = chunk[i].to_int()
+    if self.in_comment {
+      if code == 10 || code == 13 {
+        self.in_comment = false
+        self.ignored_lines += 1
+      }
+      continue
+    }
     if code == 10 || code == 13 {
       self.commit_line(out)
+    } else if !self.has_content && (code == 32 || code == 9) {
+      continue
+    } else if !self.has_content && code == 35 {
+      // '#' starts a comment line; ignore everything including ';' until newline
+      self.in_comment = true
     } else if code == 59 {
       // ';' closes an AVR frame immediately even without trailing newline
       self.buf.write_char(';')
       self.commit_line(out)
     } else {
+      self.has_content = true
       self.buf.write_char(Int32::unsafe_to_char(code))
     }
   }
@@ -272,6 +288,11 @@ pub fn AvrStreamDecoder::push_chunk(
 /// Flush any trailing unterminated frame buffered at EOF.
 pub fn AvrStreamDecoder::flush(self : AvrStreamDecoder) -> Array[RawFrame] {
   let out : Array[RawFrame] = []
+  if self.in_comment {
+    self.in_comment = false
+    self.ignored_lines += 1
+    return out
+  }
   self.commit_line(out)
   out
 }

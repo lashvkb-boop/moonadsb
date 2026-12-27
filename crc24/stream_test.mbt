@@ -90,3 +90,17 @@ test "avr incremental stream handles split lines comments and mlat" {
   assert_eq(r4.length(), 1)
   assert_eq(dec.frames_decoded(), 4)
 }
+
+///|
+test "avr stream ignores semicolons inside comment lines across chunks" {
+  let dec = @crc24.AvrStreamDecoder::new()
+  let r1 = dec.push_chunk("  # example frame; *8D4840D6202CC371C32CE0576098;")
+  assert_eq(r1.length(), 0)
+  let r2 = dec.push_chunk(" trailing note;\n*8D4840D6202CC371C32CE0576098;\n# eof comment;")
+  assert_eq(r2.length(), 1)
+  assert_eq(@crc24.bytes_to_hex(r2[0].bytes), "8D4840D6202CC371C32CE0576098")
+  let r3 = dec.flush()
+  assert_eq(r3.length(), 0)
+  assert_eq(dec.frames_decoded(), 1)
+  assert_eq(dec.ignored_lines(), 2)
+}

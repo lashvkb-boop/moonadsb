@@ -39,6 +39,8 @@ pub fn parse_beast_stream(Array[Int32]) -> Array[RawFrame]
 // Types and methods
 pub struct AvrStreamDecoder {
   buf : StringBuilder
+  mut in_comment : Bool
+  mut has_content : Bool
   mut frames_decoded : Int32
   mut ignored_lines : Int32
 }

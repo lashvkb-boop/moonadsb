@@ -271,3 +271,23 @@ test "tracker keeps squawk when TC 28 id13 is zero and clears on_ground on DF18 
   let _ = tr.ingest_hex(@crc24.bytes_to_hex(df18_vel), 4000L).unwrap()
   assert_eq(tr.get_aircraft(0xE48C03).unwrap().on_ground, false)
 }
+
+///|
+test "tracker ignores faulty TC 15 zero-alt zero-lon CPR reports" {
+  let tr = @tracker.AirspaceTracker::new()
+  // Seed valid even + odd airborne position pair for 40621D
+  let _ = tr.ingest_hex("8D40621D58C382D690C8AC2863A7", 1000L).unwrap()
+  let _ = tr.ingest_hex("8D40621D58C386435CC412692AD6", 2000L).unwrap()
+  let before = tr.get_aircraft(0x40621D).unwrap().position.unwrap()
+
+  // Inject faulty TC 15 frame: TC=15 (0x78), alt12=0, odd=0, lat_cpr=0x10000 (LSB 12 bits 0), lon_cpr=0
+  let faulty = @crc24.crc24_stamp(
+    @crc24.hex_to_bytes("8D40621D78000200000000000000").unwrap(),
+  )
+  let _ = tr.ingest_hex(@crc24.bytes_to_hex(faulty), 3000L).unwrap()
+  let ac = tr.get_aircraft(0x40621D).unwrap()
+  let after = ac.position.unwrap()
+  assert_eq(ac.trail.length(), 1)
+  assert_true((after.lat - before.lat).abs() < 1.0e-6)
+  assert_true((after.lon - before.lon).abs() < 1.0e-6)
+}
