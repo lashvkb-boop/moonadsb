@@ -222,6 +222,13 @@ fn adsb_message_json(msg : @decoder.AdsbMessage) -> String {
       sb.write_string(",\"gnss_baro_diff_ft\":")
       sb.write_string(opt_int_json(gnss_baro_diff_ft))
     }
+    TestMessage(subtype~, squawk~) => {
+      sb.write_string("\"kind\":\"TestMessage\"")
+      sb.write_string(",\"subtype\":")
+      sb.write_string(subtype.to_string())
+      sb.write_string(",\"squawk\":")
+      sb.write_string(opt_str_json(squawk))
+    }
     AircraftStatus(subtype~, emergency~, squawk~) => {
       sb.write_string("\"kind\":\"AircraftStatus\"")
       sb.write_string(",\"subtype\":")

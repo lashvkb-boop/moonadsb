@@ -111,6 +111,8 @@ pub(all) enum AdsbMessage {
     vr_source~ : VerticalRateSource,
     gnss_baro_diff_ft~ : Int32?,
   )
+  /// TC 23 Subtype 7: Test message carrying Mode-A squawk (1090-WP-15-20).
+  TestMessage(subtype~ : Int32, squawk~ : String?)
   /// TC 28 Subtype 1: Aircraft emergency / priority status & Mode-A squawk (`None` when ID13 is 0).
   AircraftStatus(
     subtype~ : Int32,

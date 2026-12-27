@@ -352,17 +352,22 @@ function _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage16AirborneVelocity(param0,
   this._6 = param6;
 }
 _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage16AirborneVelocity.prototype.$tag = 3;
+function _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage11TestMessage(param0, param1) {
+  this._0 = param0;
+  this._1 = param1;
+}
+_M0DTP37lashvkb8moonadsb7decoder11AdsbMessage11TestMessage.prototype.$tag = 4;
 function _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage14AircraftStatus(param0, param1, param2) {
   this._0 = param0;
   this._1 = param1;
   this._2 = param2;
 }
-_M0DTP37lashvkb8moonadsb7decoder11AdsbMessage14AircraftStatus.prototype.$tag = 4;
+_M0DTP37lashvkb8moonadsb7decoder11AdsbMessage14AircraftStatus.prototype.$tag = 5;
 function _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage15AcasRaBroadcast(param0, param1) {
   this._0 = param0;
   this._1 = param1;
 }
-_M0DTP37lashvkb8moonadsb7decoder11AdsbMessage15AcasRaBroadcast.prototype.$tag = 5;
+_M0DTP37lashvkb8moonadsb7decoder11AdsbMessage15AcasRaBroadcast.prototype.$tag = 6;
 function _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage17TargetStateStatus(param0, param1, param2, param3, param4, param5, param6, param7, param8, param9) {
   this._0 = param0;
   this._1 = param1;
@@ -375,7 +380,7 @@ function _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage17TargetStateStatus(param0
   this._8 = param8;
   this._9 = param9;
 }
-_M0DTP37lashvkb8moonadsb7decoder11AdsbMessage17TargetStateStatus.prototype.$tag = 6;
+_M0DTP37lashvkb8moonadsb7decoder11AdsbMessage17TargetStateStatus.prototype.$tag = 7;
 function _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage17OperationalStatus(param0, param1, param2, param3, param4, param5, param6, param7) {
   this._0 = param0;
   this._1 = param1;
@@ -386,11 +391,11 @@ function _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage17OperationalStatus(param0
   this._6 = param6;
   this._7 = param7;
 }
-_M0DTP37lashvkb8moonadsb7decoder11AdsbMessage17OperationalStatus.prototype.$tag = 7;
+_M0DTP37lashvkb8moonadsb7decoder11AdsbMessage17OperationalStatus.prototype.$tag = 8;
 function _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage11UnknownAdsb(param0) {
   this._0 = param0;
 }
-_M0DTP37lashvkb8moonadsb7decoder11AdsbMessage11UnknownAdsb.prototype.$tag = 8;
+_M0DTP37lashvkb8moonadsb7decoder11AdsbMessage11UnknownAdsb.prototype.$tag = 9;
 function _M0DTPC16option6OptionGOiE4None() {}
 _M0DTPC16option6OptionGOiE4None.prototype.$tag = 0;
 var _M0DTPC16option6OptionGOiE4None__ = new _M0DTPC16option6OptionGOiE4None();
@@ -676,16 +681,16 @@ var _M0FP37lashvkb8moonadsb7decoder20nic__radius__for__tcN6constrS1661 = new _M0
 var _M0FP37lashvkb8moonadsb7decoder20nic__radius__for__tcN6constrS1662 = new _M0DTPC16option6OptionGdE4Some(20);
 var _M0FP37lashvkb8moonadsb7decoder22decode__surface__speedN6constrS1666 = new _M0DTPC16option6OptionGdE4Some(0);
 var _M0FP37lashvkb8moonadsb7decoder22decode__surface__speedN6constrS1667 = new _M0DTPC16option6OptionGdE4Some(175);
-var _M0FP37lashvkb8moonadsb7decoder20expected__frame__lenN6constrS1785 = 14;
-var _M0FP37lashvkb8moonadsb7decoder20expected__frame__lenN6constrS1786 = 7;
-var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2201 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(7866898, "CSN301", 5, 22.61, 113.72, 24000, 430, 90, 0, "2145", 0, 24000);
-var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2202 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(7867204, "CCA981", 5, 22.628, 113.94, 24200, 420, 266, -128, "3210", 0, 24000);
-var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2203 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(7864977, "CSZ9108", 3, 22.745, 113.86, 11800, 285, 195, -1408, "4512", 0, 6000);
-var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2204 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(7868040, "CPA882", 5, 22.33, 113.915, 8400, 260, 42, 1920, "1402", 0, 32000);
-var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2205 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(7785733, "SIA856", 5, 22.42, 114.21, 35000, 472, 315, 0, "5071", 0, 35000);
-var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2206 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(8657452, "ANA811", 5, 22.88, 114.18, 29000, 455, 225, -896, "7700", 1, 10000);
-var _M0FP37lashvkb8moonadsb7tracker16parse__sbs__flagN6constrS2366 = false;
-var _M0FP37lashvkb8moonadsb7tracker16parse__sbs__flagN6constrS2367 = true;
+var _M0FP37lashvkb8moonadsb7decoder20expected__frame__lenN6constrS1788 = 14;
+var _M0FP37lashvkb8moonadsb7decoder20expected__frame__lenN6constrS1789 = 7;
+var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2204 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(7866898, "CSN301", 5, 22.61, 113.72, 24000, 430, 90, 0, "2145", 0, 24000);
+var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2205 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(7867204, "CCA981", 5, 22.628, 113.94, 24200, 420, 266, -128, "3210", 0, 24000);
+var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2206 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(7864977, "CSZ9108", 3, 22.745, 113.86, 11800, 285, 195, -1408, "4512", 0, 6000);
+var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2207 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(7868040, "CPA882", 5, 22.33, 113.915, 8400, 260, 42, 1920, "1402", 0, 32000);
+var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2208 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(7785733, "SIA856", 5, 22.42, 114.21, 35000, 472, 315, 0, "5071", 0, 35000);
+var _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2209 = new _M0TP37lashvkb8moonadsb7encoder11SimAircraft(8657452, "ANA811", 5, 22.88, 114.18, 29000, 455, 225, -896, "7700", 1, 10000);
+var _M0FP37lashvkb8moonadsb7tracker16parse__sbs__flagN6constrS2373 = false;
+var _M0FP37lashvkb8moonadsb7tracker16parse__sbs__flagN6constrS2374 = true;
 var _M0FP37lashvkb8moonadsb7decoder13decode__bds30N6constrS1675 = new _M0DTPC16option6OptionGdE4Some(0.05);
 var _M0FP37lashvkb8moonadsb7decoder13decode__bds30N6constrS1676 = new _M0DTPC16option6OptionGdE4Some(12.6);
 var _M0MPC16string6String4trimN6recordS639 = new _M0TPC16string10StringView("\t\n\r ", 0, 4);
@@ -694,21 +699,21 @@ var _M0FP37lashvkb8moonadsb5crc2412crc24__table = _M0FP37lashvkb8moonadsb5crc241
 var _M0FP37lashvkb8moonadsb5crc2412fec__syn__56 = _M0FP37lashvkb8moonadsb5crc2425build__single__bit__table(7);
 var _M0FP37lashvkb8moonadsb5crc2413fec__syn__112 = _M0FP37lashvkb8moonadsb5crc2425build__single__bit__table(14);
 var _M0FP37lashvkb8moonadsb5crc2416parse__avr__lineN6constrS1367 = 13;
-var _M0FP37lashvkb8moonadsb6bridge23decode__cpr__pair__jsonN2rxS2966 = new _M0TP37lashvkb8moonadsb3cpr8GeoPoint(22.6393, 113.8107);
+var _M0FP37lashvkb8moonadsb6bridge23decode__cpr__pair__jsonN2rxS2976 = new _M0TP37lashvkb8moonadsb3cpr8GeoPoint(22.6393, 113.8107);
 var _M0FPB4seed = _M0FPB12random__seed();
-var _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker11new_2einnerN6constrS2222 = 32;
-var _M0FP37lashvkb8moonadsb6bridge13live__trackerN6recordS2958 = new _M0TP37lashvkb8moonadsb3cpr8GeoPoint(22.6393, 113.8107);
-var _M0FP37lashvkb8moonadsb6bridge13live__trackerN6constrS2959 = _M0FP37lashvkb8moonadsb6bridge13live__trackerN6recordS2958;
-var _M0FP37lashvkb8moonadsb6bridge13live__tracker = new _M0TPC13ref3RefGRP37lashvkb8moonadsb7tracker15AirspaceTrackerE(_M0MP37lashvkb8moonadsb7tracker15AirspaceTracker11new_2einner(_M0FP37lashvkb8moonadsb6bridge13live__trackerN6constrS2959, 120, 64, 10000n));
-var _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2682 = 0;
-var _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2683 = 1;
-var _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2684 = 2;
-var _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker20apply__adsb__messageN6constrS2280 = 0;
+var _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker11new_2einnerN6constrS2225 = 32;
+var _M0FP37lashvkb8moonadsb6bridge13live__trackerN6recordS2968 = new _M0TP37lashvkb8moonadsb3cpr8GeoPoint(22.6393, 113.8107);
+var _M0FP37lashvkb8moonadsb6bridge13live__trackerN6constrS2969 = _M0FP37lashvkb8moonadsb6bridge13live__trackerN6recordS2968;
+var _M0FP37lashvkb8moonadsb6bridge13live__tracker = new _M0TPC13ref3RefGRP37lashvkb8moonadsb7tracker15AirspaceTrackerE(_M0MP37lashvkb8moonadsb7tracker15AirspaceTracker11new_2einner(_M0FP37lashvkb8moonadsb6bridge13live__trackerN6constrS2969, 120, 64, 10000n));
+var _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2692 = 0;
+var _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2693 = 1;
+var _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2694 = 2;
+var _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker20apply__adsb__messageN6constrS2283 = 0;
 var _M0MPC16string10StringView4trimN6recordS632 = new _M0TPC16string10StringView("\t\n\r ", 0, 4);
 var _M0MPC16string10StringView4findN6constrS426 = 0;
-var _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker18ingest__sbs1__lineN6recordS2458 = new _M0TPC16string10StringView(",", 0, 1);
-var _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker29ingest__capture__text_2einnerN6recordS2884 = new _M0TPC16string10StringView("\n", 0, 1);
-var _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker29ingest__capture__text_2einnerN6recordS2885 = new _M0TPC16string10StringView("MSG,", 0, 4);
+var _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker18ingest__sbs1__lineN6recordS2465 = new _M0TPC16string10StringView(",", 0, 1);
+var _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker29ingest__capture__text_2einnerN6recordS2894 = new _M0TPC16string10StringView("\n", 0, 1);
+var _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker29ingest__capture__text_2einnerN6recordS2895 = new _M0TPC16string10StringView("MSG,", 0, 4);
 function _M0MPC16string10StringView12unsafe__view(self, start, end) {
   return new _M0TPC16string10StringView(self.str, self.start + start | 0, self.start + end | 0);
 }
@@ -3808,200 +3813,200 @@ function _M0FP37lashvkb8moonadsb4icao13country__name(icao24) {
     return _a.country;
   }
 }
-function _M0IP37lashvkb8moonadsb7decoder16AircraftCategoryPB2Eq5equal(_x_1025, _x_1026) {
-  switch (_x_1025.$tag) {
+function _M0IP37lashvkb8moonadsb7decoder16AircraftCategoryPB2Eq5equal(_x_1040, _x_1041) {
+  switch (_x_1040.$tag) {
     case 0: {
-      if (_x_1026.$tag === 0) {
+      if (_x_1041.$tag === 0) {
         return true;
       } else {
         return false;
       }
     }
     case 1: {
-      if (_x_1026.$tag === 1) {
+      if (_x_1041.$tag === 1) {
         return true;
       } else {
         return false;
       }
     }
     case 2: {
-      if (_x_1026.$tag === 2) {
+      if (_x_1041.$tag === 2) {
         return true;
       } else {
         return false;
       }
     }
     case 3: {
-      if (_x_1026.$tag === 3) {
+      if (_x_1041.$tag === 3) {
         return true;
       } else {
         return false;
       }
     }
     case 4: {
-      if (_x_1026.$tag === 4) {
+      if (_x_1041.$tag === 4) {
         return true;
       } else {
         return false;
       }
     }
     case 5: {
-      if (_x_1026.$tag === 5) {
+      if (_x_1041.$tag === 5) {
         return true;
       } else {
         return false;
       }
     }
     case 6: {
-      if (_x_1026.$tag === 6) {
+      if (_x_1041.$tag === 6) {
         return true;
       } else {
         return false;
       }
     }
     case 7: {
-      if (_x_1026.$tag === 7) {
+      if (_x_1041.$tag === 7) {
         return true;
       } else {
         return false;
       }
     }
     case 8: {
-      if (_x_1026.$tag === 8) {
+      if (_x_1041.$tag === 8) {
         return true;
       } else {
         return false;
       }
     }
     case 9: {
-      if (_x_1026.$tag === 9) {
+      if (_x_1041.$tag === 9) {
         return true;
       } else {
         return false;
       }
     }
     case 10: {
-      if (_x_1026.$tag === 10) {
+      if (_x_1041.$tag === 10) {
         return true;
       } else {
         return false;
       }
     }
     case 11: {
-      if (_x_1026.$tag === 11) {
+      if (_x_1041.$tag === 11) {
         return true;
       } else {
         return false;
       }
     }
     case 12: {
-      if (_x_1026.$tag === 12) {
+      if (_x_1041.$tag === 12) {
         return true;
       } else {
         return false;
       }
     }
     case 13: {
-      if (_x_1026.$tag === 13) {
+      if (_x_1041.$tag === 13) {
         return true;
       } else {
         return false;
       }
     }
     case 14: {
-      if (_x_1026.$tag === 14) {
+      if (_x_1041.$tag === 14) {
         return true;
       } else {
         return false;
       }
     }
     case 15: {
-      if (_x_1026.$tag === 15) {
+      if (_x_1041.$tag === 15) {
         return true;
       } else {
         return false;
       }
     }
     case 16: {
-      if (_x_1026.$tag === 16) {
+      if (_x_1041.$tag === 16) {
         return true;
       } else {
         return false;
       }
     }
     default: {
-      const _Reserved = _x_1025;
-      const _$42$x0_1027 = _Reserved._0;
-      const _$42$x1_1028 = _Reserved._1;
-      if (_x_1026.$tag === 17) {
-        const _Reserved$2 = _x_1026;
-        const _$42$y0_1029 = _Reserved$2._0;
-        const _$42$y1_1030 = _Reserved$2._1;
-        return _$42$x0_1027 === _$42$y0_1029 && _$42$x1_1028 === _$42$y1_1030;
+      const _Reserved = _x_1040;
+      const _$42$x0_1042 = _Reserved._0;
+      const _$42$x1_1043 = _Reserved._1;
+      if (_x_1041.$tag === 17) {
+        const _Reserved$2 = _x_1041;
+        const _$42$y0_1044 = _Reserved$2._0;
+        const _$42$y1_1045 = _Reserved$2._1;
+        return _$42$x0_1042 === _$42$y0_1044 && _$42$x1_1043 === _$42$y1_1045;
       } else {
         return false;
       }
     }
   }
 }
-function _M0IP37lashvkb8moonadsb7decoder14EmergencyStatePB2Eq5equal(_x_993, _x_994) {
-  switch (_x_993.$tag) {
+function _M0IP37lashvkb8moonadsb7decoder14EmergencyStatePB2Eq5equal(_x_1008, _x_1009) {
+  switch (_x_1008.$tag) {
     case 0: {
-      if (_x_994.$tag === 0) {
+      if (_x_1009.$tag === 0) {
         return true;
       } else {
         return false;
       }
     }
     case 1: {
-      if (_x_994.$tag === 1) {
+      if (_x_1009.$tag === 1) {
         return true;
       } else {
         return false;
       }
     }
     case 2: {
-      if (_x_994.$tag === 2) {
+      if (_x_1009.$tag === 2) {
         return true;
       } else {
         return false;
       }
     }
     case 3: {
-      if (_x_994.$tag === 3) {
+      if (_x_1009.$tag === 3) {
         return true;
       } else {
         return false;
       }
     }
     case 4: {
-      if (_x_994.$tag === 4) {
+      if (_x_1009.$tag === 4) {
         return true;
       } else {
         return false;
       }
     }
     case 5: {
-      if (_x_994.$tag === 5) {
+      if (_x_1009.$tag === 5) {
         return true;
       } else {
         return false;
       }
     }
     case 6: {
-      if (_x_994.$tag === 6) {
+      if (_x_1009.$tag === 6) {
         return true;
       } else {
         return false;
       }
     }
     default: {
-      const _Reserved = _x_993;
-      const _$42$x0_995 = _Reserved._0;
-      if (_x_994.$tag === 7) {
-        const _Reserved$2 = _x_994;
-        const _$42$y0_996 = _Reserved$2._0;
-        return _$42$x0_995 === _$42$y0_996;
+      const _Reserved = _x_1008;
+      const _$42$x0_1010 = _Reserved._0;
+      if (_x_1009.$tag === 7) {
+        const _Reserved$2 = _x_1009;
+        const _$42$y0_1011 = _Reserved$2._0;
+        return _$42$x0_1010 === _$42$y0_1011;
       } else {
         return false;
       }
@@ -4450,70 +4455,81 @@ function _M0FP37lashvkb8moonadsb7decoder16decode__adsb__me(bytes) {
             }
           }
         } else {
-          if (tc === 28) {
+          if (tc === 23) {
             const subtype = b4 & 7;
-            if (subtype === 1) {
-              const emg_code = b5 >> 5 & 7;
-              const id13 = (b5 & 31) << 8 | b6;
+            if (subtype === 7) {
+              const id13 = b5 << 5 | b6 >> 3 & 31;
               const sq = id13 === 0 ? undefined : _M0FP37lashvkb8moonadsb4icao20decode__id13__squawk(id13);
-              return new _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage14AircraftStatus(subtype, _M0FP37lashvkb8moonadsb7decoder17decode__emergency(emg_code), sq);
+              return new _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage11TestMessage(subtype, sq);
             } else {
-              if (subtype === 2) {
-                const syn = _M0MPC15array5Array4copyGiE(bytes);
-                if (4 >= syn.len) {
-                  $panic();
-                }
-                syn.buf[4] = 48;
-                const _bind = _M0FP37lashvkb8moonadsb7decoder13decode__bds30(syn);
-                if (_bind === undefined) {
-                  return new _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage11UnknownAdsb(tc);
-                } else {
-                  const _Some = _bind;
-                  const _advisory = _Some;
-                  return new _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage15AcasRaBroadcast(subtype, _advisory);
-                }
-              } else {
-                return new _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage11UnknownAdsb(tc);
-              }
+              return new _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage11UnknownAdsb(tc);
             }
           } else {
-            if (tc === 29) {
-              const subtype = b4 >> 1 & 3;
+            if (tc === 28) {
+              const subtype = b4 & 7;
               if (subtype === 1) {
-                const alt_raw = (b5 & 127) << 4 | b6 >> 4 & 15;
-                const selected_alt_ft = alt_raw === 0 ? undefined : Math.imul(alt_raw - 1 | 0, 32) | 0;
-                const baro_raw = (b6 & 15) << 5 | b7 >> 3 & 31;
-                const qnh_hpa = baro_raw === 0 ? _M0DTPC16option6OptionGdE4None__ : new _M0DTPC16option6OptionGdE4Some(800 + ((baro_raw - 1 | 0) + 0) * 0.8);
-                const hdg_status = (b7 >> 2 & 1) === 1;
-                const hdg_raw = (b7 & 3) << 7 | b8 >> 1 & 127;
-                const selected_heading_deg = hdg_status ? new _M0DTPC16option6OptionGdE4Some((hdg_raw + 0) * 180 / 256) : _M0DTPC16option6OptionGdE4None__;
-                const mode_valid = (b9 >> 1 & 1) === 1;
-                const autopilot = mode_valid && (b9 & 1) === 1;
-                const vnav = mode_valid && (b10 >> 7 & 1) === 1;
-                const alt_hold = mode_valid && (b10 >> 6 & 1) === 1;
-                const approach = mode_valid && (b10 >> 4 & 1) === 1;
-                const tcas_operational = (b10 >> 3 & 1) === 1;
-                const lnav = mode_valid && (b10 >> 2 & 1) === 1;
-                return new _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage17TargetStateStatus(subtype, selected_alt_ft, qnh_hpa, selected_heading_deg, autopilot, vnav, alt_hold, approach, lnav, tcas_operational);
+                const emg_code = b5 >> 5 & 7;
+                const id13 = (b5 & 31) << 8 | b6;
+                const sq = id13 === 0 ? undefined : _M0FP37lashvkb8moonadsb4icao20decode__id13__squawk(id13);
+                return new _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage14AircraftStatus(subtype, _M0FP37lashvkb8moonadsb7decoder17decode__emergency(emg_code), sq);
               } else {
-                return new _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage11UnknownAdsb(tc);
-              }
-            } else {
-              if (tc === 31) {
-                const subtype = b4 & 7;
-                if (subtype !== 0 && subtype !== 1) {
+                if (subtype === 2) {
+                  const syn = _M0MPC15array5Array4copyGiE(bytes);
+                  if (4 >= syn.len) {
+                    $panic();
+                  }
+                  syn.buf[4] = 48;
+                  const _bind = _M0FP37lashvkb8moonadsb7decoder13decode__bds30(syn);
+                  if (_bind === undefined) {
+                    return new _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage11UnknownAdsb(tc);
+                  } else {
+                    const _Some = _bind;
+                    const _advisory = _Some;
+                    return new _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage15AcasRaBroadcast(subtype, _advisory);
+                  }
+                } else {
                   return new _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage11UnknownAdsb(tc);
                 }
-                const adsb_version = b9 >> 5 & 7;
-                const nic_supplement = b9 >> 4 & 1;
-                const nac_p = b9 & 15;
-                const sil = b10 >> 4 & 3;
-                const nic_baro = subtype === 0 && adsb_version >= 1 ? b10 >> 3 & 1 : undefined;
-                const hrd_magnetic = (b10 >> 2 & 1) === 1;
-                const sil_supplement = adsb_version === 2 ? b10 >> 1 & 1 : undefined;
-                return new _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage17OperationalStatus(subtype, adsb_version, nac_p, sil, nic_supplement, hrd_magnetic, nic_baro, sil_supplement);
+              }
+            } else {
+              if (tc === 29) {
+                const subtype = b4 >> 1 & 3;
+                if (subtype === 1) {
+                  const alt_raw = (b5 & 127) << 4 | b6 >> 4 & 15;
+                  const selected_alt_ft = alt_raw === 0 ? undefined : Math.imul(alt_raw - 1 | 0, 32) | 0;
+                  const baro_raw = (b6 & 15) << 5 | b7 >> 3 & 31;
+                  const qnh_hpa = baro_raw === 0 ? _M0DTPC16option6OptionGdE4None__ : new _M0DTPC16option6OptionGdE4Some(800 + ((baro_raw - 1 | 0) + 0) * 0.8);
+                  const hdg_status = (b7 >> 2 & 1) === 1;
+                  const hdg_raw = (b7 & 3) << 7 | b8 >> 1 & 127;
+                  const selected_heading_deg = hdg_status ? new _M0DTPC16option6OptionGdE4Some((hdg_raw + 0) * 180 / 256) : _M0DTPC16option6OptionGdE4None__;
+                  const mode_valid = (b9 >> 1 & 1) === 1;
+                  const autopilot = mode_valid && (b9 & 1) === 1;
+                  const vnav = mode_valid && (b10 >> 7 & 1) === 1;
+                  const alt_hold = mode_valid && (b10 >> 6 & 1) === 1;
+                  const approach = mode_valid && (b10 >> 4 & 1) === 1;
+                  const tcas_operational = (b10 >> 3 & 1) === 1;
+                  const lnav = mode_valid && (b10 >> 2 & 1) === 1;
+                  return new _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage17TargetStateStatus(subtype, selected_alt_ft, qnh_hpa, selected_heading_deg, autopilot, vnav, alt_hold, approach, lnav, tcas_operational);
+                } else {
+                  return new _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage11UnknownAdsb(tc);
+                }
               } else {
-                return new _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage11UnknownAdsb(tc);
+                if (tc === 31) {
+                  const subtype = b4 & 7;
+                  if (subtype !== 0 && subtype !== 1) {
+                    return new _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage11UnknownAdsb(tc);
+                  }
+                  const adsb_version = b9 >> 5 & 7;
+                  const nic_supplement = b9 >> 4 & 1;
+                  const nac_p = b9 & 15;
+                  const sil = b10 >> 4 & 3;
+                  const nic_baro = subtype === 0 && adsb_version >= 1 ? b10 >> 3 & 1 : undefined;
+                  const hrd_magnetic = (b10 >> 2 & 1) === 1;
+                  const sil_supplement = adsb_version === 2 ? b10 >> 1 & 1 : undefined;
+                  return new _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage17OperationalStatus(subtype, adsb_version, nac_p, sil, nic_supplement, hrd_magnetic, nic_baro, sil_supplement);
+                } else {
+                  return new _M0DTP37lashvkb8moonadsb7decoder11AdsbMessage11UnknownAdsb(tc);
+                }
               }
             }
           }
@@ -4558,9 +4574,9 @@ function _M0FP37lashvkb8moonadsb7decoder20expected__frame__len(df) {
         }
       }
     }
-    return _M0FP37lashvkb8moonadsb7decoder20expected__frame__lenN6constrS1786;
+    return _M0FP37lashvkb8moonadsb7decoder20expected__frame__lenN6constrS1789;
   }
-  return _M0FP37lashvkb8moonadsb7decoder20expected__frame__lenN6constrS1785;
+  return _M0FP37lashvkb8moonadsb7decoder20expected__frame__lenN6constrS1788;
 }
 function _M0FP37lashvkb8moonadsb7decoder16bds40__plausible(msg) {
   if (msg.$tag === 2) {
@@ -5826,7 +5842,7 @@ function _M0FP37lashvkb8moonadsb7encoder29encode__target__state_2einner(icao24, 
   return _M0FP37lashvkb8moonadsb5crc2412crc24__stamp(bytes);
 }
 function _M0FP37lashvkb8moonadsb7encoder19default__prd__fleet() {
-  return new _M0TPB5ArrayGRP37lashvkb8moonadsb7encoder11SimAircraftE([_M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2201, _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2202, _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2203, _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2204, _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2205, _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2206], 6);
+  return new _M0TPB5ArrayGRP37lashvkb8moonadsb7encoder11SimAircraftE([_M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2204, _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2205, _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2206, _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2207, _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2208, _M0FP37lashvkb8moonadsb7encoder19default__prd__fleetN6recordS2209], 6);
 }
 function _M0FP37lashvkb8moonadsb7encoder26emit__aircraft__burst__hex(ac, dt_sec) {
   const dist_nm = ac.speed_kt * (dt_sec / 3600);
@@ -5850,7 +5866,7 @@ function _M0FP37lashvkb8moonadsb7encoder26emit__aircraft__burst__hex(ac, dt_sec)
 }
 function _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker11new_2einner(receiver_pos, receiver_alt_ft, max_trail_points, cpr_pair_window_ms) {
   const _bind = [];
-  return new _M0TP37lashvkb8moonadsb7tracker15AirspaceTracker(receiver_pos, receiver_alt_ft, max_trail_points, cpr_pair_window_ms, _M0MPB3Map3MapGiRP37lashvkb8moonadsb7tracker13AircraftStateE(new _M0TPB9ArrayViewGUiRP37lashvkb8moonadsb7tracker13AircraftStateEE(_bind, 0, 0), _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker11new_2einnerN6constrS2222), new _M0TP37lashvkb8moonadsb7tracker12TrackerStats(0, 0, 0, 0, 0, 0, 0));
+  return new _M0TP37lashvkb8moonadsb7tracker15AirspaceTracker(receiver_pos, receiver_alt_ft, max_trail_points, cpr_pair_window_ms, _M0MPB3Map3MapGiRP37lashvkb8moonadsb7tracker13AircraftStateE(new _M0TPB9ArrayViewGUiRP37lashvkb8moonadsb7tracker13AircraftStateEE(_bind, 0, 0), _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker11new_2einnerN6constrS2225), new _M0TP37lashvkb8moonadsb7tracker12TrackerStats(0, 0, 0, 0, 0, 0, 0));
 }
 function _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker15get__or__create(self, icao24, now_ms) {
   const _bind = _M0MPB3Map3getGiRP37lashvkb8moonadsb7tracker13AircraftStateE(self.aircraft, icao24);
@@ -6014,7 +6030,7 @@ function _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker20apply__adsb__message(
       const _lat_cpr = _SurfacePosition._4;
       const _lon_cpr = _SurfacePosition._5;
       st.on_ground = true;
-      st.altitude_ft = _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker20apply__adsb__messageN6constrS2280;
+      st.altitude_ft = _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker20apply__adsb__messageN6constrS2283;
       if (_ground_speed_kt.$tag === 1) {
         const _Some = _ground_speed_kt;
         const _s = _Some._0;
@@ -6082,10 +6098,8 @@ function _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker20apply__adsb__message(
       }
     }
     case 4: {
-      const _AircraftStatus = msg;
-      const _emergency = _AircraftStatus._1;
-      const _squawk = _AircraftStatus._2;
-      st.emergency = _emergency;
+      const _TestMessage = msg;
+      const _squawk = _TestMessage._1;
       if (_squawk === undefined) {
         return;
       } else {
@@ -6096,9 +6110,23 @@ function _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker20apply__adsb__message(
       }
     }
     case 5: {
-      return;
+      const _AircraftStatus = msg;
+      const _emergency = _AircraftStatus._1;
+      const _squawk$2 = _AircraftStatus._2;
+      st.emergency = _emergency;
+      if (_squawk$2 === undefined) {
+        return;
+      } else {
+        const _Some = _squawk$2;
+        const _sq = _Some;
+        _M0FP37lashvkb8moonadsb7tracker13apply__squawk(st, _sq);
+        return;
+      }
     }
     case 6: {
+      return;
+    }
+    case 7: {
       const _TargetStateStatus = msg;
       const _selected_alt_ft = _TargetStateStatus._1;
       const _qnh_hpa = _TargetStateStatus._2;
@@ -6117,7 +6145,7 @@ function _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker20apply__adsb__message(
         return;
       }
     }
-    case 7: {
+    case 8: {
       const _OperationalStatus = msg;
       const _adsb_version = _OperationalStatus._1;
       st.adsb_version = _adsb_version;
@@ -6253,9 +6281,9 @@ function _M0FP37lashvkb8moonadsb7tracker16parse__sbs__flag(s) {
         }
       }
     }
-    return _M0FP37lashvkb8moonadsb7tracker16parse__sbs__flagN6constrS2367;
+    return _M0FP37lashvkb8moonadsb7tracker16parse__sbs__flagN6constrS2374;
   }
-  return _M0FP37lashvkb8moonadsb7tracker16parse__sbs__flagN6constrS2366;
+  return _M0FP37lashvkb8moonadsb7tracker16parse__sbs__flagN6constrS2373;
 }
 function _M0FP37lashvkb8moonadsb7tracker17apply__capability(st, ca) {
   if (ca === 4) {
@@ -6518,7 +6546,7 @@ function _M0FP37lashvkb8moonadsb7tracker21parse__double__simple(s) {
 }
 function _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker18ingest__sbs1__line(self, line, now_ms) {
   const parts = new _M0TPB5ArrayGsE([], 0);
-  const _it = _M0MPC16string6String5split(line, _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker18ingest__sbs1__lineN6recordS2458);
+  const _it = _M0MPC16string6String5split(line, _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker18ingest__sbs1__lineN6recordS2465);
   while (true) {
     const _bind = _M0MPB4Iter4nextGRPC16string10StringViewE(_it);
     if (_bind === undefined) {
@@ -7318,45 +7346,61 @@ function _M0FP37lashvkb8moonadsb7tracker19adsb__message__json(msg) {
       break;
     }
     case 4: {
-      const _AircraftStatus = msg;
-      const _subtype$2 = _AircraftStatus._0;
-      const _emergency = _AircraftStatus._1;
-      const _squawk = _AircraftStatus._2;
-      const _p$49 = "\"kind\":\"AircraftStatus\"";
+      const _TestMessage = msg;
+      const _subtype$2 = _TestMessage._0;
+      const _squawk = _TestMessage._1;
+      const _p$49 = "\"kind\":\"TestMessage\"";
       sb.val = `${sb.val}${_p$49}`;
       const _p$50 = ",\"subtype\":";
       sb.val = `${sb.val}${_p$50}`;
       const _p$51 = _M0MPC13int3Int18to__string_2einner(_subtype$2, 10);
       sb.val = `${sb.val}${_p$51}`;
-      const _p$52 = ",\"emergency\":";
+      const _p$52 = ",\"squawk\":";
       sb.val = `${sb.val}${_p$52}`;
-      const _p$53 = _M0FP37lashvkb8moonadsb7tracker12json__escape(_M0FP37lashvkb8moonadsb7tracker16emergency__label(_emergency));
+      const _p$53 = _M0FP37lashvkb8moonadsb7tracker14opt__str__json(_squawk);
       sb.val = `${sb.val}${_p$53}`;
-      const _p$54 = ",\"squawk\":";
-      sb.val = `${sb.val}${_p$54}`;
-      const _p$55 = _M0FP37lashvkb8moonadsb7tracker14opt__str__json(_squawk);
-      sb.val = `${sb.val}${_p$55}`;
       break;
     }
     case 5: {
-      const _AcasRaBroadcast = msg;
-      const _subtype$3 = _AcasRaBroadcast._0;
-      const _advisory = _AcasRaBroadcast._1;
-      const _p$56 = "\"kind\":\"AcasRaBroadcast\"";
+      const _AircraftStatus = msg;
+      const _subtype$3 = _AircraftStatus._0;
+      const _emergency = _AircraftStatus._1;
+      const _squawk$2 = _AircraftStatus._2;
+      const _p$54 = "\"kind\":\"AircraftStatus\"";
+      sb.val = `${sb.val}${_p$54}`;
+      const _p$55 = ",\"subtype\":";
+      sb.val = `${sb.val}${_p$55}`;
+      const _p$56 = _M0MPC13int3Int18to__string_2einner(_subtype$3, 10);
       sb.val = `${sb.val}${_p$56}`;
-      const _p$57 = ",\"subtype\":";
+      const _p$57 = ",\"emergency\":";
       sb.val = `${sb.val}${_p$57}`;
-      const _p$58 = _M0MPC13int3Int18to__string_2einner(_subtype$3, 10);
+      const _p$58 = _M0FP37lashvkb8moonadsb7tracker12json__escape(_M0FP37lashvkb8moonadsb7tracker16emergency__label(_emergency));
       sb.val = `${sb.val}${_p$58}`;
-      const _p$59 = ",\"advisory\":";
+      const _p$59 = ",\"squawk\":";
       sb.val = `${sb.val}${_p$59}`;
-      const _p$60 = _M0FP37lashvkb8moonadsb7tracker20commb__message__json(_advisory);
+      const _p$60 = _M0FP37lashvkb8moonadsb7tracker14opt__str__json(_squawk$2);
       sb.val = `${sb.val}${_p$60}`;
       break;
     }
     case 6: {
+      const _AcasRaBroadcast = msg;
+      const _subtype$4 = _AcasRaBroadcast._0;
+      const _advisory = _AcasRaBroadcast._1;
+      const _p$61 = "\"kind\":\"AcasRaBroadcast\"";
+      sb.val = `${sb.val}${_p$61}`;
+      const _p$62 = ",\"subtype\":";
+      sb.val = `${sb.val}${_p$62}`;
+      const _p$63 = _M0MPC13int3Int18to__string_2einner(_subtype$4, 10);
+      sb.val = `${sb.val}${_p$63}`;
+      const _p$64 = ",\"advisory\":";
+      sb.val = `${sb.val}${_p$64}`;
+      const _p$65 = _M0FP37lashvkb8moonadsb7tracker20commb__message__json(_advisory);
+      sb.val = `${sb.val}${_p$65}`;
+      break;
+    }
+    case 7: {
       const _TargetStateStatus = msg;
-      const _subtype$4 = _TargetStateStatus._0;
+      const _subtype$5 = _TargetStateStatus._0;
       const _selected_alt_ft = _TargetStateStatus._1;
       const _qnh_hpa = _TargetStateStatus._2;
       const _selected_heading_deg = _TargetStateStatus._3;
@@ -7366,53 +7410,53 @@ function _M0FP37lashvkb8moonadsb7tracker19adsb__message__json(msg) {
       const _approach = _TargetStateStatus._7;
       const _lnav = _TargetStateStatus._8;
       const _tcas_operational = _TargetStateStatus._9;
-      const _p$61 = "\"kind\":\"TargetStateStatus\"";
-      sb.val = `${sb.val}${_p$61}`;
-      const _p$62 = ",\"subtype\":";
-      sb.val = `${sb.val}${_p$62}`;
-      const _p$63 = _M0MPC13int3Int18to__string_2einner(_subtype$4, 10);
-      sb.val = `${sb.val}${_p$63}`;
-      const _p$64 = ",\"selected_alt_ft\":";
-      sb.val = `${sb.val}${_p$64}`;
-      const _p$65 = _M0FP37lashvkb8moonadsb7tracker14opt__int__json(_selected_alt_ft);
-      sb.val = `${sb.val}${_p$65}`;
-      const _p$66 = ",\"qnh_hpa\":";
+      const _p$66 = "\"kind\":\"TargetStateStatus\"";
       sb.val = `${sb.val}${_p$66}`;
-      const _p$67 = _M0FP37lashvkb8moonadsb7tracker17opt__double__json(_qnh_hpa, 1);
+      const _p$67 = ",\"subtype\":";
       sb.val = `${sb.val}${_p$67}`;
-      const _p$68 = ",\"selected_heading_deg\":";
+      const _p$68 = _M0MPC13int3Int18to__string_2einner(_subtype$5, 10);
       sb.val = `${sb.val}${_p$68}`;
-      const _p$69 = _M0FP37lashvkb8moonadsb7tracker17opt__double__json(_selected_heading_deg, 1);
+      const _p$69 = ",\"selected_alt_ft\":";
       sb.val = `${sb.val}${_p$69}`;
-      const _p$70 = ",\"autopilot\":";
+      const _p$70 = _M0FP37lashvkb8moonadsb7tracker14opt__int__json(_selected_alt_ft);
       sb.val = `${sb.val}${_p$70}`;
-      const _p$71 = _autopilot ? "true" : "false";
+      const _p$71 = ",\"qnh_hpa\":";
       sb.val = `${sb.val}${_p$71}`;
-      const _p$72 = ",\"vnav\":";
+      const _p$72 = _M0FP37lashvkb8moonadsb7tracker17opt__double__json(_qnh_hpa, 1);
       sb.val = `${sb.val}${_p$72}`;
-      const _p$73 = _vnav ? "true" : "false";
+      const _p$73 = ",\"selected_heading_deg\":";
       sb.val = `${sb.val}${_p$73}`;
-      const _p$74 = ",\"alt_hold\":";
+      const _p$74 = _M0FP37lashvkb8moonadsb7tracker17opt__double__json(_selected_heading_deg, 1);
       sb.val = `${sb.val}${_p$74}`;
-      const _p$75 = _alt_hold ? "true" : "false";
+      const _p$75 = ",\"autopilot\":";
       sb.val = `${sb.val}${_p$75}`;
-      const _p$76 = ",\"approach\":";
+      const _p$76 = _autopilot ? "true" : "false";
       sb.val = `${sb.val}${_p$76}`;
-      const _p$77 = _approach ? "true" : "false";
+      const _p$77 = ",\"vnav\":";
       sb.val = `${sb.val}${_p$77}`;
-      const _p$78 = ",\"lnav\":";
+      const _p$78 = _vnav ? "true" : "false";
       sb.val = `${sb.val}${_p$78}`;
-      const _p$79 = _lnav ? "true" : "false";
+      const _p$79 = ",\"alt_hold\":";
       sb.val = `${sb.val}${_p$79}`;
-      const _p$80 = ",\"tcas_operational\":";
+      const _p$80 = _alt_hold ? "true" : "false";
       sb.val = `${sb.val}${_p$80}`;
-      const _p$81 = _tcas_operational ? "true" : "false";
+      const _p$81 = ",\"approach\":";
       sb.val = `${sb.val}${_p$81}`;
+      const _p$82 = _approach ? "true" : "false";
+      sb.val = `${sb.val}${_p$82}`;
+      const _p$83 = ",\"lnav\":";
+      sb.val = `${sb.val}${_p$83}`;
+      const _p$84 = _lnav ? "true" : "false";
+      sb.val = `${sb.val}${_p$84}`;
+      const _p$85 = ",\"tcas_operational\":";
+      sb.val = `${sb.val}${_p$85}`;
+      const _p$86 = _tcas_operational ? "true" : "false";
+      sb.val = `${sb.val}${_p$86}`;
       break;
     }
-    case 7: {
+    case 8: {
       const _OperationalStatus = msg;
-      const _subtype$5 = _OperationalStatus._0;
+      const _subtype$6 = _OperationalStatus._0;
       const _adsb_version = _OperationalStatus._1;
       const _nac_p = _OperationalStatus._2;
       const _sil = _OperationalStatus._3;
@@ -7420,49 +7464,49 @@ function _M0FP37lashvkb8moonadsb7tracker19adsb__message__json(msg) {
       const _hrd_magnetic = _OperationalStatus._5;
       const _nic_baro = _OperationalStatus._6;
       const _sil_supplement = _OperationalStatus._7;
-      const _p$82 = "\"kind\":\"OperationalStatus\"";
-      sb.val = `${sb.val}${_p$82}`;
-      const _p$83 = ",\"subtype\":";
-      sb.val = `${sb.val}${_p$83}`;
-      const _p$84 = _M0MPC13int3Int18to__string_2einner(_subtype$5, 10);
-      sb.val = `${sb.val}${_p$84}`;
-      const _p$85 = ",\"adsb_version\":";
-      sb.val = `${sb.val}${_p$85}`;
-      const _p$86 = _M0MPC13int3Int18to__string_2einner(_adsb_version, 10);
-      sb.val = `${sb.val}${_p$86}`;
-      const _p$87 = ",\"nac_p\":";
+      const _p$87 = "\"kind\":\"OperationalStatus\"";
       sb.val = `${sb.val}${_p$87}`;
-      const _p$88 = _M0MPC13int3Int18to__string_2einner(_nac_p, 10);
+      const _p$88 = ",\"subtype\":";
       sb.val = `${sb.val}${_p$88}`;
-      const _p$89 = ",\"sil\":";
+      const _p$89 = _M0MPC13int3Int18to__string_2einner(_subtype$6, 10);
       sb.val = `${sb.val}${_p$89}`;
-      const _p$90 = _M0MPC13int3Int18to__string_2einner(_sil, 10);
+      const _p$90 = ",\"adsb_version\":";
       sb.val = `${sb.val}${_p$90}`;
-      const _p$91 = ",\"nic_supplement\":";
+      const _p$91 = _M0MPC13int3Int18to__string_2einner(_adsb_version, 10);
       sb.val = `${sb.val}${_p$91}`;
-      const _p$92 = _M0MPC13int3Int18to__string_2einner(_nic_supplement, 10);
+      const _p$92 = ",\"nac_p\":";
       sb.val = `${sb.val}${_p$92}`;
-      const _p$93 = ",\"hrd\":";
+      const _p$93 = _M0MPC13int3Int18to__string_2einner(_nac_p, 10);
       sb.val = `${sb.val}${_p$93}`;
-      const _p$94 = _hrd_magnetic ? "\"Magnetic\"" : "\"True\"";
+      const _p$94 = ",\"sil\":";
       sb.val = `${sb.val}${_p$94}`;
-      const _p$95 = ",\"nic_baro\":";
+      const _p$95 = _M0MPC13int3Int18to__string_2einner(_sil, 10);
       sb.val = `${sb.val}${_p$95}`;
-      const _p$96 = _M0FP37lashvkb8moonadsb7tracker14opt__int__json(_nic_baro);
+      const _p$96 = ",\"nic_supplement\":";
       sb.val = `${sb.val}${_p$96}`;
-      const _p$97 = ",\"sil_supplement\":";
+      const _p$97 = _M0MPC13int3Int18to__string_2einner(_nic_supplement, 10);
       sb.val = `${sb.val}${_p$97}`;
-      const _p$98 = _M0FP37lashvkb8moonadsb7tracker14opt__int__json(_sil_supplement);
+      const _p$98 = ",\"hrd\":";
       sb.val = `${sb.val}${_p$98}`;
+      const _p$99 = _hrd_magnetic ? "\"Magnetic\"" : "\"True\"";
+      sb.val = `${sb.val}${_p$99}`;
+      const _p$100 = ",\"nic_baro\":";
+      sb.val = `${sb.val}${_p$100}`;
+      const _p$101 = _M0FP37lashvkb8moonadsb7tracker14opt__int__json(_nic_baro);
+      sb.val = `${sb.val}${_p$101}`;
+      const _p$102 = ",\"sil_supplement\":";
+      sb.val = `${sb.val}${_p$102}`;
+      const _p$103 = _M0FP37lashvkb8moonadsb7tracker14opt__int__json(_sil_supplement);
+      sb.val = `${sb.val}${_p$103}`;
       break;
     }
     default: {
       const _UnknownAdsb = msg;
       const _type_code$4 = _UnknownAdsb._0;
-      const _p$99 = "\"kind\":\"UnknownAdsb\",\"type_code\":";
-      sb.val = `${sb.val}${_p$99}`;
-      const _p$100 = _M0MPC13int3Int18to__string_2einner(_type_code$4, 10);
-      sb.val = `${sb.val}${_p$100}`;
+      const _p$104 = "\"kind\":\"UnknownAdsb\",\"type_code\":";
+      sb.val = `${sb.val}${_p$104}`;
+      const _p$105 = _M0MPC13int3Int18to__string_2einner(_type_code$4, 10);
+      sb.val = `${sb.val}${_p$105}`;
     }
   }
   _M0IPB13StringBuilderPB6Logger11write__char(sb, 125);
@@ -7787,7 +7831,7 @@ function _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einner(a, b, looka
               const cpa_horiz = Math.sqrt(cpa_x * cpa_x + cpa_y * cpa_y);
               const cpa_vert = Math.abs(dz_ft + rvz_fps * tcpa);
               const closing_kt = cur_horiz < 1e-006 ? 0 : -(dx_nm * rvx + dy_nm * rvy) / cur_horiz * 3600;
-              const severity = cur_horiz < 5 && cur_vert < 1000 ? _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2682 : tcpa <= 45 && (cpa_horiz < 2 && cpa_vert < 600) ? _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2683 : tcpa <= 90 && (cpa_horiz < 5 && cpa_vert < 1000) ? _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2684 : undefined;
+              const severity = cur_horiz < 5 && cur_vert < 1000 ? _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2692 : tcpa <= 45 && (cpa_horiz < 2 && cpa_vert < 600) ? _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2693 : tcpa <= 90 && (cpa_horiz < 5 && cpa_vert < 1000) ? _M0FP37lashvkb8moonadsb7tracker26compute__pair__cpa_2einnerN6constrS2694 : undefined;
               if (severity === undefined) {
                 return undefined;
               } else {
@@ -8661,7 +8705,7 @@ function _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker29ingest__capture__text
   let fec_recovered = 0;
   let skipped_lines = 0;
   let cur_ms = base_ms;
-  const _it = _M0MPC16string6String5split(text, _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker29ingest__capture__text_2einnerN6recordS2884);
+  const _it = _M0MPC16string6String5split(text, _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker29ingest__capture__text_2einnerN6recordS2894);
   while (true) {
     const _bind = _M0MPB4Iter4nextGRPC16string10StringViewE(_it);
     if (_bind === undefined) {
@@ -8679,7 +8723,7 @@ function _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker29ingest__capture__text
         skipped_lines = skipped_lines + 1 | 0;
         continue;
       }
-      if (_M0MPC16string6String11has__prefix(line, _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker29ingest__capture__text_2einnerN6recordS2885)) {
+      if (_M0MPC16string6String11has__prefix(line, _M0MP37lashvkb8moonadsb7tracker15AirspaceTracker29ingest__capture__text_2einnerN6recordS2895)) {
         if (_M0MP37lashvkb8moonadsb7tracker15AirspaceTracker18ingest__sbs1__line(self, line, cur_ms)) {
           sbs1_ingested = sbs1_ingested + 1 | 0;
         } else {
@@ -8845,7 +8889,7 @@ function _M0FP37lashvkb8moonadsb6bridge23decode__cpr__pair__json(even_hex, odd_h
     const _Some = _bind;
     const _pt = _Some;
     const nl_val = _M0FP37lashvkb8moonadsb3cpr2nl(_pt.lat);
-    const dist_szx = _M0FP37lashvkb8moonadsb3cpr12distance__nm(_M0FP37lashvkb8moonadsb6bridge23decode__cpr__pair__jsonN2rxS2966, _pt);
+    const dist_szx = _M0FP37lashvkb8moonadsb3cpr12distance__nm(_M0FP37lashvkb8moonadsb6bridge23decode__cpr__pair__jsonN2rxS2976, _pt);
     return `{\"ok\":true,\"lat\":${String(_pt.lat)},\"lon\":${String(_pt.lon)},\"nl_zones\":${_M0MPC13int3Int18to__string_2einner(nl_val, 10)},\"distance_from_szx_nm\":${String(dist_szx)}}`;
   }
 }

@@ -462,3 +462,36 @@ test "TC 19 zero groundspeed omits track, TC 28 id13=0 omits squawk, and AC13 M=
   // AC13 with M=1 (bit 6 set) must return None instead of bogus metric conversion
   assert_eq(@decoder.decode_ac13_altitude(0x0140), None)
 }
+
+///|
+test "TC 23 Subtype 7 decodes 13-bit squawk and skips non-7 subtypes" {
+  // Build TC=23 Subtype=7 (0xBF) with ID13 for squawk "7700" in ME bits 9..21
+  let id13 = @icao.encode_id13_squawk("7700").unwrap()
+  let raw = @crc24.hex_to_bytes("8D4840D6BF000000000000000000").unwrap()
+  raw[5] = (id13 >> 5) & 0xFF
+  raw[6] = (id13 & 0x1F) << 3
+  let frame = @decoder.decode_bytes(@crc24.crc24_stamp(raw), enable_fec=false).unwrap()
+  match frame.payload {
+    ExtendedSquitter(
+      message=TestMessage(subtype=7, squawk=Some("7700")),
+      ..,
+    ) => ()
+    _ => fail("expected TC 23/7 squawk 7700")
+  }
+
+  // id13 == 0 yields squawk=None
+  let zero_sq = @crc24.hex_to_bytes("8D4840D6BF000000000000000000").unwrap()
+  let f0 = @decoder.decode_bytes(@crc24.crc24_stamp(zero_sq), enable_fec=false).unwrap()
+  match f0.payload {
+    ExtendedSquitter(message=TestMessage(subtype=7, squawk=None), ..) => ()
+    _ => fail("expected TC 23/7 with id13=0 to decode squawk=None")
+  }
+
+  // Other TC 23 subtypes (e.g. subtype 0) fall back to UnknownAdsb(23)
+  let sub0 = @crc24.hex_to_bytes("8D4840D6B8000000000000000000").unwrap()
+  let f_sub0 = @decoder.decode_bytes(@crc24.crc24_stamp(sub0), enable_fec=false).unwrap()
+  match f_sub0.payload {
+    ExtendedSquitter(message=UnknownAdsb(type_code=23), ..) => ()
+    _ => fail("TC 23 subtype 0 must fall back to UnknownAdsb(23)")
+  }
+}

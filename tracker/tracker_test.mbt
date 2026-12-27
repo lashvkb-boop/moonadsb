@@ -291,3 +291,25 @@ test "tracker ignores faulty TC 15 zero-alt zero-lon CPR reports" {
   assert_true((after.lat - before.lat).abs() < 1.0e-6)
   assert_true((after.lon - before.lon).abs() < 1.0e-6)
 }
+
+///|
+test "tracker ingests TC 23 Subtype 7 squawk and preserves squawk when empty" {
+  let tr = @tracker.AirspaceTracker::new()
+  let id13 = @icao.encode_id13_squawk("7600").unwrap()
+  let raw = @crc24.hex_to_bytes("8D780D22BF000000000000000000").unwrap()
+  raw[5] = (id13 >> 5) & 0xFF
+  raw[6] = (id13 & 0x1F) << 3
+  let stamped = @crc24.crc24_stamp(raw)
+  let _ = tr.ingest_hex(@crc24.bytes_to_hex(stamped), 1000L).unwrap()
+
+  let ac = tr.get_aircraft(0x780D22).unwrap()
+  assert_eq(ac.squawk, Some("7600"))
+  assert_eq(ac.emergency, @decoder.EmergencyState::NoCommunications)
+
+  // Empty TC 23/7 (id13 == 0) must keep existing squawk intact
+  let empty = @crc24.crc24_stamp(
+    @crc24.hex_to_bytes("8D780D22BF000000000000000000").unwrap(),
+  )
+  let _ = tr.ingest_hex(@crc24.bytes_to_hex(empty), 2000L).unwrap()
+  assert_eq(tr.get_aircraft(0x780D22).unwrap().squawk, Some("7600"))
+}

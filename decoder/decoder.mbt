@@ -320,6 +320,16 @@ pub fn decode_adsb_me(bytes : Array[Int32]) -> AdsbMessage {
     } else {
       UnknownAdsb(type_code=tc)
     }
+  } else if tc == 23 {
+    let subtype = b4 & 0x07
+    if subtype == 7 {
+      // 1090-WP-15-20: ME bits 9..21 carry 13-bit Mode-A squawk
+      let id13 = (b5 << 5) | ((b6 >> 3) & 0x1F)
+      let sq = if id13 == 0 { None } else { Some(@icao.decode_id13_squawk(id13)) }
+      TestMessage(subtype~, squawk=sq)
+    } else {
+      UnknownAdsb(type_code=tc)
+    }
   } else if tc == 28 {
     let subtype = b4 & 0x07
     if subtype == 1 {

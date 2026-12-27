@@ -330,6 +330,11 @@ fn AirspaceTracker::apply_adsb_message(
         None => ()
       }
     }
+    TestMessage(squawk~, ..) =>
+      match squawk {
+        Some(sq) => apply_squawk(st, sq)
+        None => ()
+      }
     AircraftStatus(emergency~, squawk~, ..) => {
       st.emergency = emergency
       match squawk {
