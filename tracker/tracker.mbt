@@ -301,6 +301,7 @@ fn AirspaceTracker::apply_adsb_message(
       self.update_cpr(st, odd, lat_cpr, lon_cpr, false, now_ms)
     }
     AirborneVelocity(speed_kt~, heading_deg~, vertical_rate_fpm~, ..) => {
+      st.on_ground = false
       match speed_kt {
         Some(s) => st.speed_kt = Some(s)
         None => ()
@@ -316,7 +317,10 @@ fn AirspaceTracker::apply_adsb_message(
     }
     AircraftStatus(emergency~, squawk~, ..) => {
       st.emergency = emergency
-      st.squawk = Some(squawk)
+      match squawk {
+        Some(sq) => apply_squawk(st, sq)
+        None => ()
+      }
     }
     AcasRaBroadcast(..) => ()
     TargetStateStatus(selected_alt_ft~, qnh_hpa~, ..) => {

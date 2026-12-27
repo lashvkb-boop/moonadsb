@@ -77,7 +77,7 @@ test "round-trip encode -> CRC24 -> decode for TC4, TC11, TC19, TC28, TC29" {
   let d_emg = @decoder.decode_bytes(f_emg).unwrap()
   match d_emg.payload {
     ExtendedSquitter(
-      message=AircraftStatus(emergency=GeneralEmergency, squawk="7700", ..),
+      message=AircraftStatus(emergency=GeneralEmergency, squawk=Some("7700"), ..),
       ..
     ) => ()
     _ => fail("emg mismatch")

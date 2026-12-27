@@ -67,9 +67,8 @@ pub fn decode_ac13_altitude(ac13 : Int32) -> Int32? {
   }
   let m_bit = (ac13 >> 6) & 1
   if m_bit == 1 {
-    // Metric altitude (rare): convert meters to feet approximately
-    let raw_m = (ac13 >> 7 << 6) | (ac13 & 0x3F)
-    return Some((raw_m.to_double() * 3.28084).to_int())
+    // Metric altitude (M=1) is unused operationally and shows up in noise frames
+    return None
   }
   // Remove M-bit (bit 6) to obtain standard 12-bit ADS-B altitude layout
   let alt12 = (ac13 >> 7 << 6) | (ac13 & 0x3F)
@@ -273,11 +272,15 @@ pub fn decode_adsb_me(bytes : Array[Int32]) -> AdsbMessage {
           mult *
           (if ns_dir == 1 { -1.0 } else { 1.0 })
         let spd = (v_we * v_we + v_sn * v_sn).sqrt()
-        let mut hdg = @math.atan2(v_we, v_sn) * 180.0 / @math.PI
-        if hdg < 0.0 {
-          hdg += 360.0
+        if spd == 0.0 {
+          (Some(0.0), None)
+        } else {
+          let mut hdg = @math.atan2(v_we, v_sn) * 180.0 / @math.PI
+          if hdg < 0.0 {
+            hdg += 360.0
+          }
+          (Some(spd), Some(hdg))
         }
-        (Some(spd), Some(hdg))
       }
       AirborneVelocity(
         subtype~,
@@ -322,7 +325,7 @@ pub fn decode_adsb_me(bytes : Array[Int32]) -> AdsbMessage {
     if subtype == 1 {
       let emg_code = (b5 >> 5) & 0x07
       let id13 = ((b5 & 0x1F) << 8) | b6
-      let sq = @icao.decode_id13_squawk(id13)
+      let sq = if id13 == 0 { None } else { Some(@icao.decode_id13_squawk(id13)) }
       AircraftStatus(subtype~, emergency=decode_emergency(emg_code), squawk=sq)
     } else if subtype == 2 {
       // TC 28 Subtype 2 carries the exact 48-bit ACAS RA payload of Comm-B BDS 3,0 in bytes 5..10.

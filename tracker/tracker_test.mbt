@@ -239,3 +239,35 @@ test "tracker applies DF11/DF4 ground status and uses track context to disambigu
   assert_true((ac.speed_kt.unwrap() - 380.0).abs() < 0.5)
   assert_true((ac.heading_deg.unwrap() - 225.0).abs() < 0.5)
 }
+
+///|
+test "tracker keeps squawk when TC 28 id13 is zero and clears on_ground on DF18 velocity" {
+  let tr = @tracker.AirspaceTracker::new()
+
+  // Seed aircraft with valid squawk 2145 via TC 28/1
+  let sq_frame = @encoder.encode_emergency_status(0x780C11, 0, "2145").unwrap()
+  let _ = tr.ingest_hex(@crc24.bytes_to_hex(sq_frame), 1000L).unwrap()
+  assert_eq(tr.get_aircraft(0x780C11).unwrap().squawk, Some("2145"))
+
+  // Follow-up TC 28/1 with emergency=3 (MinimumFuel) and id13=0 must NOT wipe squawk to "0000"
+  let no_sq = @crc24.crc24_stamp(
+    @crc24.hex_to_bytes("8D780C11E1600000000000000000").unwrap(),
+  )
+  let _ = tr.ingest_hex(@crc24.bytes_to_hex(no_sq), 2000L).unwrap()
+  let ac = tr.get_aircraft(0x780C11).unwrap()
+  assert_eq(ac.squawk, Some("2145"))
+  assert_eq(ac.emergency, @decoder.EmergencyState::MinimumFuel)
+
+  // DF18 CF=0 (no CA field) surface position followed by DF18 airborne velocity clears on_ground
+  let surf = @crc24.crc24_stamp(
+    @crc24.hex_to_bytes("90E48C033A9FA184B934E7000000").unwrap(),
+  )
+  let _ = tr.ingest_hex(@crc24.bytes_to_hex(surf), 3000L).unwrap()
+  assert_true(tr.get_aircraft(0xE48C03).unwrap().on_ground)
+
+  let df18_vel = @crc24.crc24_stamp(
+    @crc24.hex_to_bytes("90E48C0399440994083817000000").unwrap(),
+  )
+  let _ = tr.ingest_hex(@crc24.bytes_to_hex(df18_vel), 4000L).unwrap()
+  assert_eq(tr.get_aircraft(0xE48C03).unwrap().on_ground, false)
+}

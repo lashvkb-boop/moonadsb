@@ -229,7 +229,7 @@ fn adsb_message_json(msg : @decoder.AdsbMessage) -> String {
       sb.write_string(",\"emergency\":")
       sb.write_string(json_escape(emergency_label(emergency)))
       sb.write_string(",\"squawk\":")
-      sb.write_string(json_escape(squawk))
+      sb.write_string(opt_str_json(squawk))
     }
     AcasRaBroadcast(subtype~, advisory~) => {
       sb.write_string("\"kind\":\"AcasRaBroadcast\"")

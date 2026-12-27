@@ -433,3 +433,32 @@ test "TC 31 decodes version-gated HRD, NICbaro, and SIL supplement" {
     _ => fail("reserved TC 31 subtype 2 must fall back to UnknownAdsb(31)")
   }
 }
+
+///|
+test "TC 19 zero groundspeed omits track, TC 28 id13=0 omits squawk, and AC13 M=1 returns None" {
+  // TC 19/1 with ew_raw=1, ns_raw=1 (v_we=0, v_sn=0) -> speed=0.0, track=None
+  // b4=0x99 (TC=19 sub=1), b5=0x00, b6=0x01 (ew_raw=1), b7=0x00, b8=0x20 (ns_raw=1)
+  let hover = @crc24.hex_to_bytes("8D4840D699000100200000000000").unwrap()
+  let f_hov = @decoder.decode_bytes(@crc24.crc24_stamp(hover), enable_fec=false).unwrap()
+  match f_hov.payload {
+    ExtendedSquitter(
+      message=AirborneVelocity(speed_kt=Some(spd), heading_deg=None, ..),
+      ..,
+    ) => assert_eq(spd, 0.0)
+    _ => fail("zero groundspeed TC 19 must yield speed=0.0 and heading=None")
+  }
+
+  // TC 28/1 with emergency=2 (LifeguardMedical) and id13=0 -> squawk=None
+  let no_sq = @crc24.hex_to_bytes("8D4840D6E1400000000000000000").unwrap()
+  let f_nsq = @decoder.decode_bytes(@crc24.crc24_stamp(no_sq), enable_fec=false).unwrap()
+  match f_nsq.payload {
+    ExtendedSquitter(
+      message=AircraftStatus(subtype=1, emergency=LifeguardMedical, squawk=None),
+      ..,
+    ) => ()
+    _ => fail("TC 28/1 with id13=0 must decode squawk as None")
+  }
+
+  // AC13 with M=1 (bit 6 set) must return None instead of bogus metric conversion
+  assert_eq(@decoder.decode_ac13_altitude(0x0140), None)
+}
