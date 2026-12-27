@@ -76,3 +76,34 @@ test "Beast binary stream parser handles 0x1A escaping" {
   assert_eq(frames[0].bytes, payload)
   assert_eq(frames[0].signal_level, Some(0xA5))
 }
+
+///|
+test "1-bit FEC recovers every single-bit flip across all 56-bit short frame positions" {
+  let orig = @crc24.hex_to_bytes("5D4CA2D468FE2F").unwrap()
+  assert_eq(@crc24.crc24_syndrome(orig), 0)
+  for bit = 0; bit < 56; bit = bit + 1 {
+    let corrupted = @crc24.flip_bit(orig, bit)
+    let res = @crc24.crc24_fix_single_bit(corrupted)
+    assert_true(res.valid)
+    assert_eq(res.corrected_bit, Some(bit))
+    assert_eq(res.bytes, orig)
+  }
+}
+
+///|
+test "parse_beast_stream skips Mode-A/C packet containing escaped 0x1A before 0x32" {
+  let payload = @crc24.hex_to_bytes("8D4840D6202CC371C32CE0576098").unwrap()
+  // Mode-A/C (0x31) whose 6th timestamp byte is 0x1A (escaped 0x1A 0x1A) followed by signal=0x32
+  let stream : Array[Int32] = [
+    0x1A, 0x31, 0x00, 0x00, 0x00, 0x00, 0x00, 0x1A, 0x1A, 0x32, 0x12, 0x34,
+  ]
+  let pkt = @crc24.encode_beast_frame(payload, timestamp_us=42L, signal_level=0x88).unwrap()
+  for b in pkt {
+    stream.push(b)
+  }
+  let frames = @crc24.parse_beast_stream(stream)
+  assert_eq(frames.length(), 1)
+  assert_eq(frames[0].bytes, payload)
+  assert_eq(frames[0].timestamp_us, Some(42L))
+  assert_eq(frames[0].signal_level, Some(0x88))
+}

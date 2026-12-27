@@ -141,70 +141,11 @@ pub fn parse_avr_line(line : String) -> RawFrame? {
 
 ///|
 /// Parse Mode-S Beast binary stream frames from a byte array.
-/// Beast framing: `0x1A` escape + frame type (`'2'` = 7-byte short, `'3'` = 14-byte long)
-/// + 6-byte big-endian 12MHz timestamp + 1-byte signal level + payload.
-/// Inside payload/metadata, literal `0x1A` is escaped as `0x1A 0x1A`.
+/// Delegates to `BeastStreamDecoder` so Mode-A/C (`0x31`) bodies and escaped
+/// `0x1A 0x1A` sequences cannot desynchronize subsequent Mode-S frames.
 pub fn parse_beast_stream(stream : Array[Int32]) -> Array[RawFrame] {
-  let frames : Array[RawFrame] = []
-  let n = stream.length()
-  let mut i = 0
-  while i + 1 < n {
-    if (stream[i] & 0xFF) != 0x1A {
-      i += 1
-      continue
-    }
-    let ftype = stream[i + 1] & 0xFF
-    let payload_len = if ftype == 0x32 {
-      7 // '2' Mode-S short
-    } else if ftype == 0x33 {
-      14 // '3' Mode-S long (extended squitter)
-    } else {
-      i += 1
-      continue
-    }
-    i += 2
-    let need = 6 + 1 + payload_len
-    let buf : Array[Int32] = []
-    let mut ok = true
-    while buf.length() < need {
-      if i >= n {
-        ok = false
-        break
-      }
-      let b = stream[i] & 0xFF
-      i += 1
-      if b == 0x1A {
-        if i < n && (stream[i] & 0xFF) == 0x1A {
-          i += 1
-          buf.push(0x1A)
-        } else {
-          // Unexpected unescaped frame boundary; rewind so outer loop catches it
-          i -= 1
-          ok = false
-          break
-        }
-      } else {
-        buf.push(b)
-      }
-    }
-    if ok && buf.length() == need {
-      let mut ticks : Int64 = 0L
-      for k = 0; k < 6; k = k + 1 {
-        ticks = (ticks << 8) | buf[k].to_int64()
-      }
-      let sig = buf[6]
-      let payload : Array[Int32] = []
-      for k = 0; k < payload_len; k = k + 1 {
-        payload.push(buf[7 + k])
-      }
-      frames.push({
-        bytes: payload,
-        timestamp_us: Some(ticks / 12L),
-        signal_level: Some(sig),
-      })
-    }
-  }
-  frames
+  let dec = BeastStreamDecoder::new()
+  dec.push_chunk(stream)
 }
 
 ///|
@@ -234,6 +175,26 @@ pub fn bits_extract(
 }
 
 ///|
+fn build_crc24_table() -> Array[Int32] {
+  let tbl : Array[Int32] = Array::make(256, 0)
+  for i = 0; i < 256; i = i + 1 {
+    let mut crc = i << 16
+    for _bit = 0; _bit < 8; _bit = _bit + 1 {
+      if (crc & 0x800000) != 0 {
+        crc = ((crc << 1) ^ ICAO_CRC24_POLY) & 0xFFFFFF
+      } else {
+        crc = (crc << 1) & 0xFFFFFF
+      }
+    }
+    tbl[i] = crc
+  }
+  tbl
+}
+
+///|
+let crc24_table : Array[Int32] = build_crc24_table()
+
+///|
 /// Compute the 24-bit ICAO Mode-S CRC over the payload bytes (all bytes except the final 3 parity bytes).
 /// For a 14-byte extended squitter frame, computes CRC over bytes `0..11`.
 /// For a 7-byte short frame, computes CRC over bytes `0..4`.
@@ -245,15 +206,8 @@ pub fn crc24_payload(bytes : Array[Int32]) -> Int32 {
   let data_len = n - 3
   let mut crc = 0
   for i = 0; i < data_len; i = i + 1 {
-    let b = bytes[i] & 0xFF
-    crc = crc ^ (b << 16)
-    for _bit = 0; _bit < 8; _bit = _bit + 1 {
-      if (crc & 0x800000) != 0 {
-        crc = ((crc << 1) ^ ICAO_CRC24_POLY) & 0xFFFFFF
-      } else {
-        crc = (crc << 1) & 0xFFFFFF
-      }
-    }
+    let idx = ((crc >> 16) ^ (bytes[i] & 0xFF)) & 0xFF
+    crc = ((crc << 8) ^ crc24_table[idx]) & 0xFFFFFF
   }
   crc
 }
@@ -297,15 +251,25 @@ pub fn crc24_stamp(payload_with_space : Array[Int32]) -> Array[Int32] {
 }
 
 ///|
-/// Build the 112-entry single-bit error syndrome table for 112-bit Mode-S frames.
-/// Entry `k` holds the 24-bit CRC syndrome produced by flipping bit `k` (0 = MSB of byte 0).
-fn single_bit_syndrome(frame_len_bytes : Int32, bit_pos : Int32) -> Int32 {
+fn build_single_bit_table(frame_len_bytes : Int32) -> Array[Int32] {
+  let total_bits = frame_len_bytes * 8
+  let tbl : Array[Int32] = Array::make(total_bits, 0)
   let buf : Array[Int32] = Array::make(frame_len_bytes, 0)
-  let byte_idx = bit_pos >> 3
-  let mask = 1 << (7 - (bit_pos & 7))
-  buf[byte_idx] = mask
-  crc24_syndrome(buf)
+  for bit = 0; bit < total_bits; bit = bit + 1 {
+    let byte_idx = bit >> 3
+    let mask = 1 << (7 - (bit & 7))
+    buf[byte_idx] = mask
+    tbl[bit] = crc24_syndrome(buf)
+    buf[byte_idx] = 0
+  }
+  tbl
 }
+
+///|
+let fec_syn_56 : Array[Int32] = build_single_bit_table(7)
+
+///|
+let fec_syn_112 : Array[Int32] = build_single_bit_table(14)
 
 ///|
 /// Flip a single bit at 0-based MSB position `bit_pos` in a copy of `bytes`.
@@ -322,9 +286,7 @@ pub fn flip_bit(bytes : Array[Int32], bit_pos : Int32) -> Array[Int32] {
 ///|
 /// Attempt ICAO CRC-24 validation and single-bit Forward Error Correction (FEC)
 /// on a 112-bit (14-byte) or 56-bit (7-byte) Mode-S frame.
-/// Because the Mode-S CRC-24 generator has minimum Hamming distance >= 3 over 112 bits,
-/// every single-bit error produces a unique non-zero 24-bit syndrome and can be
-/// unambiguously located and corrected.
+/// Uses precomputed single-bit syndrome tables so rejected noise frames allocate nothing.
 pub fn crc24_fix_single_bit(bytes : Array[Int32]) -> FecResult {
   let n = bytes.length()
   if n != 7 && n != 14 {
@@ -344,9 +306,10 @@ pub fn crc24_fix_single_bit(bytes : Array[Int32]) -> FecResult {
       syndrome: 0,
     }
   }
-  let total_bits = n * 8
+  let table = if n == 7 { fec_syn_56 } else { fec_syn_112 }
+  let total_bits = table.length()
   for bit = 0; bit < total_bits; bit = bit + 1 {
-    if single_bit_syndrome(n, bit) == syn {
+    if table[bit] == syn {
       let fixed = flip_bit(bytes, bit)
       if crc24_syndrome(fixed) == 0 {
         return {
