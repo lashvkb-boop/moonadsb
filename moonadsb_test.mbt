@@ -111,6 +111,23 @@ test "examples/sample_capture.avr lines decode cleanly with FEC and Comm-B BDS 4
     }
     None => fail("decode_commb_hex failed for BDS 4,4 MRAR")
   }
+  match @moonadsb.decode_commb_hex("A00004190001FB80000000000000", "4,5") {
+    Some(msg) => {
+      let js = @tracker.commb_to_json(msg)
+      assert_true(js.contains("\"bds\":\"4,5\""))
+      assert_true(js.contains("\"static_air_temp_c\":-4.50"))
+    }
+    None => fail("decode_commb_hex failed for BDS 4,5 MHR")
+  }
+  match @moonadsb.decode_commb_hex("A0001838FF81C300000000000000", "1,7") {
+    Some(msg) => {
+      let js = @tracker.commb_to_json(msg)
+      assert_true(js.contains("\"bds\":\"1,7\""))
+      assert_true(js.contains("\"2,0\""))
+      assert_true(js.contains("\"6,0\""))
+    }
+    None => fail("decode_commb_hex failed for BDS 1,7 GICB")
+  }
 }
 
 ///|

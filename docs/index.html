@@ -1487,7 +1487,7 @@
 
     <div class="topbar-meta">
       <span class="meta-badge">v0.2.0</span>
-      <span>wasm-gc 104.5 KB</span>
+      <span>wasm-gc 106.8 KB</span>
       <span class="meta-sep" aria-hidden="true">|</span>
       <a class="meta-link" href="https://mooncakes.io/docs/lashvkb-boop/moonadsb" target="_blank" rel="noopener">mooncakes.io</a>
       <a class="meta-link" href="https://github.com/lashvkb-boop/moonadsb" target="_blank" rel="noopener">
@@ -1677,10 +1677,12 @@
           <div class="preset-group">
             <span class="group-label">Comm-B BDS (DF20)</span>
             <div class="chip-row">
+              <button type="button" class="chip preset-hex" data-hex="A0001838FF81C300000000000000">BDS 1,7 &middot; GICB Cap</button>
               <button type="button" class="chip preset-hex" data-hex="A0001838200CC079E38C60000000">BDS 2,0 &middot; Ident</button>
               <button type="button" class="chip preset-hex" data-hex="A000183830A40205E06CB0000000">BDS 3,0 &middot; ACAS RA</button>
               <button type="button" class="chip preset-hex" data-hex="A0001838CA380031440000F40D53">BDS 4,0 &middot; Vertical Intent</button>
               <button type="button" class="chip preset-hex" data-hex="A0001692185BD5CF400000DFC696" data-bds="4,4">BDS 4,4 &middot; Meteo (MRAR)</button>
+              <button type="button" class="chip preset-hex" data-hex="A00004190001FB80000000000000" data-bds="4,5">BDS 4,5 &middot; Hazard (MHR)</button>
             </div>
           </div>
 
@@ -1702,10 +1704,12 @@
               <label for="selBdsMode" class="field-label" style="color:var(--on-surface-variant)">Comm-B BDS Register</label>
               <select id="selBdsMode" class="select">
                 <option value="auto">Auto-Detect BDS</option>
+                <option value="1,7">Explicit BDS 1,7 (GICB Capability)</option>
                 <option value="2,0">Explicit BDS 2,0 (ID)</option>
                 <option value="3,0">Explicit BDS 3,0 (ACAS RA)</option>
                 <option value="4,0">Explicit BDS 4,0 (Vertical Intent)</option>
                 <option value="4,4">Explicit BDS 4,4 (Meteo MRAR)</option>
+                <option value="4,5">Explicit BDS 4,5 (Hazard MHR)</option>
                 <option value="5,0">Explicit BDS 5,0 (Track &amp; Turn)</option>
                 <option value="6,0">Explicit BDS 6,0 (Heading &amp; Speed)</option>
               </select>
@@ -1896,13 +1900,13 @@
           </div>
           <div class="bench-hero-card">
             <span class="kpi-label">wasm-gc Release</span>
-            <div class="kpi-val">104.5 KB</div>
-            <span class="mono cell-muted" style="font-size:12px">106,962 bytes (moonc v1.0.0-rc3)</span>
+            <div class="kpi-val">106.8 KB</div>
+            <span class="mono cell-muted" style="font-size:12px">109,313 bytes (moonc v1.0.0-rc3)</span>
           </div>
           <div class="bench-hero-card">
             <span class="kpi-label">wasm Release</span>
-            <div class="kpi-val">106.4 KB</div>
-            <span class="mono cell-muted" style="font-size:12px">108,924 bytes &middot; 0 external deps</span>
+            <div class="kpi-val">108.9 KB</div>
+            <span class="mono cell-muted" style="font-size:12px">111,509 bytes &middot; 0 external deps</span>
           </div>
         </div>
 
@@ -2612,6 +2616,8 @@
         if (cb.advisory_summary) return cb.advisory_summary;
         if (cb.mcp_alt_ft != null) return `MCP ${cb.mcp_alt_ft} ft`;
         if (cb.wind_speed_kt != null && cb.static_air_temp_c != null) return `${cb.wind_speed_kt}kt · ${cb.static_air_temp_c}°C`;
+        if (cb.static_air_temp_c != null) return `SAT ${cb.static_air_temp_c}°C`;
+        if (Array.isArray(cb.supported_bds)) return `${cb.supported_bds.length} BDS caps`;
         if (cb.ground_speed_kt != null) return `GS ${cb.ground_speed_kt} kt`;
         return `BDS ${bdsMode}`;
       }
@@ -2630,8 +2636,9 @@
       if (p.comm_b) {
         const cb = p.comm_b;
         if (cb.callsign) return cb.callsign;
-        if (cb.ra_summary) return cb.ra_summary;
+        if (cb.advisory_summary) return cb.advisory_summary;
         if (cb.mcp_alt_ft != null) return `MCP ${cb.mcp_alt_ft} ft`;
+        if (Array.isArray(cb.supported_bds)) return `${cb.supported_bds.length} BDS caps`;
         return cb.bds || "Comm-B";
       }
       if (p.altitude_ft != null) return `${p.altitude_ft} ft`;
@@ -2784,8 +2791,8 @@
         elapsed_ms: Number(ms.toFixed(2)),
         throughput_frames_per_sec: fps,
         latency_us_per_frame: Number(usPerFrame),
-        wasm_gc_binary_bytes: 106962,
-        wasm_binary_bytes: 108924,
+        wasm_gc_binary_bytes: 109313,
+        wasm_binary_bytes: 111509,
         zero_dependencies: true,
       });
     }

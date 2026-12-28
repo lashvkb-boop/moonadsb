@@ -163,6 +163,8 @@ pub(all) enum TargetAltSource {
 /// Decoded Mode-S Comm-B (DF20 / DF21) 56-bit MB register payload.
 #derive(Eq, Debug)
 pub(all) enum CommBMessage {
+  /// BDS 1,7: Common Usage GICB Capability Report (ICAO Doc 9871 Table A-2-25).
+  Bds17(supported_bds~ : Array[String])
   /// BDS 2,0: Aircraft Identification (8-character ICAO callsign, Doc 9871 Table A-2-32).
   Bds20(callsign~ : String)
   /// BDS 3,0: ACAS Active Resolution Advisory (TCAS RA maneuver & threat report, Table A-2-48).
@@ -202,6 +204,17 @@ pub(all) enum CommBMessage {
     static_pressure_hpa~ : Int32?,
     turbulence~ : Int32?,
     humidity_pct~ : Double?,
+  )
+  /// BDS 4,5: Meteorological Hazard Report (MHR, ICAO Doc 9871 Table A-2-32).
+  Bds45(
+    turbulence~ : Int32?,
+    wind_shear~ : Int32?,
+    microburst~ : Int32?,
+    icing~ : Int32?,
+    wake_vortex~ : Int32?,
+    static_air_temp_c~ : Double?,
+    static_pressure_hpa~ : Int32?,
+    radio_height_ft~ : Int32?,
   )
   /// BDS 5,0: Track and Turn Report (roll, true track, ground speed, track rate, TAS).
   Bds50(

@@ -42,6 +42,43 @@ fn is_valid_bds20_char_code(code : Int32) -> Bool {
 }
 
 ///|
+/// ICAO Doc 9871 Table A-2-25: 24-bit Common Usage GICB capability bitmap for BDS 1,7.
+let bds17_capability_codes : Array[String] = [
+  "0,5", "0,6", "0,7", "0,8", "0,9", "0,A", "2,0", "2,1", "4,0", "4,1", "4,2", "4,3",
+  "4,4", "4,5", "4,8", "5,0", "5,1", "5,2", "5,3", "5,4", "5,5", "5,6", "5,F", "6,0",
+]
+
+///|
+fn is_bds17_shape(bytes : Array[Int32]) -> Bool {
+  if bytes.length() != 14 || is_mb_all_zero(bytes) {
+    return false
+  }
+  // Mandatory BDS 2,0 capability bit (MB bit 7, 1-based) must be set,
+  // and trailing 32 bits (MB bits 25..56 -> bytes 7..10) must be zero.
+  mb_bit(bytes, 7) == 1 &&
+  (bytes[7] & 0xFF) == 0 &&
+  (bytes[8] & 0xFF) == 0 &&
+  (bytes[9] & 0xFF) == 0 &&
+  (bytes[10] & 0xFF) == 0
+}
+
+///|
+/// Decode Mode-S Comm-B register BDS 1,7 (Common Usage GICB Capability Report,
+/// ICAO Doc 9871 Table A-2-25) from a 14-byte DF20/DF21 frame.
+pub fn decode_bds17(bytes : Array[Int32]) -> CommBMessage? {
+  if !is_bds17_shape(bytes) {
+    return None
+  }
+  let supported_bds : Array[String] = []
+  for i = 0; i < bds17_capability_codes.length(); i = i + 1 {
+    if mb_bit(bytes, i + 1) == 1 {
+      supported_bds.push(bds17_capability_codes[i])
+    }
+  }
+  Some(Bds17(supported_bds~))
+}
+
+///|
 /// Decode Mode-S Comm-B register BDS 2,0 (Aircraft Identification, ICAO Doc 9871 Table A-2-32)
 /// from a 14-byte DF20/DF21 frame. MB bits 1..8 must equal `0x20` and all 8 6-bit chars must be valid.
 pub fn decode_bds20(bytes : Array[Int32]) -> CommBMessage? {
@@ -359,6 +396,92 @@ pub fn decode_bds44(bytes : Array[Int32]) -> CommBMessage? {
 }
 
 ///|
+/// Decode Mode-S Comm-B register BDS 4,5 (Meteorological Hazard Report / MHR,
+/// ICAO Doc 9871 Table A-2-32) from a 14-byte DF20/DF21 frame.
+/// Rejects BDS 1,7 capability-shaped payloads, enforces reserved tail zero bits (52..56),
+/// status/payload consistency for all 8 fields, and static air temperature [-80, 60] C.
+pub fn decode_bds45(bytes : Array[Int32]) -> CommBMessage? {
+  if bytes.length() != 14 || is_mb_all_zero(bytes) || is_bds17_shape(bytes) {
+    return None
+  }
+  // Reserved bits 52..56 (1-based) must be zero.
+  if mb_bits(bytes, 52, 5) != 0 {
+    return None
+  }
+
+  let turb_status = mb_bit(bytes, 1)
+  let turb_raw = mb_bits(bytes, 2, 2)
+  if turb_status == 0 && turb_raw != 0 {
+    return None
+  }
+
+  let shear_status = mb_bit(bytes, 4)
+  let shear_raw = mb_bits(bytes, 5, 2)
+  if shear_status == 0 && shear_raw != 0 {
+    return None
+  }
+
+  let micro_status = mb_bit(bytes, 7)
+  let micro_raw = mb_bits(bytes, 8, 2)
+  if micro_status == 0 && micro_raw != 0 {
+    return None
+  }
+
+  let icing_status = mb_bit(bytes, 10)
+  let icing_raw = mb_bits(bytes, 11, 2)
+  if icing_status == 0 && icing_raw != 0 {
+    return None
+  }
+
+  let wake_status = mb_bit(bytes, 13)
+  let wake_raw = mb_bits(bytes, 14, 2)
+  if wake_status == 0 && wake_raw != 0 {
+    return None
+  }
+
+  let temp_status = mb_bit(bytes, 16)
+  let temp_sign = mb_bit(bytes, 17)
+  let temp_mag = mb_bits(bytes, 18, 9)
+  if temp_status == 0 && (temp_sign != 0 || temp_mag != 0) {
+    return None
+  }
+  let static_air_temp_c : Double? = if temp_status == 1 {
+    let t = twos_complement(temp_sign, temp_mag, 9).to_double() * 0.25
+    if t < -80.0 || t > 60.0 {
+      return None
+    }
+    Some(t)
+  } else {
+    None
+  }
+
+  let press_status = mb_bit(bytes, 27)
+  let press_raw = mb_bits(bytes, 28, 11)
+  if press_status == 0 && press_raw != 0 {
+    return None
+  }
+
+  let rh_status = mb_bit(bytes, 39)
+  let rh_raw = mb_bits(bytes, 40, 12)
+  if rh_status == 0 && rh_raw != 0 {
+    return None
+  }
+
+  Some(
+    Bds45(
+      turbulence=if turb_status == 1 { Some(turb_raw) } else { None },
+      wind_shear=if shear_status == 1 { Some(shear_raw) } else { None },
+      microburst=if micro_status == 1 { Some(micro_raw) } else { None },
+      icing=if icing_status == 1 { Some(icing_raw) } else { None },
+      wake_vortex=if wake_status == 1 { Some(wake_raw) } else { None },
+      static_air_temp_c~,
+      static_pressure_hpa=if press_status == 1 { Some(press_raw) } else { None },
+      radio_height_ft=if rh_status == 1 { Some(rh_raw * 16) } else { None },
+    ),
+  )
+}
+
+///|
 /// Decode Mode-S Comm-B register BDS 5,0 (Track and Turn Report, ICAO Doc 9871 Table A-2-80)
 /// from a 14-byte DF20/DF21 frame. Enforces status-bit consistency guards.
 pub fn decode_bds50(bytes : Array[Int32]) -> CommBMessage? {
@@ -520,16 +643,18 @@ pub fn decode_bds60(bytes : Array[Int32]) -> CommBMessage? {
 
 ///|
 /// Decode a Comm-B MB payload using an explicitly specified BDS code
-/// (`"2,0"`, `"3,0"`, `"4,0"`, `"4,4"`, `"5,0"`, or `"6,0"`).
+/// (`"1,7"`, `"2,0"`, `"3,0"`, `"4,0"`, `"4,4"`, `"4,5"`, `"5,0"`, or `"6,0"`).
 pub fn decode_commb_with_bds(
   bytes : Array[Int32],
   bds : String,
 ) -> CommBMessage? {
   match bds.trim().to_owned() {
+    "1,7" | "17" | "BDS17" => decode_bds17(bytes)
     "2,0" | "20" | "BDS20" => decode_bds20(bytes)
     "3,0" | "30" | "BDS30" => decode_bds30(bytes)
     "4,0" | "40" | "BDS40" => decode_bds40(bytes)
     "4,4" | "44" | "BDS44" => decode_bds44(bytes)
+    "4,5" | "45" | "BDS45" => decode_bds45(bytes)
     "5,0" | "50" | "BDS50" => decode_bds50(bytes)
     "6,0" | "60" | "BDS60" => decode_bds60(bytes)
     _ => None
@@ -733,6 +858,10 @@ pub fn infer_commb_with_state(
     None => ()
   }
   match decode_bds30(bytes) {
+    Some(m) => return m
+    None => ()
+  }
+  match decode_bds17(bytes) {
     Some(m) => return m
     None => ()
   }

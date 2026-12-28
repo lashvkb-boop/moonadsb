@@ -300,3 +300,141 @@ test "comm-b bds 4,4 validator rejects out-of-range and status-mismatch frames" 
   )
   assert_eq(@decoder.decode_bds44(zero_meteo), None)
 }
+
+///|
+test "comm-b bds 1,7 capability report decode and inference" {
+  // Real GICB capability bitmap 0xFF81C300000000: bits 0..7, 8, 15, 16, 17, 22, 23 set (includes 2,0, 4,0, 5,0, 6,0).
+  let frame = make_df20_mb_frame(0x780A12, [
+    0xFF, 0x81, 0xC3, 0x00, 0x00, 0x00, 0x00,
+  ])
+  match @decoder.infer_commb(frame) {
+    Bds17(supported_bds~) => {
+      assert_true(supported_bds.contains("0,5"))
+      assert_true(supported_bds.contains("2,0"))
+      assert_true(supported_bds.contains("4,0"))
+      assert_true(supported_bds.contains("5,0"))
+      assert_true(supported_bds.contains("6,0"))
+      assert_eq(supported_bds.length(), 14)
+    }
+    _ => fail("expected infer_commb to identify BDS 1,7 capability report")
+  }
+  // Missing mandatory BDS 2,0 bit (bit 7) or non-zero trailing 32 bits must be rejected.
+  let no_bds20 = make_df20_mb_frame(0x780A12, [
+    0xFD, 0x81, 0xC3, 0x00, 0x00, 0x00, 0x00,
+  ])
+  assert_eq(@decoder.decode_bds17(no_bds20), None)
+  let dirty_tail = make_df20_mb_frame(0x780A12, [
+    0xFF, 0x81, 0xC3, 0x00, 0x00, 0x00, 0x01,
+  ])
+  assert_eq(@decoder.decode_bds17(dirty_tail), None)
+}
+
+///|
+test "comm-b bds 4,5 golden mhr capture vector and bds 1,7 rejection" {
+  // Real ICAO DF20 Comm-B MHR vector verified against pyModeS TestBds45Decoder (SAT = -4.5 C).
+  let bytes = @crc24.hex_to_bytes("A00004190001FB80000000000000").unwrap()
+  match @decoder.decode_commb_with_bds(bytes, "4,5") {
+    Some(
+      Bds45(
+        turbulence=None,
+        wind_shear=None,
+        microburst=None,
+        icing=None,
+        wake_vortex=None,
+        static_air_temp_c=Some(temp_c),
+        static_pressure_hpa=None,
+        radio_height_ft=None,
+      ),
+    ) => assert_true((temp_c - -4.5).abs() < 0.01)
+    _ => fail("expected explicit Bds45 decode for golden MHR vector")
+  }
+  // BDS 1,7 capability report must not be misclassified as BDS 4,5.
+  let bds17_frame = make_df20_mb_frame(0x780A12, [
+    0xFF, 0x81, 0xC3, 0x00, 0x00, 0x00, 0x00,
+  ])
+  assert_eq(@decoder.decode_bds45(bds17_frame), None)
+  // Default infer_commb keeps optional meteorological BDS 4,5 opt-in.
+  match @decoder.infer_commb(bytes) {
+    Bds45(..) => fail("default infer_commb must not auto-return Bds45")
+    _ => ()
+  }
+}
+
+///|
+test "comm-b bds 4,5 multi-hazard decode and validator guards" {
+  let mb = pack_mb_bits(fn(set) {
+    set(1, 1, 1) // turbulence status
+    set(2, 2, 2) // moderate turbulence
+    set(4, 1, 1) // wind shear status
+    set(5, 2, 1) // light wind shear
+    set(7, 1, 1) // microburst status
+    set(8, 2, 3) // severe microburst
+    set(10, 1, 1) // icing status
+    set(11, 2, 2) // moderate icing
+    set(13, 1, 1) // wake vortex status
+    set(14, 2, 1) // light wake vortex
+    set(27, 1, 1) // pressure status
+    set(28, 11, 1013) // 1013 hPa
+    set(39, 1, 1) // radio height status
+    set(40, 12, 500) // 500 * 16 = 8000 ft
+  })
+  let frame = make_df20_mb_frame(0x780A12, mb)
+  match @decoder.decode_bds45(frame) {
+    Some(
+      Bds45(
+        turbulence=Some(2),
+        wind_shear=Some(1),
+        microburst=Some(3),
+        icing=Some(2),
+        wake_vortex=Some(1),
+        static_air_temp_c=None,
+        static_pressure_hpa=Some(1013),
+        radio_height_ft=Some(8000),
+      ),
+    ) => ()
+    _ => fail("expected full multi-hazard Bds45 decode")
+  }
+
+  // Non-zero reserved tail bit 56 rejected
+  let bad_tail = make_df20_mb_frame(
+    0x780A12,
+    pack_mb_bits(fn(set) {
+      set(16, 1, 1)
+      set(56, 1, 1)
+    }),
+  )
+  assert_eq(@decoder.decode_bds45(bad_tail), None)
+
+  // Temperature > +60 C (raw 241 -> +60.25 C) and < -80 C (sign=1, mag=191 -> -80.25 C) rejected
+  let bad_hot = make_df20_mb_frame(
+    0x780A12,
+    pack_mb_bits(fn(set) {
+      set(16, 1, 1)
+      set(18, 9, 241)
+    }),
+  )
+  assert_eq(@decoder.decode_bds45(bad_hot), None)
+
+  let bad_cold = make_df20_mb_frame(
+    0x780A12,
+    pack_mb_bits(fn(set) {
+      set(16, 1, 1)
+      set(17, 1, 1)
+      set(18, 9, 191)
+    }),
+  )
+  assert_eq(@decoder.decode_bds45(bad_cold), None)
+
+  // Status bit clear with non-zero payload bits rejected (turbulence & temp)
+  let bad_turb = make_df20_mb_frame(
+    0x780A12,
+    pack_mb_bits(fn(set) { set(2, 2, 1) }),
+  )
+  assert_eq(@decoder.decode_bds45(bad_turb), None)
+
+  let bad_temp_gate = make_df20_mb_frame(
+    0x780A12,
+    pack_mb_bits(fn(set) { set(18, 9, 100) }),
+  )
+  assert_eq(@decoder.decode_bds45(bad_temp_gate), None)
+}

@@ -321,6 +321,16 @@ fn commb_message_json(msg : @decoder.CommBMessage) -> String {
   let sb = StringBuilder()
   sb.write_char('{')
   match msg {
+    Bds17(supported_bds~) => {
+      sb.write_string("\"bds\":\"1,7\",\"supported_bds\":[")
+      for i = 0; i < supported_bds.length(); i = i + 1 {
+        if i > 0 {
+          sb.write_char(',')
+        }
+        sb.write_string(json_escape(supported_bds[i]))
+      }
+      sb.write_char(']')
+    }
     Bds20(callsign~) => {
       sb.write_string("\"bds\":\"2,0\"")
       sb.write_string(",\"callsign\":")
@@ -438,6 +448,34 @@ fn commb_message_json(msg : @decoder.CommBMessage) -> String {
       sb.write_string(",\"humidity_pct\":")
       sb.write_string(opt_double_json(humidity_pct, 2))
     }
+    Bds45(
+      turbulence~,
+      wind_shear~,
+      microburst~,
+      icing~,
+      wake_vortex~,
+      static_air_temp_c~,
+      static_pressure_hpa~,
+      radio_height_ft~,
+    ) => {
+      sb.write_string("\"bds\":\"4,5\"")
+      sb.write_string(",\"turbulence\":")
+      sb.write_string(opt_int_json(turbulence))
+      sb.write_string(",\"wind_shear\":")
+      sb.write_string(opt_int_json(wind_shear))
+      sb.write_string(",\"microburst\":")
+      sb.write_string(opt_int_json(microburst))
+      sb.write_string(",\"icing\":")
+      sb.write_string(opt_int_json(icing))
+      sb.write_string(",\"wake_vortex\":")
+      sb.write_string(opt_int_json(wake_vortex))
+      sb.write_string(",\"static_air_temp_c\":")
+      sb.write_string(opt_double_json(static_air_temp_c, 2))
+      sb.write_string(",\"static_pressure_hpa\":")
+      sb.write_string(opt_int_json(static_pressure_hpa))
+      sb.write_string(",\"radio_height_ft\":")
+      sb.write_string(opt_int_json(radio_height_ft))
+    }
     Bds50(
       roll_deg~,
       true_track_deg~,
@@ -477,7 +515,7 @@ fn commb_message_json(msg : @decoder.CommBMessage) -> String {
 }
 
 ///|
-/// Serialize a decoded Mode-S Comm-B register payload (`BDS 2,0 / 3,0 / 4,0 / 4,4 / 5,0 / 6,0`) to JSON.
+/// Serialize a decoded Mode-S Comm-B register payload (`BDS 1,7 / 2,0 / 3,0 / 4,0 / 4,4 / 4,5 / 5,0 / 6,0`) to JSON.
 pub fn commb_to_json(msg : @decoder.CommBMessage) -> String {
   commb_message_json(msg)
 }
