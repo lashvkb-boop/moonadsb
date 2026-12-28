@@ -130,3 +130,173 @@ test "comm-b bds 3,0 rejects reserved TTI=3" {
   let frame = make_df20_mb_frame(0x780A12, mb)
   assert_eq(@decoder.decode_bds30(frame), None)
 }
+
+///|
+fn pack_mb_bits(
+  set_fn : ((Int32, Int32, Int32) -> Unit) -> Unit,
+) -> Array[Int32] {
+  let bits : Array[Int32] = Array::make(56, 0)
+  let set_bits = fn(start1 : Int32, width : Int32, val : Int32) {
+    for k = 0; k < width; k = k + 1 {
+      let shift = width - 1 - k
+      bits[start1 - 1 + k] = (val >> shift) & 1
+    }
+  }
+  set_fn(set_bits)
+  let mb : Array[Int32] = Array::make(7, 0)
+  for bi = 0; bi < 7; bi = bi + 1 {
+    let mut v = 0
+    for k = 0; k < 8; k = k + 1 {
+      v = (v << 1) | bits[bi * 8 + k]
+    }
+    mb[bi] = v
+  }
+  mb
+}
+
+///|
+test "comm-b bds 4,4 golden mrar capture vector and explicit opt-in" {
+  // Real ICAO DF20 Comm-B MRAR vector verified against pyModeS TestBds44Decoder.
+  let bytes = @crc24.hex_to_bytes("A0001692185BD5CF400000DFC696").unwrap()
+  match @decoder.decode_commb_with_bds(bytes, "4,4") {
+    Some(
+      Bds44(
+        figure_of_merit~,
+        wind_speed_kt~,
+        wind_direction_deg~,
+        static_air_temp_c~,
+        static_pressure_hpa~,
+        turbulence~,
+        humidity_pct~,
+      ),
+    ) => {
+      assert_eq(figure_of_merit, 1)
+      assert_eq(wind_speed_kt, Some(22))
+      assert_true((wind_direction_deg.unwrap() - 344.53125).abs() < 0.05)
+      assert_true((static_air_temp_c - -48.75).abs() < 0.01)
+      assert_eq(static_pressure_hpa, None)
+      assert_eq(turbulence, None)
+      assert_eq(humidity_pct, None)
+    }
+    _ => fail("expected explicit Bds44 decode for golden MRAR vector")
+  }
+  // Unlabeled infer_commb keeps optional meteorological BDS 4,4 opt-in so it never hijacks BDS 4,0/5,0/6,0.
+  match @decoder.infer_commb(bytes) {
+    Bds44(..) => fail("default infer_commb must not auto-return Bds44")
+    _ => ()
+  }
+}
+
+///|
+test "comm-b bds 4,4 decodes pressure turbulence and humidity fields" {
+  let mb = pack_mb_bits(fn(set) {
+    set(1, 4, 1) // FOM = 1
+    set(5, 1, 1) // wind status
+    set(6, 9, 50) // wind speed = 50 kt
+    set(15, 9, 256) // wind direction = 256 * 180 / 256 = 180.0 deg
+    set(24, 1, 0) // temp sign +
+    set(25, 10, 48) // temp = +12.0 C
+    set(35, 1, 1) // static pressure status
+    set(36, 11, 1013) // 1013 hPa
+    set(47, 1, 1) // turbulence status
+    set(48, 2, 2) // moderate turbulence
+    set(50, 1, 1) // humidity status
+    set(51, 6, 32) // 32 * 100 / 64 = 50.0%
+  })
+  let frame = make_df20_mb_frame(0x780A12, mb)
+  match @decoder.decode_bds44(frame) {
+    Some(
+      Bds44(
+        figure_of_merit~,
+        wind_speed_kt~,
+        wind_direction_deg~,
+        static_air_temp_c~,
+        static_pressure_hpa~,
+        turbulence~,
+        humidity_pct~,
+      ),
+    ) => {
+      assert_eq(figure_of_merit, 1)
+      assert_eq(wind_speed_kt, Some(50))
+      assert_true((wind_direction_deg.unwrap() - 180.0).abs() < 0.01)
+      assert_true((static_air_temp_c - 12.0).abs() < 0.01)
+      assert_eq(static_pressure_hpa, Some(1013))
+      assert_eq(turbulence, Some(2))
+      assert_true((humidity_pct.unwrap() - 50.0).abs() < 0.01)
+    }
+    _ => fail("expected multi-field Bds44 decode")
+  }
+}
+
+///|
+test "comm-b bds 4,4 validator rejects out-of-range and status-mismatch frames" {
+  // FOM = 5 (> 4)
+  let bad_fom = make_df20_mb_frame(
+    0x780A12,
+    pack_mb_bits(fn(set) {
+      set(1, 4, 5)
+      set(5, 1, 1)
+      set(6, 9, 40)
+    }),
+  )
+  assert_eq(@decoder.decode_bds44(bad_fom), None)
+
+  // Wind speed = 251 (> 250 kt)
+  let bad_wind = make_df20_mb_frame(
+    0x780A12,
+    pack_mb_bits(fn(set) {
+      set(1, 4, 1)
+      set(5, 1, 1)
+      set(6, 9, 251)
+    }),
+  )
+  assert_eq(@decoder.decode_bds44(bad_wind), None)
+
+  // Temperature = +60.25 C (> 60 C) and -80.25 C (< -80 C)
+  let bad_hot = make_df20_mb_frame(
+    0x780A12,
+    pack_mb_bits(fn(set) {
+      set(1, 4, 1)
+      set(5, 1, 1)
+      set(6, 9, 50)
+      set(24, 1, 0)
+      set(25, 10, 241)
+    }),
+  )
+  assert_eq(@decoder.decode_bds44(bad_hot), None)
+
+  let bad_cold = make_df20_mb_frame(
+    0x780A12,
+    pack_mb_bits(fn(set) {
+      set(1, 4, 1)
+      set(5, 1, 1)
+      set(6, 9, 50)
+      set(24, 1, 1)
+      set(25, 10, 703)
+    }),
+  )
+  assert_eq(@decoder.decode_bds44(bad_cold), None)
+
+  // Pressure status = 0 with non-zero pressure bits
+  let bad_press = make_df20_mb_frame(
+    0x780A12,
+    pack_mb_bits(fn(set) {
+      set(1, 4, 1)
+      set(5, 1, 1)
+      set(6, 9, 50)
+      set(25, 10, 100)
+      set(36, 11, 1)
+    }),
+  )
+  assert_eq(@decoder.decode_bds44(bad_press), None)
+
+  // All-zero meteorological values despite FOM=1 and wind_status=1
+  let zero_meteo = make_df20_mb_frame(
+    0x780A12,
+    pack_mb_bits(fn(set) {
+      set(1, 4, 1)
+      set(5, 1, 1)
+    }),
+  )
+  assert_eq(@decoder.decode_bds44(zero_meteo), None)
+}

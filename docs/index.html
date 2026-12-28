@@ -1487,7 +1487,7 @@
 
     <div class="topbar-meta">
       <span class="meta-badge">v0.2.0</span>
-      <span>wasm-gc 103.5 KB</span>
+      <span>wasm-gc 104.5 KB</span>
       <span class="meta-sep" aria-hidden="true">|</span>
       <a class="meta-link" href="https://mooncakes.io/docs/lashvkb-boop/moonadsb" target="_blank" rel="noopener">mooncakes.io</a>
       <a class="meta-link" href="https://github.com/lashvkb-boop/moonadsb" target="_blank" rel="noopener">
@@ -1680,6 +1680,7 @@
               <button type="button" class="chip preset-hex" data-hex="A0001838200CC079E38C60000000">BDS 2,0 &middot; Ident</button>
               <button type="button" class="chip preset-hex" data-hex="A000183830A40205E06CB0000000">BDS 3,0 &middot; ACAS RA</button>
               <button type="button" class="chip preset-hex" data-hex="A0001838CA380031440000F40D53">BDS 4,0 &middot; Vertical Intent</button>
+              <button type="button" class="chip preset-hex" data-hex="A0001692185BD5CF400000DFC696" data-bds="4,4">BDS 4,4 &middot; Meteo (MRAR)</button>
             </div>
           </div>
 
@@ -1704,6 +1705,7 @@
                 <option value="2,0">Explicit BDS 2,0 (ID)</option>
                 <option value="3,0">Explicit BDS 3,0 (ACAS RA)</option>
                 <option value="4,0">Explicit BDS 4,0 (Vertical Intent)</option>
+                <option value="4,4">Explicit BDS 4,4 (Meteo MRAR)</option>
                 <option value="5,0">Explicit BDS 5,0 (Track &amp; Turn)</option>
                 <option value="6,0">Explicit BDS 6,0 (Heading &amp; Speed)</option>
               </select>
@@ -1894,13 +1896,13 @@
           </div>
           <div class="bench-hero-card">
             <span class="kpi-label">wasm-gc Release</span>
-            <div class="kpi-val">103.5 KB</div>
-            <span class="mono cell-muted" style="font-size:12px">106,014 bytes (moonc v1.0.0-rc3)</span>
+            <div class="kpi-val">104.5 KB</div>
+            <span class="mono cell-muted" style="font-size:12px">106,962 bytes (moonc v1.0.0-rc3)</span>
           </div>
           <div class="bench-hero-card">
             <span class="kpi-label">wasm Release</span>
-            <div class="kpi-val">105.1 KB</div>
-            <span class="mono cell-muted" style="font-size:12px">107,634 bytes &middot; 0 external deps</span>
+            <div class="kpi-val">106.4 KB</div>
+            <span class="mono cell-muted" style="font-size:12px">108,924 bytes &middot; 0 external deps</span>
           </div>
         </div>
 
@@ -2607,8 +2609,9 @@
       if (bdsMode !== "auto" && res.comm_b) {
         const cb = res.comm_b;
         if (cb.callsign) return cb.callsign;
-        if (cb.ra_summary) return cb.ra_summary;
+        if (cb.advisory_summary) return cb.advisory_summary;
         if (cb.mcp_alt_ft != null) return `MCP ${cb.mcp_alt_ft} ft`;
+        if (cb.wind_speed_kt != null && cb.static_air_temp_c != null) return `${cb.wind_speed_kt}kt · ${cb.static_air_temp_c}°C`;
         if (cb.ground_speed_kt != null) return `GS ${cb.ground_speed_kt} kt`;
         return `BDS ${bdsMode}`;
       }
@@ -2697,7 +2700,7 @@
         document.querySelectorAll(".preset-hex").forEach((c) => c.classList.remove("active"));
         b.classList.add("active");
         document.getElementById("hexInput").value = b.dataset.hex;
-        document.getElementById("selBdsMode").value = "auto";
+        document.getElementById("selBdsMode").value = b.dataset.bds || "auto";
         runDissect();
       });
     });
@@ -2781,8 +2784,8 @@
         elapsed_ms: Number(ms.toFixed(2)),
         throughput_frames_per_sec: fps,
         latency_us_per_frame: Number(usPerFrame),
-        wasm_gc_binary_bytes: 106014,
-        wasm_binary_bytes: 107634,
+        wasm_gc_binary_bytes: 106962,
+        wasm_binary_bytes: 108924,
         zero_dependencies: true,
       });
     }
