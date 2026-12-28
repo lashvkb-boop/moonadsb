@@ -9,46 +9,68 @@
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&family=Wix+Madefor+Display:wght@600&display=swap" rel="stylesheet" />
   <style>
     /* =====================================================================
-       MoonADSB Cockpit — Design Tokens (derived from Stitch DESIGN.md)
+       MoonADSB Studio — Neutral Obsidian Graphite + Emerald Accent Tokens
        ===================================================================== */
     :root {
-      /* Surfaces (deep naval slate cockpit, stepping up by luminance) */
-      --surface-lowest: #000000;
-      --surface: #000F21;
-      --surface-low: #00142A;
-      --surface-container: #001A34;
-      --surface-high: #00203E;
-      --surface-highest: #002749;
+      /* Surfaces (neutral carbon/zinc dark — zero heavy navy cast) */
+      --surface-lowest: #050506;
+      --surface: #09090B;
+      --surface-low: #101013;
+      --surface-container: #16161A;
+      --surface-high: #1D1D22;
+      --surface-highest: #27272E;
 
       /* Foreground & Hairline Outlines */
-      --on-surface: #D7E6FF;
-      --on-surface-variant: #8AADDC;
-      --outline: #5477A4;
-      --outline-variant: #244A73;
+      --on-surface: #F4F4F5;
+      --on-surface-variant: #A1A1AA;
+      --outline: rgba(255, 255, 255, 0.18);
+      --outline-variant: rgba(255, 255, 255, 0.08);
+      --row-divider: rgba(255, 255, 255, 0.06);
+      --overlay-bg: rgba(16, 16, 19, 0.9);
 
-      /* Brand & Accent */
-      --primary: #A5CCE5;
-      --on-primary: #1B4459;
-      --primary-container: #30576C;
-      --on-primary-container: #C5E8FF;
+      /* Primary CTA (crisp monochrome off-white) & Active Tab */
+      --primary: #FAFAFA;
+      --on-primary: #09090B;
+      --primary-hover: #E4E4E7;
+      --primary-container: #23232A;
+      --on-primary-container: #FAFAFA;
 
-      --secondary: #3CDDC7;
-      --on-secondary: #004941;
-      --secondary-container: #00443C;
-      --on-secondary-container: #2FD5C0;
+      /* Single Disciplined Instrument Accent (Aviation Emerald) */
+      --secondary: #34D399;
+      --on-secondary: #052E16;
+      --secondary-container: rgba(16, 185, 129, 0.14);
+      --on-secondary-container: #6EE7B7;
 
-      /* Semantic Statuses */
-      --success: #4AE176;
-      --success-container: #005321;
-      --on-success-container: #6BFF8F;
+      /* Semantic Statuses (low-saturation, high-legibility) */
+      --success: #22C55E;
+      --success-container: rgba(34, 197, 94, 0.14);
+      --on-success-container: #86EFAC;
 
-      --warning: #FFB95F;
-      --warning-container: #653E00;
-      --on-warning-container: #FFDDB8;
+      --warning: #F59E0B;
+      --warning-container: rgba(245, 158, 11, 0.12);
+      --on-warning-container: #FDE68A;
 
-      --error: #FF716A;
-      --error-container: #A80619;
-      --on-error-container: #FFB3AD;
+      --error: #F87171;
+      --error-container: rgba(239, 68, 68, 0.14);
+      --on-error-container: #FCA5A5;
+
+      /* Code / JSON Syntax Tokens */
+      --syn-key: #E4E4E7;
+      --syn-str: #34D399;
+      --syn-num: #FBBF24;
+      --syn-bool: #60A5FA;
+      --syn-null: #71717A;
+
+      /* Table & Alert Surface Tints */
+      --tint-err-card: rgba(239, 68, 68, 0.10);
+      --tint-warn-banner: rgba(245, 158, 11, 0.09);
+      --tint-err-banner: rgba(239, 68, 68, 0.11);
+      --tint-safe-banner: rgba(34, 197, 94, 0.08);
+      --tint-row-cpa: rgba(245, 158, 11, 0.07);
+      --tint-row-cpa-hover: rgba(245, 158, 11, 0.13);
+      --tint-row-emg: rgba(239, 68, 68, 0.10);
+      --tint-row-emg-hover: rgba(239, 68, 68, 0.16);
+      --icao-tint: #D4D4D8;
 
       /* Typography */
       --font-display: "Wix Madefor Display", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
@@ -81,6 +103,62 @@
       --ease-out: cubic-bezier(0.2, 0, 0, 1);
       --dur-fast: 100ms;
       --dur-panel: 180ms;
+    }
+
+    /* Optional Swiss Daylight Light Theme */
+    :root[data-theme="light"] {
+      --surface-lowest: #F4F4F5;
+      --surface: #FAFAFA;
+      --surface-low: #FFFFFF;
+      --surface-container: #F4F4F5;
+      --surface-high: #EBEBEF;
+      --surface-highest: #E4E4E7;
+
+      --on-surface: #09090B;
+      --on-surface-variant: #52525B;
+      --outline: rgba(9, 9, 11, 0.22);
+      --outline-variant: rgba(9, 9, 11, 0.10);
+      --row-divider: rgba(9, 9, 11, 0.07);
+      --overlay-bg: rgba(255, 255, 255, 0.92);
+
+      --primary: #18181B;
+      --on-primary: #FAFAFA;
+      --primary-hover: #27272A;
+      --primary-container: #18181B;
+      --on-primary-container: #FAFAFA;
+
+      --secondary: #059669;
+      --on-secondary: #FFFFFF;
+      --secondary-container: rgba(5, 150, 105, 0.12);
+      --on-secondary-container: #047857;
+
+      --success: #16A34A;
+      --success-container: rgba(22, 163, 74, 0.12);
+      --on-success-container: #15803D;
+
+      --warning: #D97706;
+      --warning-container: rgba(217, 119, 6, 0.12);
+      --on-warning-container: #92400E;
+
+      --error: #DC2626;
+      --error-container: rgba(220, 38, 38, 0.10);
+      --on-error-container: #991B1B;
+
+      --syn-key: #18181B;
+      --syn-str: #047857;
+      --syn-num: #B45309;
+      --syn-bool: #2563EB;
+      --syn-null: #71717A;
+
+      --tint-err-card: rgba(220, 38, 38, 0.06);
+      --tint-warn-banner: rgba(217, 119, 6, 0.08);
+      --tint-err-banner: rgba(220, 38, 38, 0.08);
+      --tint-safe-banner: rgba(22, 163, 74, 0.07);
+      --tint-row-cpa: rgba(217, 119, 6, 0.07);
+      --tint-row-cpa-hover: rgba(217, 119, 6, 0.12);
+      --tint-row-emg: rgba(220, 38, 38, 0.08);
+      --tint-row-emg-hover: rgba(220, 38, 38, 0.13);
+      --icao-tint: #3F3F46;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -268,7 +346,7 @@
     .tab-btn.active {
       background: var(--primary-container);
       color: var(--on-primary-container);
-      border-color: rgba(165, 204, 229, 0.22);
+      border-color: var(--outline-variant);
     }
 
     .topbar-meta {
@@ -488,9 +566,31 @@
     }
 
     .btn-primary:hover {
-      background: var(--on-primary-container);
-      border-color: var(--on-primary-container);
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
       color: var(--on-primary);
+    }
+
+    .theme-btn {
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+    }
+
+    .theme-btn:hover {
+      background: var(--surface-high);
+      color: var(--on-surface);
+      border-color: var(--outline);
     }
 
     .btn-danger {
@@ -645,7 +745,7 @@
     .scope-overlay {
       padding: 4px var(--space-2);
       border-radius: var(--radius-sm);
-      background: rgba(0, 20, 42, 0.92);
+      background: var(--overlay-bg);
       border: 1px solid var(--outline-variant);
       font-family: var(--font-mono);
       font-size: var(--text-xs);
@@ -697,7 +797,7 @@
       display: inline-block;
     }
 
-    .dot.track { background: var(--primary); }
+    .dot.track { background: var(--on-surface); }
     .dot.cpa { background: var(--warning); }
     .dot.emg { background: var(--error); }
 
@@ -727,8 +827,8 @@
     }
 
     .kpi-card.alert-active {
-      border-color: var(--error);
-      background: rgba(168, 6, 25, 0.22);
+      border-color: rgba(248, 113, 113, 0.55);
+      background: var(--tint-err-card);
     }
 
     .kpi-label {
@@ -767,20 +867,20 @@
       font-family: var(--font-mono);
       font-size: var(--text-xs);
       line-height: 1.5;
-      border: 1px solid var(--warning);
-      background: rgba(101, 62, 0, 0.24);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: var(--tint-warn-banner);
       color: var(--on-warning-container);
     }
 
     .alert-banner.critical {
-      border-color: var(--error);
-      background: rgba(168, 6, 25, 0.24);
+      border-color: rgba(248, 113, 113, 0.5);
+      background: var(--tint-err-banner);
       color: var(--on-error-container);
     }
 
     .alert-banner.safe {
-      border-color: rgba(74, 225, 118, 0.35);
-      background: rgba(0, 83, 33, 0.2);
+      border-color: rgba(34, 197, 94, 0.35);
+      background: var(--tint-safe-banner);
       color: var(--on-success-container);
     }
 
@@ -844,7 +944,7 @@
 
     td {
       padding: 9px var(--space-2);
-      border-bottom: 1px solid rgba(36, 74, 115, 0.55);
+      border-bottom: 1px solid var(--row-divider);
       color: var(--on-surface);
       white-space: nowrap;
     }
@@ -863,21 +963,21 @@
     }
 
     tbody tr.row-cpa {
-      background: rgba(101, 62, 0, 0.18);
+      background: var(--tint-row-cpa);
       box-shadow: inset 2px 0 0 var(--warning);
     }
 
     tbody tr.row-cpa:hover {
-      background: rgba(101, 62, 0, 0.3);
+      background: var(--tint-row-cpa-hover);
     }
 
     tbody tr.row-emg {
-      background: rgba(168, 6, 25, 0.25);
+      background: var(--tint-row-emg);
       box-shadow: inset 2px 0 0 var(--error);
     }
 
     tbody tr.row-emg:hover {
-      background: rgba(168, 6, 25, 0.36);
+      background: var(--tint-row-emg-hover);
     }
 
     tbody tr.row-selected {
@@ -919,7 +1019,7 @@
       font-weight: 500;
     }
 
-    .cell-icao { color: var(--primary); }
+    .cell-icao { color: var(--icao-tint); }
     .cell-cs { color: var(--on-surface); font-weight: 500; }
     .cell-muted { color: var(--on-surface-variant); }
     .cell-up { color: var(--secondary); }
@@ -974,7 +1074,7 @@
     }
 
     .hex-raw {
-      color: var(--primary);
+      color: var(--on-surface);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -1197,11 +1297,11 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .jk { color: var(--primary); }
-    .js { color: var(--secondary); }
-    .jn { color: var(--warning); }
-    .jb { color: var(--success); }
-    .jl { color: var(--on-surface-variant); }
+    .jk { color: var(--syn-key); }
+    .js { color: var(--syn-str); }
+    .jn { color: var(--syn-num); }
+    .jb { color: var(--syn-bool); }
+    .jl { color: var(--syn-null); }
 
     /* ---------- Benchmark ---------- */
     .bench-hero-row {
@@ -1396,6 +1496,12 @@
         </svg>
         <span>GitHub</span>
       </a>
+      <button id="btnTheme" type="button" class="theme-btn" title="Toggle Dark / Light theme" aria-label="Toggle Dark or Light theme">
+        <svg id="themeIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+        </svg>
+      </button>
     </div>
   </header>
 
@@ -1407,7 +1513,7 @@
         <div class="panel">
           <div class="panel-header">
             <div class="panel-title-wrap">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3CDDC7" stroke-width="1.5" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--secondary)" stroke-width="1.5" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v4m0 12v4M2 12h4m12 0h4" />
                 <circle cx="12" cy="12" r="7" />
               </svg>
@@ -1649,7 +1755,7 @@
           <div class="json-well">
             <div class="panel-header divider-bottom">
               <div class="panel-title-wrap">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A5CCE5" stroke-width="1.5" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--on-surface-variant)" stroke-width="1.5" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l-3 3 3 3M16 9l3 3-3 3M13 7l-2 10" />
                 </svg>
                 <h3 class="panel-title">Structured Frame Dissection (JSON)</h3>
@@ -1885,23 +1991,67 @@
     const canvas = document.getElementById("radarCanvas");
     const ctx = canvas.getContext("2d");
 
-    const SCOPE_COLORS = {
-      bg: "#000000",
-      ring: "#152C44",
-      ringLabel: "#5477A4",
-      axis: "#1A3654",
-      sweepFill: "rgba(60, 221, 199, 0.14)",
-      sweepLine: "#3CDDC7",
-      receiver: "#3CDDC7",
-      track: "#A5CCE5",
-      trackText: "#D7E6FF",
-      trail: "rgba(165, 204, 229, 0.36)",
-      cpa: "#FFB95F",
-      loss: "#FF716A",
-      emg: "#FF716A",
-      emgTrail: "rgba(255, 113, 106, 0.55)",
-      muted: "#8AADDC",
+    const SCOPE_THEMES = {
+      dark: {
+        bg: "#050506",
+        ring: "rgba(255, 255, 255, 0.075)",
+        ringLabel: "#52525B",
+        axis: "rgba(255, 255, 255, 0.085)",
+        sweepFill: "rgba(16, 185, 129, 0.11)",
+        sweepLine: "#10B981",
+        receiver: "#34D399",
+        track: "#F4F4F5",
+        trackText: "#FAFAFA",
+        trail: "rgba(244, 244, 245, 0.28)",
+        cpa: "#F59E0B",
+        loss: "#F87171",
+        emg: "#F87171",
+        emgRing: "rgba(248, 113, 113, 0.72)",
+        emgTrail: "rgba(248, 113, 113, 0.55)",
+        muted: "#A1A1AA",
+        leader: "rgba(255, 255, 255, 0.22)",
+        plate: "rgba(9, 9, 11, 0.86)",
+        cpaPlate: "rgba(9, 9, 11, 0.94)",
+      },
+      light: {
+        bg: "#F4F4F5",
+        ring: "rgba(9, 9, 11, 0.10)",
+        ringLabel: "#71717A",
+        axis: "rgba(9, 9, 11, 0.10)",
+        sweepFill: "rgba(5, 150, 105, 0.10)",
+        sweepLine: "#059669",
+        receiver: "#059669",
+        track: "#18181B",
+        trackText: "#09090B",
+        trail: "rgba(24, 24, 27, 0.28)",
+        cpa: "#D97706",
+        loss: "#DC2626",
+        emg: "#DC2626",
+        emgRing: "rgba(220, 38, 38, 0.65)",
+        emgTrail: "rgba(220, 38, 38, 0.48)",
+        muted: "#52525B",
+        leader: "rgba(9, 9, 11, 0.25)",
+        plate: "rgba(255, 255, 255, 0.88)",
+        cpaPlate: "rgba(255, 255, 255, 0.96)",
+      },
     };
+    let currentTheme = (localStorage.getItem("moonadsb-theme") === "light") ? "light" : "dark";
+    function getScopeColors() { return SCOPE_THEMES[currentTheme]; }
+    function applyTheme(theme) {
+      currentTheme = theme === "light" ? "light" : "dark";
+      document.documentElement.dataset.theme = currentTheme;
+      try { localStorage.setItem("moonadsb-theme", currentTheme); } catch (_) {}
+      const icon = document.getElementById("themeIcon");
+      if (icon) {
+        icon.innerHTML = currentTheme === "light"
+          ? '<path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />'
+          : '<circle cx="12" cy="12" r="4" /><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />';
+      }
+      if (typeof renderRadar === "function" && latestSnapshot) renderRadar();
+    }
+    document.getElementById("btnTheme").addEventListener("click", () => {
+      applyTheme(currentTheme === "dark" ? "light" : "dark");
+    });
 
     let simTime = 0.0;
     let running = false;
@@ -1943,6 +2093,7 @@
     }
 
     function renderRadar() {
+      const SCOPE_COLORS = getScopeColors();
       const w = canvasCssSize;
       const h = canvasCssSize;
       const cx = w / 2;
@@ -2070,7 +2221,7 @@
           const bx0 = Math.max(8, Math.min(w - tw - 8, mx - tw / 2));
           const by0 = Math.max(8, Math.min(h - th - 8, my - th / 2));
 
-          ctx.fillStyle = "rgba(0, 15, 33, 0.92)";
+          ctx.fillStyle = SCOPE_COLORS.cpaPlate;
           ctx.strokeStyle = lineColor;
           ctx.lineWidth = 1;
           ctx.beginPath();
@@ -2124,7 +2275,7 @@
 
         // Emergency beacon ring
         if (isEmg) {
-          ctx.strokeStyle = "rgba(255, 113, 106, 0.78)";
+          ctx.strokeStyle = SCOPE_COLORS.emgRing;
           ctx.lineWidth = 1.25;
           ctx.beginPath();
           ctx.arc(x, y, 11, 0, Math.PI * 2);
@@ -2201,15 +2352,15 @@
         // Thin ATC leader line from chevron to datablock edge
         const anchorX = chosen.x + chosen.w / 2 > x ? chosen.x : chosen.x + chosen.w;
         const anchorY = chosen.y + chosen.h / 2;
-        ctx.strokeStyle = "rgba(84, 119, 164, 0.55)";
+        ctx.strokeStyle = SCOPE_COLORS.leader;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(x, y);
         ctx.lineTo(anchorX, anchorY);
         ctx.stroke();
 
-        // Subtle dark plate behind datablock for legibility over range rings
-        ctx.fillStyle = "rgba(0, 12, 26, 0.78)";
+        // Subtle backing plate behind datablock for legibility over range rings
+        ctx.fillStyle = SCOPE_COLORS.plate;
         ctx.fillRect(chosen.x, chosen.y, chosen.w, chosen.h);
 
         ctx.textAlign = "left";
@@ -2444,6 +2595,7 @@
       renderRadar();
     });
     resizeCanvas();
+    applyTheme(currentTheme);
     stepSimulation(5.0);
     stepSimulation(5.0);
     requestAnimationFrame(animateSweep);
