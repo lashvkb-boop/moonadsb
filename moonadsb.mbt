@@ -21,7 +21,7 @@ pub fn dissect_frame_json(hex : String, enable_fec~ : Bool = true) -> String {
 
 ///|
 /// Decode an explicit Mode-S Comm-B BDS register
-/// (`"1,7"`, `"2,0"`, `"3,0"`, `"4,0"`, `"4,4"`, `"4,5"`, `"5,0"`, or `"6,0"`)
+/// (`"1,0"`, `"1,7"`, `"2,0"`, `"3,0"`, `"4,0"`, `"4,4"`, `"4,5"`, `"5,0"`, or `"6,0"`)
 /// from a 14-byte DF20/DF21 hexadecimal or AVR line.
 pub fn decode_commb_hex(hex : String, bds : String) -> @decoder.CommBMessage? {
   match @crc24.hex_to_bytes(hex) {

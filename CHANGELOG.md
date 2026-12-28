@@ -8,6 +8,7 @@ All notable changes to `lashvkb-boop/moonadsb` are documented in this file.
 - **Protocol Coverage**:
   - `TC 28 Subtype 2` (1090ES ACAS RA broadcast, BDS 6,1) reusing `decode_bds30` validation guards.
   - `Comm-B BDS 4,4` (MRAR meteorological air report: wind speed/direction, static air temperature, static pressure, turbulence, humidity) via explicit `decode_bds44` / `decode_commb_with_bds(..., "4,4")` with ICAO range and status guards.
+  - `Comm-B BDS 1,0` (Data Link Capability Report with `0x10` header, reserved-bit and OVC/subnetwork checks, auto-inferred on Phase 1 fast path), completing all 9 standard Mode-S Comm-B registers (`1,0 / 1,7 / 2,0 / 3,0 / 4,0 / 4,4 / 4,5 / 5,0 / 6,0`).
   - `Comm-B BDS 1,7` (Common Usage GICB 24-register capability bitmap, auto-inferred on Phase 1 fast path) and `Comm-B BDS 4,5` (MHR meteorological hazard report: turbulence, wind shear, microburst, icing, wake vortex, status-gated temperature, static pressure, radio height, rejecting BDS 1,7-shaped payloads).
   - `TC 23 Subtype 7` (1090-WP-15-20 test message 13-bit Mode-A squawk) with tracker emergency classification.
   - `TC 31` (Aircraft Operational Status) version-gated `HRD`, `NIC_baro`, and `SIL_supplement` fields, plus rejection of reserved subtypes `2..7`.

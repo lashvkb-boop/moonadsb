@@ -119,7 +119,7 @@ test "examples/sample_capture.avr lines decode cleanly with FEC and Comm-B BDS 4
     }
     None => fail("decode_commb_hex failed for BDS 4,5 MHR")
   }
-  match @moonadsb.decode_commb_hex("A0001838FF81C300000000000000", "1,7") {
+  match @moonadsb.decode_commb_hex("A0000638FA81C10000000081A92F", "1,7") {
     Some(msg) => {
       let js = @tracker.commb_to_json(msg)
       assert_true(js.contains("\"bds\":\"1,7\""))
@@ -127,6 +127,15 @@ test "examples/sample_capture.avr lines decode cleanly with FEC and Comm-B BDS 4
       assert_true(js.contains("\"6,0\""))
     }
     None => fail("decode_commb_hex failed for BDS 1,7 GICB")
+  }
+  match @moonadsb.decode_commb_hex("A800178D10010080F50000D5893C", "1,0") {
+    Some(msg) => {
+      let js = @tracker.commb_to_json(msg)
+      assert_true(js.contains("\"bds\":\"1,0\""))
+      assert_true(js.contains("\"acas_operational\":true"))
+      assert_true(js.contains("\"acas_rtca_version\":1"))
+    }
+    None => fail("decode_commb_hex failed for BDS 1,0 Data Link")
   }
 }
 

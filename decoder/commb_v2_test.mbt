@@ -438,3 +438,76 @@ test "comm-b bds 4,5 multi-hazard decode and validator guards" {
   )
   assert_eq(@decoder.decode_bds45(bad_temp_gate), None)
 }
+
+///|
+test "comm-b bds 1,0 golden df21 capture decode and validator guards" {
+  // Real ICAO DF21 Comm-B Data Link Capability Report verified against pyModeS TestBds10Decoder.
+  let frame = @decoder.decode_hex(
+    "A800178D10010080F50000D5893C",
+    enable_fec=false,
+  ).unwrap()
+  assert_eq(frame.downlink_format, 21)
+  match frame.payload {
+    CommBIdentity(
+      comm_b=Bds10(
+        continuation_flag=false,
+        overlay_command_capability=false,
+        acas_operational=true,
+        mode_s_subnetwork_version=0,
+        transponder_level5=false,
+        mode_s_specific_services=true,
+        uplink_elm_throughput=0,
+        downlink_elm_throughput=0,
+        aircraft_id_capability=true,
+        squitter_capability=true,
+        surveillance_id_code=true,
+        common_usage_gicb_capability=true,
+        acas_hybrid_surveillance=false,
+        acas_ra_active=true,
+        acas_rtca_version=1,
+        dte_status=0,
+      ),
+      ..
+    ) => ()
+    _ => fail("expected DF21 CommBIdentity with Bds10")
+  }
+
+  // Non-zero reserved bit 10 (0-based bit 9) must be rejected
+  let bad_res = make_df20_mb_frame(0x780A12, [
+    0x10, 0x41, 0x00, 0x80, 0xF5, 0x00, 0x00,
+  ])
+  assert_eq(@decoder.decode_bds10(bad_res), None)
+
+  // OVC=1 with subnetwork version < 5 must be rejected
+  let bad_ovc = make_df20_mb_frame(0x780A12, [
+    0x10, 0x03, 0x04, 0x80, 0xF5, 0x00, 0x00,
+  ])
+  assert_eq(@decoder.decode_bds10(bad_ovc), None)
+
+  // OVC=0 with subnetwork version > 4 must be rejected
+  let bad_sub = make_df20_mb_frame(0x780A12, [
+    0x10, 0x01, 0x0A, 0x80, 0xF5, 0x00, 0x00,
+  ])
+  assert_eq(@decoder.decode_bds10(bad_sub), None)
+}
+
+///|
+test "comm-b bds 1,7 real live df20 capture vector" {
+  // Real DF20 GICB capture verified against pyModeS TestBds17Decoder.
+  let frame = @decoder.decode_hex(
+    "A0000638FA81C10000000081A92F",
+    enable_fec=false,
+  ).unwrap()
+  assert_eq(frame.downlink_format, 20)
+  match frame.payload {
+    CommBAltitude(comm_b=Bds17(supported_bds~), ..) => {
+      assert_true(supported_bds.contains("0,5"))
+      assert_true(supported_bds.contains("2,0"))
+      assert_true(supported_bds.contains("4,0"))
+      assert_true(supported_bds.contains("5,0"))
+      assert_true(supported_bds.contains("6,0"))
+      assert_false(supported_bds.contains("0,A"))
+    }
+    _ => fail("expected CommBAltitude with Bds17")
+  }
+}

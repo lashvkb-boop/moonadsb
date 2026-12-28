@@ -42,6 +42,48 @@ fn is_valid_bds20_char_code(code : Int32) -> Bool {
 }
 
 ///|
+/// Decode Mode-S Comm-B register BDS 1,0 (Data Link Capability Report,
+/// ICAO Doc 9871 Table A-2-16) from a 14-byte DF20/DF21 frame.
+/// Requires BDS ID byte `0x10`, reserved bits 10..14 zero, and OVC/subnetwork consistency.
+pub fn decode_bds10(bytes : Array[Int32]) -> CommBMessage? {
+  if bytes.length() != 14 || is_mb_all_zero(bytes) {
+    return None
+  }
+  if (bytes[4] & 0xFF) != 0x10 {
+    return None
+  }
+  // Reserved bits 10..14 (1-based) must be zero.
+  if mb_bits(bytes, 10, 5) != 0 {
+    return None
+  }
+  let ovc = mb_bit(bytes, 15)
+  let subnet = mb_bits(bytes, 17, 7)
+  if (ovc == 1 && subnet < 5) || (ovc == 0 && subnet > 4) {
+    return None
+  }
+  Some(
+    Bds10(
+      continuation_flag=mb_bit(bytes, 9) == 1,
+      overlay_command_capability=ovc == 1,
+      acas_operational=mb_bit(bytes, 16) == 1,
+      mode_s_subnetwork_version=subnet,
+      transponder_level5=mb_bit(bytes, 24) == 1,
+      mode_s_specific_services=mb_bit(bytes, 25) == 1,
+      uplink_elm_throughput=mb_bits(bytes, 26, 3),
+      downlink_elm_throughput=mb_bits(bytes, 29, 4),
+      aircraft_id_capability=mb_bit(bytes, 33) == 1,
+      squitter_capability=mb_bit(bytes, 34) == 1,
+      surveillance_id_code=mb_bit(bytes, 35) == 1,
+      common_usage_gicb_capability=mb_bit(bytes, 36) == 1,
+      acas_hybrid_surveillance=mb_bit(bytes, 37) == 1,
+      acas_ra_active=mb_bit(bytes, 38) == 1,
+      acas_rtca_version=mb_bits(bytes, 39, 2),
+      dte_status=mb_bits(bytes, 41, 16),
+    ),
+  )
+}
+
+///|
 /// ICAO Doc 9871 Table A-2-25: 24-bit Common Usage GICB capability bitmap for BDS 1,7.
 let bds17_capability_codes : Array[String] = [
   "0,5", "0,6", "0,7", "0,8", "0,9", "0,A", "2,0", "2,1", "4,0", "4,1", "4,2", "4,3",
@@ -643,12 +685,13 @@ pub fn decode_bds60(bytes : Array[Int32]) -> CommBMessage? {
 
 ///|
 /// Decode a Comm-B MB payload using an explicitly specified BDS code
-/// (`"1,7"`, `"2,0"`, `"3,0"`, `"4,0"`, `"4,4"`, `"4,5"`, `"5,0"`, or `"6,0"`).
+/// (`"1,0"`, `"1,7"`, `"2,0"`, `"3,0"`, `"4,0"`, `"4,4"`, `"4,5"`, `"5,0"`, or `"6,0"`).
 pub fn decode_commb_with_bds(
   bytes : Array[Int32],
   bds : String,
 ) -> CommBMessage? {
   match bds.trim().to_owned() {
+    "1,0" | "10" | "BDS10" => decode_bds10(bytes)
     "1,7" | "17" | "BDS17" => decode_bds17(bytes)
     "2,0" | "20" | "BDS20" => decode_bds20(bytes)
     "3,0" | "30" | "BDS30" => decode_bds30(bytes)
@@ -852,6 +895,10 @@ pub fn infer_commb_with_state(
 ) -> CommBMessage {
   if bytes.length() != 14 || is_mb_all_zero(bytes) {
     return UnknownCommB
+  }
+  match decode_bds10(bytes) {
+    Some(m) => return m
+    None => ()
   }
   match decode_bds20(bytes) {
     Some(m) => return m

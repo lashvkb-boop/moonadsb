@@ -163,6 +163,25 @@ pub(all) enum TargetAltSource {
 /// Decoded Mode-S Comm-B (DF20 / DF21) 56-bit MB register payload.
 #derive(Eq, Debug)
 pub(all) enum CommBMessage {
+  /// BDS 1,0: Data Link Capability Report (ICAO Doc 9871 Table A-2-16).
+  Bds10(
+    continuation_flag~ : Bool,
+    overlay_command_capability~ : Bool,
+    acas_operational~ : Bool,
+    mode_s_subnetwork_version~ : Int32,
+    transponder_level5~ : Bool,
+    mode_s_specific_services~ : Bool,
+    uplink_elm_throughput~ : Int32,
+    downlink_elm_throughput~ : Int32,
+    aircraft_id_capability~ : Bool,
+    squitter_capability~ : Bool,
+    surveillance_id_code~ : Bool,
+    common_usage_gicb_capability~ : Bool,
+    acas_hybrid_surveillance~ : Bool,
+    acas_ra_active~ : Bool,
+    acas_rtca_version~ : Int32,
+    dte_status~ : Int32,
+  )
   /// BDS 1,7: Common Usage GICB Capability Report (ICAO Doc 9871 Table A-2-25).
   Bds17(supported_bds~ : Array[String])
   /// BDS 2,0: Aircraft Identification (8-character ICAO callsign, Doc 9871 Table A-2-32).

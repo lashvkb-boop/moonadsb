@@ -321,6 +321,64 @@ fn commb_message_json(msg : @decoder.CommBMessage) -> String {
   let sb = StringBuilder()
   sb.write_char('{')
   match msg {
+    Bds10(
+      continuation_flag~,
+      overlay_command_capability~,
+      acas_operational~,
+      mode_s_subnetwork_version~,
+      transponder_level5~,
+      mode_s_specific_services~,
+      uplink_elm_throughput~,
+      downlink_elm_throughput~,
+      aircraft_id_capability~,
+      squitter_capability~,
+      surveillance_id_code~,
+      common_usage_gicb_capability~,
+      acas_hybrid_surveillance~,
+      acas_ra_active~,
+      acas_rtca_version~,
+      dte_status~,
+    ) => {
+      sb.write_string("\"bds\":\"1,0\"")
+      sb.write_string(",\"continuation_flag\":")
+      sb.write_string(if continuation_flag { "true" } else { "false" })
+      sb.write_string(",\"overlay_command_capability\":")
+      sb.write_string(if overlay_command_capability { "true" } else { "false" })
+      sb.write_string(",\"acas_operational\":")
+      sb.write_string(if acas_operational { "true" } else { "false" })
+      sb.write_string(",\"mode_s_subnetwork_version\":")
+      sb.write_string(mode_s_subnetwork_version.to_string())
+      sb.write_string(",\"transponder_level5\":")
+      sb.write_string(if transponder_level5 { "true" } else { "false" })
+      sb.write_string(",\"mode_s_specific_services\":")
+      sb.write_string(if mode_s_specific_services { "true" } else { "false" })
+      sb.write_string(",\"uplink_elm_throughput\":")
+      sb.write_string(uplink_elm_throughput.to_string())
+      sb.write_string(",\"downlink_elm_throughput\":")
+      sb.write_string(downlink_elm_throughput.to_string())
+      sb.write_string(",\"aircraft_id_capability\":")
+      sb.write_string(if aircraft_id_capability { "true" } else { "false" })
+      sb.write_string(",\"squitter_capability\":")
+      sb.write_string(if squitter_capability { "true" } else { "false" })
+      sb.write_string(",\"surveillance_id_code\":")
+      sb.write_string(if surveillance_id_code { "true" } else { "false" })
+      sb.write_string(",\"common_usage_gicb_capability\":")
+      sb.write_string(
+        if common_usage_gicb_capability {
+          "true"
+        } else {
+          "false"
+        },
+      )
+      sb.write_string(",\"acas_hybrid_surveillance\":")
+      sb.write_string(if acas_hybrid_surveillance { "true" } else { "false" })
+      sb.write_string(",\"acas_ra_active\":")
+      sb.write_string(if acas_ra_active { "true" } else { "false" })
+      sb.write_string(",\"acas_rtca_version\":")
+      sb.write_string(acas_rtca_version.to_string())
+      sb.write_string(",\"dte_status\":")
+      sb.write_string(dte_status.to_string())
+    }
     Bds17(supported_bds~) => {
       sb.write_string("\"bds\":\"1,7\",\"supported_bds\":[")
       for i = 0; i < supported_bds.length(); i = i + 1 {
@@ -515,7 +573,7 @@ fn commb_message_json(msg : @decoder.CommBMessage) -> String {
 }
 
 ///|
-/// Serialize a decoded Mode-S Comm-B register payload (`BDS 1,7 / 2,0 / 3,0 / 4,0 / 4,4 / 4,5 / 5,0 / 6,0`) to JSON.
+/// Serialize a decoded Mode-S Comm-B register payload (`BDS 1,0 / 1,7 / 2,0 / 3,0 / 4,0 / 4,4 / 4,5 / 5,0 / 6,0`) to JSON.
 pub fn commb_to_json(msg : @decoder.CommBMessage) -> String {
   commb_message_json(msg)
 }

@@ -12,6 +12,8 @@ pub fn decode_ac13_altitude(Int32) -> Int32?
 
 pub fn decode_adsb_me(Array[Int32]) -> AdsbMessage
 
+pub fn decode_bds10(Array[Int32]) -> CommBMessage?
+
 pub fn decode_bds17(Array[Int32]) -> CommBMessage?
 
 pub fn decode_bds20(Array[Int32]) -> CommBMessage?
@@ -85,6 +87,7 @@ pub(all) enum AltitudeKind {
 
 #derive(Eq, @debug.Debug)
 pub(all) enum CommBMessage {
+  Bds10(continuation_flag~ : Bool, overlay_command_capability~ : Bool, acas_operational~ : Bool, mode_s_subnetwork_version~ : Int32, transponder_level5~ : Bool, mode_s_specific_services~ : Bool, uplink_elm_throughput~ : Int32, downlink_elm_throughput~ : Int32, aircraft_id_capability~ : Bool, squitter_capability~ : Bool, surveillance_id_code~ : Bool, common_usage_gicb_capability~ : Bool, acas_hybrid_surveillance~ : Bool, acas_ra_active~ : Bool, acas_rtca_version~ : Int32, dte_status~ : Int32)
   Bds17(supported_bds~ : Array[String])
   Bds20(callsign~ : String)
   Bds30(ara_bits~ : Int32, corrective~ : Bool, downward_sense~ : Bool, increased_rate~ : Bool, sense_reversal~ : Bool, altitude_crossing~ : Bool, positive~ : Bool, rac_bits~ : Int32, ra_terminated~ : Bool, multiple_threat~ : Bool, threat_type~ : Int32, threat_icao24~ : Int32?, threat_range_nm~ : Double?, threat_bearing_deg~ : Int32?, advisory_summary~ : String)
