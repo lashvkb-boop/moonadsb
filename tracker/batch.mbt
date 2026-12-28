@@ -52,7 +52,17 @@ pub fn AirspaceTracker::ingest_capture_text(
       match @crc24.parse_avr_line(line) {
         Some(rf) => {
           let ts = match rf.timestamp_us {
-            Some(us) => if us > 0L { us / 1000L } else { cur_ms }
+            Some(us) =>
+              if us > 0L {
+                let ms = us / 1000L
+                // Keep synthetic stream clock aligned when plain AVR follows MLAT-AVR lines
+                if ms > cur_ms {
+                  cur_ms = ms
+                }
+                ms
+              } else {
+                cur_ms
+              }
             None => cur_ms
           }
           self.stats.total_frames += 1

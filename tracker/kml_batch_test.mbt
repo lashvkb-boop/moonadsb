@@ -158,3 +158,25 @@ test "kml clamps ground tracks, exports conflict links, and escapes xml" {
   assert_true(kml.contains("<styleUrl>#conflictLink</styleUrl>"))
   assert_true(kml.contains("LOSS_OF_SEPARATION: CCA101 vs CSN202"))
 }
+
+///|
+test "batch capture syncs clock across mixed MLAT-AVR and plain AVR lines" {
+  let tr = @tracker.AirspaceTracker::new()
+  // 15,000 ms * 12,000 ticks/ms = 180,000,000 ticks = 0x00000ABA9500
+  // Delayed 14,000 ms = 168,000,000 ticks = 0x00000A037A00
+  let mixed =
+    #|@00000ABA95008D40621D58C382D690C8AC2863A7;
+    #|*8D40621D58C386435CC412692AD6;
+    #|@00000A037A008D40621D58C382D690C8AC2863A7;
+  let rep = tr.ingest_capture_text(mixed, base_ms=0L, step_ms=100L)
+  assert_eq(rep.frames_ingested, 3)
+  assert_eq(rep.skipped_lines, 0)
+  // Stale delayed even frame at 14,000 ms must not overwrite the 15,000 ms slot or re-solve
+  assert_eq(tr.stats.cpr_global_fixes, 1)
+
+  let ac = tr.get_aircraft(0x40621D).unwrap()
+  assert_eq(ac.last_seen_ms, 15100L)
+  let pos = ac.position.unwrap()
+  assert_true((pos.lat - 52.2657).abs() < 0.01)
+  assert_true((pos.lon - 3.919).abs() < 0.02)
+}

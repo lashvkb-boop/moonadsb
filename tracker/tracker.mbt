@@ -102,14 +102,20 @@ fn AirspaceTracker::get_or_create(
   self : AirspaceTracker,
   icao24 : Int32,
   now_ms : Int64,
+  country~ : String = "",
 ) -> AircraftState {
   match self.aircraft.get(icao24) {
     Some(st) => st
     None => {
+      let resolved_country = if country.length() > 0 {
+        country
+      } else {
+        @icao.country_name(icao24)
+      }
       let st : AircraftState = {
         icao24,
         icao24_hex: @icao.format_icao24(icao24),
-        country: @icao.country_name(icao24),
+        country: resolved_country,
         callsign: None,
         category: @decoder.AircraftCategory::NoInfo,
         position: None,
@@ -189,6 +195,12 @@ fn AirspaceTracker::update_cpr(
   surface : Bool,
   now_ms : Int64,
 ) -> Unit {
+  // Ignore stale out-of-order CPR frames older than the cached slot of the same parity
+  let existing = if odd { st.cpr_odd } else { st.cpr_even }
+  match existing {
+    Some(prev) => if now_ms < prev.timestamp_ms { return }
+    None => ()
+  }
   let slot : CprSlot = { lat_cpr, lon_cpr, timestamp_ms: now_ms, surface, }
   if odd {
     st.cpr_odd = Some(slot)
@@ -479,7 +491,7 @@ pub fn AirspaceTracker::ingest_decoded(
   if frame.fec_corrected_bit is Some(_) {
     self.stats.fec_recovered_frames += 1
   }
-  let st = self.get_or_create(frame.icao24, now_ms)
+  let st = self.get_or_create(frame.icao24, now_ms, country=frame.country)
   st.message_count += 1
   match frame.payload {
     ExtendedSquitter(capability~, message~) => {
@@ -522,7 +534,9 @@ pub fn AirspaceTracker::ingest_decoded(
     AllCallReply(capability~) => apply_capability(st, capability)
     OtherDownlink(..) => ()
   }
-  st.last_seen_ms = now_ms
+  if now_ms > st.last_seen_ms {
+    st.last_seen_ms = now_ms
+  }
   st
 }
 
@@ -690,7 +704,9 @@ pub fn AirspaceTracker::ingest_sbs1_line(
       None => ()
     }
   }
-  st.last_seen_ms = now_ms
+  if now_ms > st.last_seen_ms {
+    st.last_seen_ms = now_ms
+  }
   true
 }
 

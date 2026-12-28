@@ -313,3 +313,23 @@ test "tracker ingests TC 23 Subtype 7 squawk and preserves squawk when empty" {
   let _ = tr.ingest_hex(@crc24.bytes_to_hex(empty), 2000L).unwrap()
   assert_eq(tr.get_aircraft(0x780D22).unwrap().squawk, Some("7600"))
 }
+
+///|
+test "tracker preserves DF18 Non-ICAO country and monotonic last_seen_ms" {
+  let tr = @tracker.AirspaceTracker::new()
+
+  // DF18 CF=5 (TIS-B non-ICAO track address 0x780123 would otherwise map to China)
+  let df18_non_icao = @crc24.crc24_stamp(
+    @crc24.hex_to_bytes("95780123202CC371C32CE0000000").unwrap(),
+  )
+  let _ = tr.ingest_hex(@crc24.bytes_to_hex(df18_non_icao), 50000L).unwrap()
+  let ac = tr.get_aircraft(0x780123).unwrap()
+  assert_eq(ac.country, "Non-ICAO")
+  assert_eq(ac.last_seen_ms, 50000L)
+
+  // Delayed out-of-order frame at t=5000ms must not roll last_seen_ms backwards
+  let _ = tr.ingest_hex(@crc24.bytes_to_hex(df18_non_icao), 5000L).unwrap()
+  assert_eq(tr.get_aircraft(0x780123).unwrap().last_seen_ms, 50000L)
+  assert_eq(tr.prune_stale(70000L, 30000L), 0)
+  assert_eq(tr.aircraft_count(), 1)
+}
