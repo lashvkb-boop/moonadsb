@@ -239,6 +239,7 @@
       <span class="pill green">v0.2.0</span>
       <span class="pill">wasm-gc 103.5 KB</span>
       <span class="pill">ICAO Doc 9871</span>
+      <a class="pill" href="https://mooncakes.io/docs/lashvkb-boop/moonadsb" target="_blank">mooncakes.io</a>
       <a class="pill" href="https://github.com/lashvkb-boop/moonadsb" target="_blank">GitHub</a>
     </div>
   </header>
@@ -813,7 +814,7 @@
       const usPerFrame = ((ms * 1000.0) / ok).toFixed(2);
       document.getElementById("benchResult").textContent = `${fps.toLocaleString()} frames/sec`;
       document.getElementById("benchDetail").textContent = JSON.stringify({
-        engine: "lashvkb/moonadsb v0.2.0 (Pure MoonBit -> JS ESM Release)",
+        engine: "lashvkb-boop/moonadsb v0.2.0 (Pure MoonBit -> JS ESM Release)",
         frames_decoded: ok,
         elapsed_ms: Number(ms.toFixed(2)),
         throughput_frames_per_sec: fps,

@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "lashvkb/moonadsb/icao"
+package "lashvkb-boop/moonadsb/icao"
 
 import {
   "moonbitlang/core/debug",

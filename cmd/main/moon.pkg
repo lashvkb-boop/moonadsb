@@ -1,7 +1,7 @@
 import {
-  "lashvkb/moonadsb",
-  "lashvkb/moonadsb/crc24",
-  "lashvkb/moonadsb/cpr",
+  "lashvkb-boop/moonadsb",
+  "lashvkb-boop/moonadsb/crc24",
+  "lashvkb-boop/moonadsb/cpr",
 }
 
 supported_targets = "all"

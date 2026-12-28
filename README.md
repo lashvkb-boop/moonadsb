@@ -6,6 +6,7 @@
 一个用纯 MoonBit 写的 1090MHz Mode-S / ADS-B 报文解析、流式分帧与航迹追踪库，零外部依赖，可直接编译到 `js`、`wasm-gc` 与 `wasm`。
 
 - 在线试玩 / Playground：<https://lashvkb-boop.github.io/moonadsb/>
+- Package Registry：[`lashvkb-boop/moonadsb` on mooncakes.io](https://mooncakes.io/docs/lashvkb-boop/moonadsb)
 - 协议实现笔记与坑点取舍：[`docs/PROTOCOL_NOTES.md`](docs/PROTOCOL_NOTES.md)
 - 本地测试抓包样本：[`examples/`](examples/) · 变更记录：[`CHANGELOG.md`](CHANGELOG.md)
 
@@ -22,7 +23,7 @@
 ## 模块划分
 
 ```text
-lashvkb/moonadsb
+lashvkb-boop/moonadsb
 ├── crc24/      Hex/AVR/MLAT 拆行、Mode-S Beast 二进制流状态机、查表法 CRC-24 与 56/112-bit 单比特 FEC
 ├── icao/       ICAO 24-bit 国籍号段二分查表、6-bit 呼号编解码、Mode-A 应答机编码与 7500/7600/7700 识别
 ├── cpr/        DO-260B 58 项 NL(lat) 静态查表、空中/地面 Global 与 Local CPR 编解码、球面距离/方位计算
@@ -47,9 +48,22 @@ lashvkb/moonadsb
 
 ---
 
-## 快速上手
+## 安装与快速上手
+
+### 作为依赖安装（mooncakes.io）
 
 ```bash
+moon add lashvkb-boop/moonadsb
+```
+
+然后在你的 `moon.pkg` 里引入 `"lashvkb-boop/moonadsb"`（或按需单独引入子包如 `"lashvkb-boop/moonadsb/decoder"`）。
+
+### 从源码构建与运行示例
+
+```bash
+git clone https://github.com/lashvkb-boop/moonadsb.git
+cd moonadsb
+
 # 静态检查与全部单元测试（73 项，覆盖 56/112-bit FEC、逐字节 Beast 流、边界协议帧与混合日志导入）
 moon check --deny-warn
 moon test --target js

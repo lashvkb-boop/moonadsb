@@ -1,11 +1,11 @@
 // Generated file, DON'T EDIT IT
-package "lashvkb/moonadsb"
+package "lashvkb-boop/moonadsb"
 
 import {
-  "lashvkb/moonadsb/cpr",
-  "lashvkb/moonadsb/crc24",
-  "lashvkb/moonadsb/decoder",
-  "lashvkb/moonadsb/tracker",
+  "lashvkb-boop/moonadsb/cpr",
+  "lashvkb-boop/moonadsb/crc24",
+  "lashvkb-boop/moonadsb/decoder",
+  "lashvkb-boop/moonadsb/tracker",
 }
 
 // Values

@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "lashvkb/moonadsb/decoder"
+package "lashvkb-boop/moonadsb/decoder"
 
 import {
   "moonbitlang/core/debug",

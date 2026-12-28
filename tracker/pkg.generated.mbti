@@ -1,10 +1,10 @@
 // Generated file, DON'T EDIT IT
-package "lashvkb/moonadsb/tracker"
+package "lashvkb-boop/moonadsb/tracker"
 
 import {
-  "lashvkb/moonadsb/cpr",
-  "lashvkb/moonadsb/crc24",
-  "lashvkb/moonadsb/decoder",
+  "lashvkb-boop/moonadsb/cpr",
+  "lashvkb-boop/moonadsb/crc24",
+  "lashvkb-boop/moonadsb/decoder",
   "moonbitlang/core/debug",
 }
 

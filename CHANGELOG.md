@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to `lashvkb/moonadsb` are documented in this file.
+All notable changes to `lashvkb-boop/moonadsb` are documented in this file.
 
 ## [Unreleased]
 
@@ -14,7 +14,7 @@ All notable changes to `lashvkb/moonadsb` are documented in this file.
   - Replaced bit-by-bit CRC-24 and per-frame FEC heap allocations with 256-entry byte CRC-24 and precomputed 56/112-bit single-bit syndrome tables (lifting JS decode throughput to ~1.6M frames/sec under `v1.0.0-rc3` and ~6.7× faster bad-frame FEC rejection).
 
 ### Changed & Packaging
-- Upgraded generated `.mbti` interfaces and browser ESM bridge to `moonc v1.0.0-rc3`, added `.moonignore` to keep registry packages clean, and tightened CI with `moon check --deny-warn`, `moon fmt`, and native/release test passes.
+- Upgraded generated `.mbti` interfaces and browser ESM bridge to `moonc v1.0.0-rc3`, aligned module namespace to `lashvkb-boop/moonadsb` for `mooncakes.io` publication, added `.moonignore`, and tightened CI with `moon check --deny-warn`, `moon fmt`, and native/release test passes.
 
 ### Fixed
 - **Bitfield & Framing Accuracy**:

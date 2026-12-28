@@ -1,12 +1,12 @@
 import {
   "moonbitlang/core/math",
-  "lashvkb/moonadsb/crc24",
-  "lashvkb/moonadsb/icao",
-  "lashvkb/moonadsb/cpr",
+  "lashvkb-boop/moonadsb/crc24",
+  "lashvkb-boop/moonadsb/icao",
+  "lashvkb-boop/moonadsb/cpr",
 }
 
 import {
-  "lashvkb/moonadsb/decoder",
+  "lashvkb-boop/moonadsb/decoder",
 } for "test"
 
 supported_targets = "all"

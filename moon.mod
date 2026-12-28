@@ -1,4 +1,4 @@
-name = "lashvkb/moonadsb"
+name = "lashvkb-boop/moonadsb"
 
 version = "0.2.0"
 

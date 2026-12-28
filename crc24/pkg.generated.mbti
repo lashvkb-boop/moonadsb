@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "lashvkb/moonadsb/crc24"
+package "lashvkb-boop/moonadsb/crc24"
 
 import {
   "moonbitlang/core/debug",
