@@ -1,7 +1,7 @@
 ///|
 test "tracker batch capture ingestion and 3D KML export" {
   let tr = @tracker.AirspaceTracker::new(
-    receiver_pos=Some({ lat: 52.3, lon: 4.0 }),
+    receiver_pos=Some({ lat: 52.3, lon: 4.0, }),
     receiver_alt_ft=50.0,
   )
   let sample =
@@ -29,7 +29,11 @@ test "tracker ingests chunked binary beast stream end to end" {
   let tr = @tracker.AirspaceTracker::new()
   let bdec = @crc24.BeastStreamDecoder::new()
   let f_id = @crc24.hex_to_bytes("8D4840D6202CC371C32CE0576098").unwrap()
-  let pkt = @crc24.encode_beast_frame(f_id, timestamp_us=500000L, signal_level=0xA5).unwrap()
+  let pkt = @crc24.encode_beast_frame(
+    f_id,
+    timestamp_us=500000L,
+    signal_level=0xA5,
+  ).unwrap()
   // Split packet right down the middle
   let mid = pkt.length() / 2
   let c1 : Array[Int32] = []
@@ -148,7 +152,9 @@ test "kml clamps ground tracks, exports conflict links, and escapes xml" {
   )
 
   let kml = tr.to_kml(document_name="A & B <Live> \"Test\" 'Airspace'")
-  assert_true(kml.contains("A &amp; B &lt;Live&gt; &quot;Test&quot; &apos;Airspace&apos;"))
+  assert_true(
+    kml.contains("A &amp; B &lt;Live&gt; &quot;Test&quot; &apos;Airspace&apos;"),
+  )
   assert_true(kml.contains("<altitudeMode>clampToGround</altitudeMode>"))
   assert_true(kml.contains("Alt: GND"))
   assert_true(kml.contains("<styleUrl>#trackGround</styleUrl>"))

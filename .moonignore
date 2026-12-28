@@ -1,0 +1,11 @@
+.DS_Store
+Thumbs.db
+_build/
+target/
+.mooncakes/
+.moonagent/
+*.log
+
+# Exclude GitHub Pages static web playground bundle from mooncakes.io package
+docs/index.html
+docs/moonadsb_bridge.js

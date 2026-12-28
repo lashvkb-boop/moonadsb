@@ -219,7 +219,9 @@ fn AirspaceTracker::update_cpr(
       } else {
         od.timestamp_ms - ev.timestamp_ms
       }
-      if delta <= self.cpr_pair_window_ms && ev.surface == surface && od.surface == surface {
+      if delta <= self.cpr_pair_window_ms &&
+        ev.surface == surface &&
+        od.surface == surface {
         let even_newer = ev.timestamp_ms >= od.timestamp_ms
         let solved = if !surface {
           @cpr.decode_global_airborne(
@@ -417,6 +419,7 @@ fn apply_commb_message(st : AircraftState, msg : @decoder.CommBMessage) -> Unit 
   }
 }
 
+///|
 fn apply_squawk(st : AircraftState, squawk : String) -> Unit {
   st.squawk = Some(squawk)
   match @icao.classify_squawk(squawk) {
@@ -424,8 +427,7 @@ fn apply_squawk(st : AircraftState, squawk : String) -> Unit {
       st.emergency = @decoder.EmergencyState::GeneralEmergency
     @icao.RadioFailure =>
       st.emergency = @decoder.EmergencyState::NoCommunications
-    @icao.Hijack =>
-      st.emergency = @decoder.EmergencyState::UnlawfulInterference
+    @icao.Hijack => st.emergency = @decoder.EmergencyState::UnlawfulInterference
     @icao.Normal => ()
   }
 }
@@ -465,7 +467,9 @@ fn resolve_commb_with_track(
   frame : @decoder.DecodedFrame,
   fallback : @decoder.CommBMessage,
 ) -> @decoder.CommBMessage {
-  if st.speed_kt is None && st.heading_deg is None && st.vertical_rate_fpm is None {
+  if st.speed_kt is None &&
+    st.heading_deg is None &&
+    st.vertical_rate_fpm is None {
     return fallback
   }
   match @crc24.hex_to_bytes(frame.raw_hex) {

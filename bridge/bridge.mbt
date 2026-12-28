@@ -186,7 +186,12 @@ pub fn radar_kml() -> String {
 #export_name("radar_ingest_batch")
 pub fn radar_ingest_batch(text : String, enable_fec : Bool) -> String {
   let tr = live_tracker.val
-  let rep = tr.ingest_capture_text(text, base_ms=1000L, step_ms=200L, enable_fec~)
+  let rep = tr.ingest_capture_text(
+    text,
+    base_ms=1000L,
+    step_ms=200L,
+    enable_fec~,
+  )
   "{\"lines_processed\":" +
   rep.lines_processed.to_string() +
   ",\"frames_ingested\":" +
@@ -207,7 +212,8 @@ pub fn radar_ingest_batch(text : String, enable_fec : Bool) -> String {
 pub fn dissect_commb_hex(hex : String, bds : String) -> String {
   match @moonadsb.decode_commb_hex(hex, bds) {
     Some(msg) => @tracker.commb_to_json(msg)
-    None => "{\"ok\":false,\"error\":\"Invalid DF20/DF21 Comm-B frame or BDS guard mismatch\"}"
+    None =>
+      "{\"ok\":false,\"error\":\"Invalid DF20/DF21 Comm-B frame or BDS guard mismatch\"}"
   }
 }
 

@@ -2,6 +2,31 @@
 
 All notable changes to `lashvkb/moonadsb` are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Protocol Coverage**:
+  - `TC 28 Subtype 2` (1090ES ACAS RA broadcast, BDS 6,1) reusing `decode_bds30` validation guards.
+  - `TC 23 Subtype 7` (1090-WP-15-20 test message 13-bit Mode-A squawk) with tracker emergency classification.
+  - `TC 31` (Aircraft Operational Status) version-gated `HRD`, `NIC_baro`, and `SIL_supplement` fields, plus rejection of reserved subtypes `2..7`.
+  - Global surface CPR pair decoding (`decode_global_surface`) and DO-260B 58-entry `NL(lat)` lookup table fixing the exact `±87°` polar boundary.
+- **Performance**:
+  - Replaced bit-by-bit CRC-24 and per-frame FEC heap allocations with 256-entry byte CRC-24 and precomputed 56/112-bit single-bit syndrome tables (lifting JS decode throughput to ~1.6M frames/sec under `v1.0.0-rc3` and ~6.7× faster bad-frame FEC rejection).
+
+### Changed & Packaging
+- Upgraded generated `.mbti` interfaces and browser ESM bridge to `moonc v1.0.0-rc3`, added `.moonignore` to keep registry packages clean, and tightened CI with `moon check --deny-warn`, `moon fmt`, and native/release test passes.
+
+### Fixed
+- **Bitfield & Framing Accuracy**:
+  - Fixed `TC 29 Subtype 1` (BDS 6,2) 6-bit offset before autopilot/navigation mode flags and verified against real capture vectors.
+  - Fixed `DF11` interrogator ID (`II/SI`) parity validation + 56-bit FEC, strict 7/14-byte DF length checks, and `DF18` Control Field (`CF`) routing with `"Non-ICAO"` labeling preserved inside `AirspaceTracker`.
+  - Fixed `TC 19` saturation sentinel (`diff_raw == 127`), zero-groundspeed heading (`None` instead of fake `0°`), empty `TC 28` squawk (`id13 == 0` no longer wipes existing squawk), and `AC13 M=1` metric flag rejection.
+  - Unified `parse_beast_stream` onto `BeastStreamDecoder` so Mode-A/C (`0x31`) payloads cannot desync subsequent frames, and fixed `AvrStreamDecoder` comment lines containing `;`.
+- **Tracker, CPA & Export**:
+  - Fixed CPR jump filter to use the last valid position timestamp, ignored faulty `TC 15` zero-alt/zero-lon CPR reports, kept `last_seen_ms` monotonic with stale out-of-order CPR rejection, and synced mixed MLAT-AVR / plain AVR batch clocks.
+  - Fixed ±180° dateline longitude wrap in 3D CPA/TCPA, SBS-1 emergency/ground flags, Comm-B `BDS 5,0 / 6,0` track-context disambiguation, and OGC KML 2.2 `clampToGround` + TCAS conflict links + XML `&apos;` escaping.
+  - Updated `docs/index.html` short-frame random bit flip, ground/emergency data-tag rendering, real `wasm-gc` size (`103.5 KB`), and `TC 23/7` / `TC 28/2` / `TC 29/1` presets.
+
 ## [0.2.0] - 2026-12-24
 
 ### Added

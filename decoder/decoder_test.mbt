@@ -186,7 +186,10 @@ test "decode real DO-260B DF17 TC 29 subtype 1 target state & status (pyModeS go
       ),
       ..
     ) => ()
-    _ => fail("mode_status=0 must gate autopilot/nav bits without clearing tcas_operational")
+    _ =>
+      fail(
+        "mode_status=0 must gate autopilot/nav bits without clearing tcas_operational",
+      )
   }
 }
 
@@ -293,10 +296,10 @@ test "TC 28 Subtype 2 decodes 1090ES ACAS RA broadcast via BDS 3,0 layout" {
           threat_icao24=Some(0x781B2C),
           rac_bits=8,
           ra_terminated=false,
-          ..,
+          ..
         ),
       ),
-      ..,
+      ..
     ) => ()
     _ => fail("expected TC 28 Subtype 2 ACAS RA broadcast")
   }
@@ -312,10 +315,10 @@ test "TC 28 Subtype 2 decodes 1090ES ACAS RA broadcast via BDS 3,0 layout" {
           advisory_summary="CLEAR_OF_CONFLICT",
           ra_terminated=true,
           threat_type=0,
-          ..,
+          ..
         ),
       ),
-      ..,
+      ..
     ) => ()
     _ => fail("expected CLEAR_OF_CONFLICT TC 28 Subtype 2")
   }
@@ -333,32 +336,37 @@ test "TC 28 Subtype 2 decodes 1090ES ACAS RA broadcast via BDS 3,0 layout" {
 test "TC 19 treats GNSS-baro diff 127 as out-of-range sentinel" {
   // Base TC 19/1 velocity frame (8D485020994409940838175B284F) with b10 overridden
   let sat_pos = @crc24.hex_to_bytes("8D4850209944099408387F000000").unwrap()
-  let f_sat = @decoder.decode_bytes(@crc24.crc24_stamp(sat_pos), enable_fec=false).unwrap()
+  let f_sat = @decoder.decode_bytes(
+    @crc24.crc24_stamp(sat_pos),
+    enable_fec=false,
+  ).unwrap()
   match f_sat.payload {
-    ExtendedSquitter(
-      message=AirborneVelocity(gnss_baro_diff_ft=None, ..),
-      ..,
-    ) => ()
+    ExtendedSquitter(message=AirborneVelocity(gnss_baro_diff_ft=None, ..), ..) =>
+      ()
     _ => fail("diff_raw=127 must decode as None (saturated)")
   }
 
   let sat_neg = @crc24.hex_to_bytes("8D485020994409940838FF000000").unwrap()
-  let f_sat_neg = @decoder.decode_bytes(@crc24.crc24_stamp(sat_neg), enable_fec=false).unwrap()
+  let f_sat_neg = @decoder.decode_bytes(
+    @crc24.crc24_stamp(sat_neg),
+    enable_fec=false,
+  ).unwrap()
   match f_sat_neg.payload {
-    ExtendedSquitter(
-      message=AirborneVelocity(gnss_baro_diff_ft=None, ..),
-      ..,
-    ) => ()
+    ExtendedSquitter(message=AirborneVelocity(gnss_baro_diff_ft=None, ..), ..) =>
+      ()
     _ => fail("negative diff_raw=127 must decode as None (saturated)")
   }
 
   // diff_raw=126 is the max finite reading: (126-1)*25 = 3125 ft
   let finite = @crc24.hex_to_bytes("8D485020994409940838FE000000").unwrap()
-  let f_fin = @decoder.decode_bytes(@crc24.crc24_stamp(finite), enable_fec=false).unwrap()
+  let f_fin = @decoder.decode_bytes(
+    @crc24.crc24_stamp(finite),
+    enable_fec=false,
+  ).unwrap()
   match f_fin.payload {
     ExtendedSquitter(
       message=AirborneVelocity(gnss_baro_diff_ft=Some(-3125), ..),
-      ..,
+      ..
     ) => ()
     _ => fail("expected -3125 ft for negative diff_raw=126")
   }
@@ -382,14 +390,17 @@ test "TC 31 decodes version-gated HRD, NICbaro, and SIL supplement" {
         nic_baro=Some(1),
         sil_supplement=Some(1),
       ),
-      ..,
+      ..
     ) => ()
     _ => fail("expected full Airborne v2 OperationalStatus fields")
   }
 
   // Surface (subtype=1), ADS-B v2 -> nic_baro must be None, sil_supplement kept
   let surf_v2 = @crc24.hex_to_bytes("8D4840D6F9230002004938000000").unwrap()
-  let f_s2 = @decoder.decode_bytes(@crc24.crc24_stamp(surf_v2), enable_fec=false).unwrap()
+  let f_s2 = @decoder.decode_bytes(
+    @crc24.crc24_stamp(surf_v2),
+    enable_fec=false,
+  ).unwrap()
   match f_s2.payload {
     ExtendedSquitter(
       message=OperationalStatus(
@@ -402,7 +413,7 @@ test "TC 31 decodes version-gated HRD, NICbaro, and SIL supplement" {
         nic_baro=None,
         sil_supplement=Some(0),
       ),
-      ..,
+      ..
     ) => ()
     _ => fail("surface TC 31 must omit nic_baro")
   }
@@ -418,9 +429,9 @@ test "TC 31 decodes version-gated HRD, NICbaro, and SIL supplement" {
         hrd_magnetic=true,
         nic_baro=None,
         sil_supplement=None,
-        ..,
+        ..
       ),
-      ..,
+      ..
     ) => ()
     _ => fail("ADS-B v0 TC 31 must omit nic_baro and sil_supplement")
   }
@@ -443,7 +454,7 @@ test "TC 19 zero groundspeed omits track, TC 28 id13=0 omits squawk, and AC13 M=
   match f_hov.payload {
     ExtendedSquitter(
       message=AirborneVelocity(speed_kt=Some(spd), heading_deg=None, ..),
-      ..,
+      ..
     ) => assert_eq(spd, 0.0)
     _ => fail("zero groundspeed TC 19 must yield speed=0.0 and heading=None")
   }
@@ -454,7 +465,7 @@ test "TC 19 zero groundspeed omits track, TC 28 id13=0 omits squawk, and AC13 M=
   match f_nsq.payload {
     ExtendedSquitter(
       message=AircraftStatus(subtype=1, emergency=LifeguardMedical, squawk=None),
-      ..,
+      ..
     ) => ()
     _ => fail("TC 28/1 with id13=0 must decode squawk as None")
   }
@@ -472,10 +483,8 @@ test "TC 23 Subtype 7 decodes 13-bit squawk and skips non-7 subtypes" {
   raw[6] = (id13 & 0x1F) << 3
   let frame = @decoder.decode_bytes(@crc24.crc24_stamp(raw), enable_fec=false).unwrap()
   match frame.payload {
-    ExtendedSquitter(
-      message=TestMessage(subtype=7, squawk=Some("7700")),
-      ..,
-    ) => ()
+    ExtendedSquitter(message=TestMessage(subtype=7, squawk=Some("7700")), ..) =>
+      ()
     _ => fail("expected TC 23/7 squawk 7700")
   }
 

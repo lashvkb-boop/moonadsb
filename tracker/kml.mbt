@@ -62,14 +62,20 @@ pub fn AirspaceTracker::to_kml(
   )
 
   let conflicts = self.detect_conflicts()
-  let conflict_icaos : Map[String, Bool] = Map([], capacity=conflicts.length() * 2)
+  let conflict_icaos : Map[String, Bool] = Map(
+    [],
+    capacity=conflicts.length() * 2,
+  )
   for c in conflicts {
     conflict_icaos.set(c.icao_a, true)
     conflict_icaos.set(c.icao_b, true)
   }
 
   let list = self.list_aircraft()
-  let pos_index : Map[String, (Double, Double, String)] = Map([], capacity=list.length())
+  let pos_index : Map[String, (Double, Double, String)] = Map(
+    [],
+    capacity=list.length(),
+  )
 
   for ac in list {
     let label = match ac.callsign {
@@ -87,7 +93,11 @@ pub fn AirspaceTracker::to_kml(
     }
     match ac.position {
       Some(pt) => {
-        let alt_m = if ac.on_ground { "0.0" } else { ft_to_meters_str(ac.altitude_ft) }
+        let alt_m = if ac.on_ground {
+          "0.0"
+        } else {
+          ft_to_meters_str(ac.altitude_ft)
+        }
         pos_index.set(ac.icao24_hex, (pt.lon, pt.lat, alt_m))
         let clamp = ac.on_ground || ac.altitude_ft is None
 
@@ -140,7 +150,9 @@ pub fn AirspaceTracker::to_kml(
           if clamp {
             // Surface tracks drape onto terrain instead of sinking under MSL at high-elevation airports.
             sb.write_string("        <tessellate>1</tessellate>\n")
-            sb.write_string("        <altitudeMode>clampToGround</altitudeMode>\n")
+            sb.write_string(
+              "        <altitudeMode>clampToGround</altitudeMode>\n",
+            )
           } else {
             sb.write_string("        <extrude>1</extrude>\n")
             sb.write_string("        <tessellate>1</tessellate>\n")
@@ -156,7 +168,13 @@ pub fn AirspaceTracker::to_kml(
             sb.write_char(',')
             sb.write_string(fmt_num(tp.lat, 5))
             sb.write_char(',')
-            sb.write_string(if clamp { "0.0" } else { ft_to_meters_str(tp.altitude_ft) })
+            sb.write_string(
+              if clamp {
+                "0.0"
+              } else {
+                ft_to_meters_str(tp.altitude_ft)
+              },
+            )
           }
           sb.write_string("</coordinates>\n")
           sb.write_string("      </LineString>\n")

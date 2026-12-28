@@ -25,19 +25,26 @@ jobs:
 
       - name: Check & Format Verification
         run: |
-          moon version
-          moon check
+          moon version --all
+          moon check --deny-warn
+          moon fmt
+          git diff --exit-code
 
-      - name: Run Tests Across All Backends (JS, WASM-GC, WASM)
+      - name: Run Tests Across All Backends (JS, WASM-GC, WASM, Native)
         run: |
           moon test --target js
           moon test --target wasm-gc
           moon test --target wasm
+          moon test --target native
+          moon test --target js --release
+          moon test --target wasm-gc --release
+          moon test --target native --release
 
       - name: Release Builds & CLI Smoke Test
         run: |
           moon build --target js --release
           moon build --target wasm-gc --release
           moon build --target wasm --release
+          moon build --target native --release
           moon run cmd/main
           moon run cmd/bench

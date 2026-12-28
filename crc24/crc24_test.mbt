@@ -97,7 +97,11 @@ test "parse_beast_stream skips Mode-A/C packet containing escaped 0x1A before 0x
   let stream : Array[Int32] = [
     0x1A, 0x31, 0x00, 0x00, 0x00, 0x00, 0x00, 0x1A, 0x1A, 0x32, 0x12, 0x34,
   ]
-  let pkt = @crc24.encode_beast_frame(payload, timestamp_us=42L, signal_level=0x88).unwrap()
+  let pkt = @crc24.encode_beast_frame(
+    payload,
+    timestamp_us=42L,
+    signal_level=0x88,
+  ).unwrap()
   for b in pkt {
     stream.push(b)
   }

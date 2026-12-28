@@ -325,7 +325,11 @@ pub fn decode_adsb_me(bytes : Array[Int32]) -> AdsbMessage {
     if subtype == 7 {
       // 1090-WP-15-20: ME bits 9..21 carry 13-bit Mode-A squawk
       let id13 = (b5 << 5) | ((b6 >> 3) & 0x1F)
-      let sq = if id13 == 0 { None } else { Some(@icao.decode_id13_squawk(id13)) }
+      let sq = if id13 == 0 {
+        None
+      } else {
+        Some(@icao.decode_id13_squawk(id13))
+      }
       TestMessage(subtype~, squawk=sq)
     } else {
       UnknownAdsb(type_code=tc)
@@ -335,7 +339,11 @@ pub fn decode_adsb_me(bytes : Array[Int32]) -> AdsbMessage {
     if subtype == 1 {
       let emg_code = (b5 >> 5) & 0x07
       let id13 = ((b5 & 0x1F) << 8) | b6
-      let sq = if id13 == 0 { None } else { Some(@icao.decode_id13_squawk(id13)) }
+      let sq = if id13 == 0 {
+        None
+      } else {
+        Some(@icao.decode_id13_squawk(id13))
+      }
       AircraftStatus(subtype~, emergency=decode_emergency(emg_code), squawk=sq)
     } else if subtype == 2 {
       // TC 28 Subtype 2 carries the exact 48-bit ACAS RA payload of Comm-B BDS 3,0 in bytes 5..10.
@@ -582,15 +590,12 @@ pub fn decode_bytes(
   }
 
   let icao_hex = @icao.format_icao24(icao24)
-  let non_icao = df == 18 && {
-    let cf = bytes[0] & 0x07
-    cf == 1 || cf == 4 || cf == 5 || cf == 7
-  }
-  let country = if non_icao {
-    "Non-ICAO"
-  } else {
-    @icao.country_name(icao24)
-  }
+  let non_icao = df == 18 &&
+    ({
+      let cf = bytes[0] & 0x07
+      cf == 1 || cf == 4 || cf == 5 || cf == 7
+    })
+  let country = if non_icao { "Non-ICAO" } else { @icao.country_name(icao24) }
   Ok({
     downlink_format: df,
     icao24,

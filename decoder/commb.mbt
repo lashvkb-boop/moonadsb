@@ -669,8 +669,12 @@ pub fn infer_commb_with_state(
     (Some(m50), Some(m60)) => {
       match
         (
-          score_commb_candidate(m50, known_speed_kt, known_heading_deg, known_vr_fpm),
-          score_commb_candidate(m60, known_speed_kt, known_heading_deg, known_vr_fpm),
+          score_commb_candidate(
+            m50, known_speed_kt, known_heading_deg, known_vr_fpm,
+          ),
+          score_commb_candidate(
+            m60, known_speed_kt, known_heading_deg, known_vr_fpm,
+          ),
         ) {
         (Some(s50), Some(s60)) =>
           if s50 <= s60 {

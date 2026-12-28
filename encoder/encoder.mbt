@@ -206,7 +206,10 @@ pub fn encode_target_state(
   let nac_p = 10
   let nic_baro = 1
   let sil = 3
-  let mut b9 = ((nac_p & 0x07) << 5) | (nic_baro << 4) | ((sil & 0x03) << 2) | 0x02 // bit 1 = mode status valid
+  let mut b9 = ((nac_p & 0x07) << 5) |
+    (nic_baro << 4) |
+    ((sil & 0x03) << 2) |
+    0x02 // bit 1 = mode status valid
   if autopilot {
     b9 = b9 | 0x01
   }

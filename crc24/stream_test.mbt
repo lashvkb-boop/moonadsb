@@ -2,8 +2,8 @@
 test "beast stream encoder and byte-by-byte chunked decoding with 0x1A escape" {
   let f1 = @crc24.hex_to_bytes("8D4840D6202CC371C32CE0576098").unwrap()
   let f2 = [
-    0x8D, 0x1A, 0x1A, 0x40, 0x20, 0x2C, 0xC3, 0x71, 0xC3, 0x2C, 0xE0, 0x57,
-    0x60, 0x1A,
+    0x8D, 0x1A, 0x1A, 0x40, 0x20, 0x2C, 0xC3, 0x71, 0xC3, 0x2C, 0xE0, 0x57, 0x60,
+    0x1A,
   ]
   let f3_short = [0x5D, 0x48, 0x40, 0x1A, 0x12, 0x34, 0x56]
 
@@ -96,7 +96,9 @@ test "avr stream ignores semicolons inside comment lines across chunks" {
   let dec = @crc24.AvrStreamDecoder::new()
   let r1 = dec.push_chunk("  # example frame; *8D4840D6202CC371C32CE0576098;")
   assert_eq(r1.length(), 0)
-  let r2 = dec.push_chunk(" trailing note;\n*8D4840D6202CC371C32CE0576098;\n# eof comment;")
+  let r2 = dec.push_chunk(
+    " trailing note;\n*8D4840D6202CC371C32CE0576098;\n# eof comment;",
+  )
   assert_eq(r2.length(), 1)
   assert_eq(@crc24.bytes_to_hex(r2[0].bytes), "8D4840D6202CC371C32CE0576098")
   let r3 = dec.flush()

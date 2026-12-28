@@ -13,7 +13,7 @@ Mode-S 报文的最后 24 bit 有两种截然不同的用法：
 
 这就带来一个很现实的限制：**如果一帧 DF20 发生了 1-bit 翻转，你根本无法仅凭单帧判断“这是 780A12 错了一位”，还是“另一架合法飞机发了正常报文”**——除非拿活跃飞机白名单反查。因此 `decoder/` 刻意把单比特 FEC 限定在 PI 类帧上（112-bit DF17/DF18 以及 `II=0` 的 56-bit DF11），且不做 2-bit 盲修（2-bit 错位综合征表有 `C(112,2) = 6216` 项，在无白名单时误修率偏高，会把噪声帧变成幽灵目标）。同时在进入解析前强制校验各 DF 对应的 56-bit / 112-bit 帧长，并按 DF18 Control Field（`CF`）分流：仅对标准 ADS-B ME 格式（`CF = 0, 1, 2, 5, 6`）解码，对 `CF = 3, 4, 7` 直接拒收，并将 `CF = 1, 4, 5, 7` 标为 `"Non-ICAO"`。
 
-实现细节上，我们在 `crc24/crc24.mbt` 里按 56/112 个 bit 位计算单比特错误综合征；若收到的帧余数命中某一位，翻转该位后再做一次全帧 `crc24_syndrome == 0` 复验才放行。
+实现细节上，我们在 `crc24/crc24.mbt` 里启动时预建 256 项字节级 CRC-24 表以及 56/112-bit 单比特错误综合征表，坏帧拒收不再做每帧堆分配；若余数命中某一位，翻转后再做一次全帧 `crc24_syndrome == 0` 复验才放行。
 
 ---
 
@@ -45,6 +45,9 @@ Global CPR 需要把同一架飞机的偶帧（`F=0`）和奇帧（`F=1`）配�
 
 - **`TC 28` Subtype 2（1090ES ACAS RA Broadcast）**：后 48 bit 载荷与 Comm-B `BDS 3,0` 的位表完全一致；`decoder/decoder.mbt` 将其拼回 `0x30` 头字节后直接复用 `decode_bds30`，统一保留 `TTI = 3` 与保留位守卫。
 - **`TC 29` Subtype 1（Target State and Status）**：56-bit `ME` 载荷里容易漏掉位于 `b8[0] + b9[7:2]` 的 `NACp (4 bit)`、`NICbaro (1 bit)` 与 `SIL (2 bit)`。对照 RTCA DO-260B §2.2.3.2.7.1 与 `pyModeS/bds62.py` 实测真机帧 `8DA05629EA21485CBF3F8CADAEEB`：`mode_status` 在 ME bit 46（`b9[1]`），`autopilot` 在 bit 47（`b9[0]`），`vnav`/`alt_hold`/`approach`/`tcas_operational`/`lnav` 位于 `b10` 的 bits `7, 6, 4, 3, 2`，且 `tcas_operational` 不受 `mode_status` 门控。`decoder/decoder.mbt` 与 `encoder/encoder.mbt` 已按真实位表对齐。
+- **`TC 23` Subtype 7（1090-WP-15-20 测试报文）**：按 `readsb` 提取 ME bits `9..21` 里的 13-bit Mode-A 应答机码，`id13 == 0` 判为空不覆写已有应答机，非 7 子类型回退 `UnknownAdsb`。
+- **`TC 19` 零地速与高度差饱和、以及 `TC 31` 版本门控字段**：`TC 19` 在 `ew_raw == 1 && ns_raw == 1`（悬停零地速）时不伪造 `0°` 航向，`diff_raw == 127` 按 DO-260B 饱和哨兵判为 `None`；`TC 31` 补齐 `HRD`、`NIC_baro`（空中 v1+）与 `SIL_supplement`（v2）并拒收保留子类型 `2..7`。
+- **追踪层多源乱序与故障帧防污**：`AirspaceTracker` 保留 `DF18` 非 ICAO 目标的 `"Non-ICAO"` 标记，过滤已知故障机载 `TC 15` 零海拔/零经度 CPR，保持 `last_seen_ms` 单调递增并拒绝比同奇偶缓存槽更旧的迟到 CPR 帧；混合 MLAT-AVR（`@...;`）与普通 AVR（`*...;`）批量导入时自动同步流时钟，避免跨行失配 Global CPR。
 
 ---
 
