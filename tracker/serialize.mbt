@@ -413,6 +413,31 @@ fn commb_message_json(msg : @decoder.CommBMessage) -> String {
         },
       )
     }
+    Bds44(
+      figure_of_merit~,
+      wind_speed_kt~,
+      wind_direction_deg~,
+      static_air_temp_c~,
+      static_pressure_hpa~,
+      turbulence~,
+      humidity_pct~,
+    ) => {
+      sb.write_string("\"bds\":\"4,4\"")
+      sb.write_string(",\"figure_of_merit\":")
+      sb.write_string(figure_of_merit.to_string())
+      sb.write_string(",\"wind_speed_kt\":")
+      sb.write_string(opt_int_json(wind_speed_kt))
+      sb.write_string(",\"wind_direction_deg\":")
+      sb.write_string(opt_double_json(wind_direction_deg, 2))
+      sb.write_string(",\"static_air_temp_c\":")
+      sb.write_string(fmt_num(static_air_temp_c, 2))
+      sb.write_string(",\"static_pressure_hpa\":")
+      sb.write_string(opt_int_json(static_pressure_hpa))
+      sb.write_string(",\"turbulence\":")
+      sb.write_string(opt_int_json(turbulence))
+      sb.write_string(",\"humidity_pct\":")
+      sb.write_string(opt_double_json(humidity_pct, 2))
+    }
     Bds50(
       roll_deg~,
       true_track_deg~,
@@ -452,7 +477,7 @@ fn commb_message_json(msg : @decoder.CommBMessage) -> String {
 }
 
 ///|
-/// Serialize a decoded Mode-S Comm-B register payload (`BDS 2,0 / 3,0 / 4,0 / 5,0 / 6,0`) to JSON.
+/// Serialize a decoded Mode-S Comm-B register payload (`BDS 2,0 / 3,0 / 4,0 / 4,4 / 5,0 / 6,0`) to JSON.
 pub fn commb_to_json(msg : @decoder.CommBMessage) -> String {
   commb_message_json(msg)
 }

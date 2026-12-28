@@ -97,10 +97,19 @@ test "examples/sample_capture.avr lines decode cleanly with FEC and Comm-B BDS 4
     Some(q) => assert_true((q - 1021.0).abs() < 0.05)
     None => fail("expected QNH from Comm-B BDS 4,0")
   }
-  // Verify explicit Comm-B facade helper
+  // Verify explicit Comm-B facade helper (BDS 4,0 and BDS 4,4 MRAR)
   match @moonadsb.decode_commb_hex("A0001838CA380031440000F40D53", "4,0") {
     Some(Bds40(mcp_alt_ft=Some(38000), ..)) => ()
     _ => fail("decode_commb_hex failed for BDS 4,0")
+  }
+  match @moonadsb.decode_commb_hex("A0001692185BD5CF400000DFC696", "4,4") {
+    Some(msg) => {
+      let js = @tracker.commb_to_json(msg)
+      assert_true(js.contains("\"bds\":\"4,4\""))
+      assert_true(js.contains("\"wind_speed_kt\":22"))
+      assert_true(js.contains("\"static_air_temp_c\":-48.75"))
+    }
+    None => fail("decode_commb_hex failed for BDS 4,4 MRAR")
   }
 }
 

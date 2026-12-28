@@ -276,6 +276,89 @@ pub fn decode_bds40(bytes : Array[Int32]) -> CommBMessage? {
 }
 
 ///|
+/// Decode Mode-S Comm-B register BDS 4,4 (Meteorological Routine Air Report / MRAR,
+/// ICAO Doc 9871 Table A-2-33) from a 14-byte DF20/DF21 frame.
+/// Enforces FOM (0..4), wind presence & <= 250 kt bound, static air temperature
+/// [-80, 60] C bound, and status/payload zero consistency for pressure, turbulence, and humidity.
+pub fn decode_bds44(bytes : Array[Int32]) -> CommBMessage? {
+  if bytes.length() != 14 || is_mb_all_zero(bytes) {
+    return None
+  }
+  let figure_of_merit = mb_bits(bytes, 1, 4)
+  if figure_of_merit > 4 {
+    return None
+  }
+  let wind_status = mb_bit(bytes, 5)
+  if wind_status == 0 {
+    return None
+  }
+  let wind_speed = mb_bits(bytes, 6, 9)
+  let wind_dir_raw = mb_bits(bytes, 15, 9)
+  if wind_speed > 250 {
+    return None
+  }
+
+  let temp_sign = mb_bit(bytes, 24)
+  let temp_raw = mb_bits(bytes, 25, 10)
+  let static_air_temp_c = twos_complement(temp_sign, temp_raw, 10).to_double() *
+    0.25
+  if static_air_temp_c < -80.0 || static_air_temp_c > 60.0 {
+    return None
+  }
+
+  let press_status = mb_bit(bytes, 35)
+  let press_raw = mb_bits(bytes, 36, 11)
+  if press_status == 0 && press_raw != 0 {
+    return None
+  }
+
+  let turb_status = mb_bit(bytes, 47)
+  let turb_raw = mb_bits(bytes, 48, 2)
+  if turb_status == 0 && turb_raw != 0 {
+    return None
+  }
+
+  let hum_status = mb_bit(bytes, 50)
+  let hum_raw = mb_bits(bytes, 51, 6)
+  if hum_status == 0 && hum_raw != 0 {
+    return None
+  }
+
+  // Reject degenerate all-zero meteorological payload even when FOM/status bits are set.
+  if wind_speed == 0 && wind_dir_raw == 0 && temp_raw == 0 {
+    return None
+  }
+
+  let wind_speed_kt : Int32? = Some(wind_speed)
+  let wind_direction_deg : Double? = Some(
+    wind_dir_raw.to_double() * 180.0 / 256.0,
+  )
+  let static_pressure_hpa : Int32? = if press_status == 1 {
+    Some(press_raw)
+  } else {
+    None
+  }
+  let turbulence : Int32? = if turb_status == 1 { Some(turb_raw) } else { None }
+  let humidity_pct : Double? = if hum_status == 1 {
+    Some(hum_raw.to_double() * 100.0 / 64.0)
+  } else {
+    None
+  }
+
+  Some(
+    Bds44(
+      figure_of_merit~,
+      wind_speed_kt~,
+      wind_direction_deg~,
+      static_air_temp_c~,
+      static_pressure_hpa~,
+      turbulence~,
+      humidity_pct~,
+    ),
+  )
+}
+
+///|
 /// Decode Mode-S Comm-B register BDS 5,0 (Track and Turn Report, ICAO Doc 9871 Table A-2-80)
 /// from a 14-byte DF20/DF21 frame. Enforces status-bit consistency guards.
 pub fn decode_bds50(bytes : Array[Int32]) -> CommBMessage? {
@@ -436,7 +519,8 @@ pub fn decode_bds60(bytes : Array[Int32]) -> CommBMessage? {
 }
 
 ///|
-/// Decode a Comm-B MB payload using an explicitly specified BDS code (`"2,0"`, `"3,0"`, `"4,0"`, `"5,0"`, or `"6,0"`).
+/// Decode a Comm-B MB payload using an explicitly specified BDS code
+/// (`"2,0"`, `"3,0"`, `"4,0"`, `"4,4"`, `"5,0"`, or `"6,0"`).
 pub fn decode_commb_with_bds(
   bytes : Array[Int32],
   bds : String,
@@ -445,6 +529,7 @@ pub fn decode_commb_with_bds(
     "2,0" | "20" | "BDS20" => decode_bds20(bytes)
     "3,0" | "30" | "BDS30" => decode_bds30(bytes)
     "4,0" | "40" | "BDS40" => decode_bds40(bytes)
+    "4,4" | "44" | "BDS44" => decode_bds44(bytes)
     "5,0" | "50" | "BDS50" => decode_bds50(bytes)
     "6,0" | "60" | "BDS60" => decode_bds60(bytes)
     _ => None

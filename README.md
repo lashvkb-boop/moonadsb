@@ -27,7 +27,7 @@ lashvkb-boop/moonadsb
 ├── crc24/      Hex/AVR/MLAT 拆行、Mode-S Beast 二进制流状态机、查表法 CRC-24 与 56/112-bit 单比特 FEC
 ├── icao/       ICAO 24-bit 国籍号段二分查表、6-bit 呼号编解码、Mode-A 应答机编码与 7500/7600/7700 识别
 ├── cpr/        DO-260B 58 项 NL(lat) 静态查表、空中/地面 Global 与 Local CPR 编解码、球面距离/方位计算
-├── decoder/    DF0–DF21（含 DF11 II/SI、DF18 CF 分流）、ADS-B TC 1–31（含 Q=0 格雷码高度、TC 23/7、TC 28/2、TC 29/1、TC 31）、Comm-B BDS 2,0–6,0
+├── decoder/    DF0–DF21（含 DF11 II/SI、DF18 CF 分流）、ADS-B TC 1–31（含 Q=0 格雷码高度、TC 23/7、TC 28/2、TC 29/1、TC 31）、Comm-B BDS 2,0 / 3,0 / 4,0 / 4,4 / 5,0 / 6,0
 ├── encoder/    DF17 编码器与多机合成报文流生成器（用于往返测试与离线回放）
 ├── tracker/    AirspaceTracker 航迹融合、混合 AVR/MLAT/SBS-1/Beast 导入、3D CPA/TCPA 防撞计算、JSON / GeoJSON / 3D KML 导出
 ├── bridge/     供浏览器直接调用的 JS ESM / WASM-GC 桥接导出层
@@ -44,7 +44,7 @@ lashvkb-boop/moonadsb
 1. **纠错只碰纯 CRC 帧（DF17/DF18 和 `II=0` 的 DF11），不盲修 DF20/DF21**：DF20/DF21 的校验位和飞机地址做了异或，没有活跃白名单时乱改 1 位会凭空造出假飞机；同理也不开 2-bit 盲修，宁可少收几帧噪声，也不能往雷达里放幽灵目标。
 2. **CPR 跨纬度带时直接丢弃，不硬猜坐标**：偶帧和奇帧刚好跨过 `NL(lat)` 分界线时，Global CPR 经度解不唯一，硬算会跳出几百公里。遇到这种情况直接返回 `None`，交给 `AirspaceTracker` 在有接收机坐标时退回 Local CPR，再用上一次有效定位时间过滤 30 秒内的异常跳点。
 3. **Comm-B 既能自动猜，也留了显式指定接口**：被动接收机看不到地面问询的是哪张 Comm-B 表，所以默认先看带头字节的 `BDS 2,0 / 3,0`，再结合保留零位、合理飞行包络和已有航迹状态消歧 `BDS 4,0 / 5,0 / 6,0`；如果上游本来就知道寄存器号，直接调 `decode_commb_hex(hex, "5,0")` 最稳。
-4. **目前没做的部分**：不做多站 MLAT 定位解算（只解 12MHz 硬件时间戳）；单帧地面位置（TC 5–8）在没配对时仍需 45 NM 内参考坐标；`BDS 1,0 / 1,7 / 4,4` 留待后续补齐。
+4. **目前没做的部分**：不做多站 MLAT 定位解算（只解 12MHz 硬件时间戳）；单帧地面位置（TC 5–8）在没配对时仍需 45 NM 内参考坐标；`BDS 1,0 / 1,7 / 4,5` 留待后续补齐。
 
 ---
 
@@ -64,7 +64,7 @@ moon add lashvkb-boop/moonadsb
 git clone https://github.com/lashvkb-boop/moonadsb.git
 cd moonadsb
 
-# 静态检查与全部单元测试（73 项，覆盖 56/112-bit FEC、逐字节 Beast 流、边界协议帧与混合日志导入）
+# 静态检查与全部单元测试（76 项，覆盖 56/112-bit FEC、逐字节 Beast 流、边界协议帧、Comm-B 与混合日志导入）
 moon check --deny-warn
 moon test --target js
 moon test --target native
@@ -96,8 +96,9 @@ let pos = @moonadsb.resolve_cpr_pair(
   "8D40621D58C386435CC412692AD6",
 ).unwrap()
 
-// 3. 显式解码 DF20 Comm-B 寄存器（支持 "2,0" / "3,0" / "4,0" / "5,0" / "6,0"）
+// 3. 显式解码 DF20 Comm-B 寄存器（支持 "2,0" / "3,0" / "4,0" / "4,4" / "5,0" / "6,0"）
 let bds40 = @moonadsb.decode_commb_hex("A0001838CA380031440000F40D53", "4,0")
+let bds44 = @moonadsb.decode_commb_hex("A0001692185BD5CF400000DFC696", "4,4")
 let acas_ra = @moonadsb.decode_commb_hex("A000183830A40205E06CB0000000", "3,0")
 
 // 4. 逐包处理 dump1090 (30005 端口) 二进制 Beast 流并导出 3D KML / GeoJSON
@@ -125,6 +126,7 @@ let geojson = tr.to_geojson()
 | `8D780A12E2A40205E06CB063BED7` | DF17 TC 28/2 (BDS 6,1) | `780A12` (China), 1090ES ACAS RA `INCREASE_CLIMB`, Threat `781B2C` |
 | `8DA05629EA21485CBF3F8CADAEEB` | DF17 TC 29/1 (BDS 6,2) | `A05629` (United States), MCP `16,992 ft`, QNH `1012.8 hPa`, Hdg `66.8°`, AP/VNAV/LNAV/TCAS |
 | `A0001838CA380031440000F40D53` | DF20 Comm-B BDS 4,0 | `38,000 ft`, MCP `38,000 ft`, QNH `1021.0 hPa` |
+| `A0001692185BD5CF400000DFC696` | DF20 Comm-B BDS 4,4 (MRAR) | Wind `22 kt` / `344.5°`, SAT `-48.75°C`, FOM `1`（显式 `4,4` 解码） |
 | `A000183830A40205E06CB0000000` | DF20 Comm-B BDS 3,0 | ACAS RA `INCREASE_CLIMB`, Threat ICAO `781B2C`, RAC `0x8` |
 | 对上述 DF17 逐一翻转 0..111 任意单比特 | CRC-24 1-Bit FEC | 112 / 112 全部定位并还原原帧；双比特错误安全拒收 |
 
@@ -137,10 +139,10 @@ let geojson = tr.to_geojson()
 | 指标 | 实测结果 |
 |---|---|
 | `moon check --deny-warn` | 0 errors, 0 warnings |
-| `moon test` | 73 / 73 passed (`js` / `wasm-gc` / `wasm` / `native`) |
-| `bridge.wasm` (`wasm-gc --release`) | 106,014 bytes (103.5 KB) |
-| `bridge.wasm` (`wasm --release`) | 107,634 bytes (105.1 KB) |
-| `bridge.js` (`js --release`) | 338,167 bytes (330.2 KB) |
+| `moon test` | 76 / 76 passed (`js` / `wasm-gc` / `wasm` / `native`) |
+| `bridge.wasm` (`wasm-gc --release`) | 106,962 bytes (104.5 KB) |
+| `bridge.wasm` (`wasm --release`) | 108,924 bytes (106.4 KB) |
+| `bridge.js` (`js --release`) | 353,414 bytes (345.1 KB) |
 | 单线程完整 DF17 解码 + 查表 CRC-24 | ~1,600,000 frames/sec（约 0.6 µs/帧，Node.js V8 实测） |
 
 ---

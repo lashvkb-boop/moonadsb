@@ -193,6 +193,16 @@ pub(all) enum CommBMessage {
     approach~ : Bool,
     target_alt_source~ : TargetAltSource?,
   )
+  /// BDS 4,4: Meteorological Routine Air Report (MRAR, ICAO Doc 9871 Table A-2-33).
+  Bds44(
+    figure_of_merit~ : Int32,
+    wind_speed_kt~ : Int32?,
+    wind_direction_deg~ : Double?,
+    static_air_temp_c~ : Double,
+    static_pressure_hpa~ : Int32?,
+    turbulence~ : Int32?,
+    humidity_pct~ : Double?,
+  )
   /// BDS 5,0: Track and Turn Report (roll, true track, ground speed, track rate, TAS).
   Bds50(
     roll_deg~ : Double?,
