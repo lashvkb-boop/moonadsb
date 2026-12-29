@@ -34,6 +34,8 @@ pub fn parse_avr_line(String) -> RawFrame?
 
 pub fn parse_beast_stream(Array[Int32]) -> Array[RawFrame]
 
+pub fn single_bit_syndrome(Int32, Int32) -> Int32
+
 // Errors
 
 // Types and methods

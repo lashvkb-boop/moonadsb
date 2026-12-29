@@ -43,6 +43,24 @@ pub fn create_avr_stream() -> @crc24.AvrStreamDecoder {
 }
 
 ///|
+/// Create a stateful streaming 2.0 MSPS Mode-S / ADS-B RF I/Q (`cu8`) demodulator.
+pub fn create_iq_demodulator(
+  config~ : @demod.DemodConfig = @demod.default_config(),
+) -> @demod.IqStreamDemodulator {
+  @demod.IqStreamDemodulator::new(config~)
+}
+
+///|
+/// Demodulate a complete 2.0 MSPS RTL-SDR `cu8` (unsigned 8-bit interleaved I/Q) buffer
+/// directly from raw complex radio samples into verified Mode-S / ADS-B frames.
+pub fn demodulate_cu8(
+  iq_bytes : Bytes,
+  config~ : @demod.DemodConfig = @demod.default_config(),
+) -> (Array[@demod.DemodFrame], @demod.DemodStats) {
+  @demod.demodulate_cu8(iq_bytes, config~)
+}
+
+///|
 /// Resolve global WGS-84 `(lat, lon)` coordinates directly from an even and an odd
 /// DF17 Airborne Position hex frame pair.
 pub fn resolve_cpr_pair(

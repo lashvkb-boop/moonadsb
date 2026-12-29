@@ -2,6 +2,7 @@ import {
   "lashvkb-boop/moonadsb/crc24",
   "lashvkb-boop/moonadsb/cpr",
   "lashvkb-boop/moonadsb/decoder",
+  "lashvkb-boop/moonadsb/demod",
   "lashvkb-boop/moonadsb/encoder",
   "lashvkb-boop/moonadsb/tracker",
 }

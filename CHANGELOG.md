@@ -5,6 +5,9 @@ All notable changes to `lashvkb-boop/moonadsb` are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Physical-Layer 1090MHz RF I/Q Demodulator (`demod/`)**:
+  - Added pure-MoonBit zero-dependency 2.0 MSPS `cu8` (RTL-SDR unsigned 8-bit interleaved I/Q) physical-layer demodulator (`IqStreamDemodulator`, `demodulate_cu8`, `modulate_frame_cu8`, `inspect_rf_cu8_json`) with 4-quadrant symmetric 65,536-entry magnitude LUT, 8 µs Mode-S preamble correlation + live SNR/dBFS metering, sub-sample phase enhancement, confidence-guided Soft-Decision 2-bit & 3-bit erasure FEC on weakest physical pulses, and PI-verified ICAO24 AP whitelist gating.
+  - Verified against Salvatore Sanfilippo's real over-the-air 1090MHz capture (`antirez/dump1090/testfiles/modes1.bin`, BSD-3-Clause): recovers **275 real frames** (+15 over hard-only baseline, including 2 real 3-bit soft recoveries, 1 DF-header bit-1 recovery, 14 phase-enhanced locks, and 42 whitelisted Mode-S/Comm-B frames with 0 false positives) at `30+ MSPS` (`>15×` real-time RTL-SDR) on single-thread JS V8; added 12-burst real excerpt `examples/real_modes1_excerpt.cu8`, CLI `rf` subcommand, RF throughput workload in `cmd/bench`, and live browser RF Oscilloscope + `.cu8` drag-and-drop tab in `docs/index.html`.
 - **Protocol Coverage**:
   - `TC 28 Subtype 2` (1090ES ACAS RA broadcast, BDS 6,1) reusing `decode_bds30` validation guards.
   - `Comm-B BDS 4,4` (MRAR meteorological air report: wind speed/direction, static air temperature, static pressure, turbulence, humidity) via explicit `decode_bds44` / `decode_commb_with_bds(..., "4,4")` with ICAO range and status guards.

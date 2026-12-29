@@ -3,7 +3,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Targets: JS | WASM-GC | WASM](https://img.shields.io/badge/Targets-JS%20%7C%20WASM--GC%20%7C%20WASM-brightgreen.svg)](#构建与实测数据)
 
-一个用纯 MoonBit 写的 1090MHz Mode-S / ADS-B 报文解析、流式分帧与航迹追踪库，零外部依赖，可直接编译到 `js`、`wasm-gc` 与 `wasm`。
+一个用纯 MoonBit 写的端到端 1090MHz Mode-S / ADS-B 射频解调、协议解析、流式分帧与航迹追踪库——从 **RTL-SDR 2.0 MSPS 原始 `cu8` I/Q 无线电采样**直通 **3D 雷达航迹与 KML/GeoJSON**，零外部依赖，可直接编译到 `js`、`wasm-gc`、`wasm` 与 `native`。
 
 - 在线试玩 / Playground：<https://lashvkb-boop.github.io/moonadsb/>
 - Package Registry：[`lashvkb-boop/moonadsb` on mooncakes.io](https://mooncakes.io/docs/lashvkb-boop/moonadsb)
@@ -14,7 +14,7 @@
 
 ## 为什么做这个库
 
-平时折腾 1090MHz 航空信号（`dump1090` / `readsb` / `pyModeS`）时，一直想找个轻一点的解码库：不绑 C 或 Rust 工具链，平时既能在命令行里直接回放抓包日志，又能顺手编进纯静态网页，贴一条十六进制报文就能当场拆字段排障。
+平时折腾 1090MHz 航空信号（`dump1090` / `readsb` / `pyModeS`）时，一直想做一个不绑 C/Rust 工具链、能把整条链路打通的纯 MoonBit 实现：**既能直接吃 RTL-SDR 录下来的 2.0 MSPS 原始 `cu8` I/Q 射频采样解调出天上的真实飞机，又能在命令行回放抓包日志，还能编进纯静态网页现场拖入 `.cu8` 文件看 1090MHz 射频波形和软判决纠错**。
 
 逛了一圈 `mooncakes.io`，目前还没有航空 Mode-S / ADS-B 相关的包。这类协议核心其实就是位运算、CRC-24 查错、格雷码和球面坐标换算，写起来非常顺手，顺便也能拿一个真实的协议项目验证同一份 MoonBit 代码编成 `js`、`wasm-gc`、`wasm` 三个后端的实际表现。
 
@@ -24,15 +24,16 @@
 
 ```text
 lashvkb-boop/moonadsb
+├── demod/      2.0 MSPS cu8 RF I/Q 物理层解调器（65536 项幅度查表、8 µs 前导码检测、相位增强、置信度软判决 2/3-bit FEC、AP 白名单与 AWGN 信道调制器）
 ├── crc24/      Hex/AVR/MLAT 拆行、Mode-S Beast 二进制流状态机、查表法 CRC-24 与 56/112-bit 单比特 FEC
 ├── icao/       ICAO 24-bit 国籍号段二分查表、6-bit 呼号编解码、Mode-A 应答机编码与 7500/7600/7700 识别
 ├── cpr/        DO-260B 58 项 NL(lat) 静态查表、空中/地面 Global 与 Local CPR 编解码、球面距离/方位计算
 ├── decoder/    DF0–DF21（含 DF11 II/SI、DF18 CF 分流）、ADS-B TC 1–31（含 Q=0 格雷码高度、TC 23/7、TC 28/2、TC 29/1、TC 31）、Comm-B 全部 9 张标准表（BDS 1,0 / 1,7 / 2,0 / 3,0 / 4,0 / 4,4 / 4,5 / 5,0 / 6,0）
 ├── encoder/    DF17 编码器与多机合成报文流生成器（用于往返测试与离线回放）
 ├── tracker/    AirspaceTracker 航迹融合、混合 AVR/MLAT/SBS-1/Beast 导入、3D CPA/TCPA 防撞计算、JSON / GeoJSON / 3D KML 导出
-├── bridge/     供浏览器直接调用的 JS ESM / WASM-GC 桥接导出层
-├── cmd/        main（参考报文剖析与空域回放）与 bench（单线程解码吞吐压测）
-└── docs/       纯静态交互雷达页（GitHub Pages）与协议踩坑笔记
+├── bridge/     供浏览器直接调用的 JS ESM / WASM-GC 桥接导出层（含 .cu8 射频直解与波形输出）
+├── cmd/        main（CLI 解码 / CPR / RF 调制解调 / 空域回放）与 bench（解码 + 2.0 MSPS RF 吞吐压测）
+└── docs/       纯静态交互雷达与 1090MHz RF 示波器测试台（GitHub Pages）及协议踩坑笔记
 ```
 
 ---
@@ -41,10 +42,10 @@ lashvkb-boop/moonadsb
 
 写协议库刻意没往“大而全”里硬塞，下面几条是最主要的取舍，细节和踩坑经过记在 [`docs/PROTOCOL_NOTES.md`](docs/PROTOCOL_NOTES.md) 里：
 
-1. **纠错只碰纯 CRC 帧（DF17/DF18 和 `II=0` 的 DF11），不盲修 DF20/DF21**：DF20/DF21 的校验位和飞机地址做了异或，没有活跃白名单时乱改 1 位会凭空造出假飞机；同理也不开 2-bit 盲修，宁可少收几帧噪声，也不能往雷达里放幽灵目标。
+1. **物理层置信度软判决 + 纯十六进制严格 1-bit FEC**：在纯十六进制层只对 PI 帧（DF17/18 及 `II=0` 的 DF11，含帧头 0..4 位）做 1-bit FEC，绝不盲修 2-bit；而在有原始 I/Q 射频采样时，`demod/` 结合每比特幅值裕度 `|a - c|` 仅在最弱的 `6–10` 个低置信度比特上做定向 2/3-bit 软判决，既能捞回弱信号/碰撞损毁的真实航班，又在 10 万采样纯高斯白噪测试中保持 **0 误报**；AP 帧（DF0/4/5/16/20/21）则必须命中已证实的活跃 `ICAO24` 白名单才放行。
 2. **CPR 跨纬度带时直接丢弃，不硬猜坐标**：偶帧和奇帧刚好跨过 `NL(lat)` 分界线时，Global CPR 经度解不唯一，硬算会跳出几百公里。遇到这种情况直接返回 `None`，交给 `AirspaceTracker` 在有接收机坐标时退回 Local CPR，再用上一次有效定位时间过滤 30 秒内的异常跳点。
 3. **Comm-B 既能自动猜，也留了显式指定接口**：被动接收机看不到地面问询的是哪张 Comm-B 表，所以默认先看确定性强的 `BDS 1,0 / 2,0 / 3,0 / 1,7`，再结合保留零位、合理飞行包络和已有航迹状态消歧 `BDS 4,0 / 5,0 / 6,0`；可选气象表 `BDS 4,4 / 4,5` 保持显式按需解码，调用 `decode_commb_hex(hex, "4,4")` 或 `"4,5"` 即可。
-4. **目前没做的部分**：不做多站 MLAT 定位解算（只解 12MHz 硬件时间戳）；单帧地面位置（TC 5–8）在没配对时仍需 45 NM 内参考坐标。
+4. **目前没做的部分**：不封装 USB 硬件驱动（`librtlsdr`）也不做多站 MLAT 定位解算（只提供 Beast 12MHz 与 RF `0.5 µs` 到达时间戳）；单帧地面位置（TC 5–8）在没配对时仍需 45 NM 内参考坐标。
 
 ---
 
@@ -64,7 +65,7 @@ moon add lashvkb-boop/moonadsb
 git clone https://github.com/lashvkb-boop/moonadsb.git
 cd moonadsb
 
-# 静态检查与全部单元测试（86 项，覆盖 56/112-bit 含 DF 头单比特 FEC、逐字节 Beast 流、边界协议帧、Comm-B、CLI 与混合日志导入）
+# 静态检查与全部单元测试（93 项，覆盖真实实机 RF I/Q 解调、Soft 2/3-bit FEC、56/112-bit 含 DF 头单比特 FEC、逐字节 Beast 流、Comm-B 与 CLI）
 moon check --deny-warn
 moon test --target js
 moon test --target native
@@ -82,6 +83,7 @@ moon run cmd/main -- decode 8D4840D6202CC371C32CE0576098
 moon run cmd/main -- decode A0001692185BD5CF400000DFC696 --bds 4,4
 moon run cmd/main -- cpr 8D40621D58C382D690C8AC2863A7 8D40621D58C386435CC412692AD6
 moon run cmd/main -- sim --steps 5 --format kml > prd_airspace.kml
+moon run cmd/main -- rf --snr 20 --errors 3
 
 # 运行吞吐基准
 moon run cmd/bench
@@ -115,7 +117,25 @@ let tr = @moonadsb.create_tracker(receiver_lat=Some(22.6393), receiver_lon=Some(
 let _ = tr.ingest_beast_chunk(bdec, chunk_bytes)
 let kml_3d = tr.to_kml()
 let geojson = tr.to_geojson()
+
+// 5. 直接从 RTL-SDR 2.0 MSPS 原始 cu8 射频采样解调（支持分片流式输入与置信度软判决 FEC）
+let iq_dec = @moonadsb.create_iq_demodulator()
+let rf_frames = iq_dec.push_cu8(raw_cu8_chunk)
+let tail_frames = iq_dec.flush()
 ```
+
+---
+
+## 实机 1090MHz RF 射频录音验证（`antirez/dump1090/testfiles/modes1.bin`）
+
+除了 ICAO Doc 9871 参考向量外，我们直接拿 Salvatore Sanfilippo 录制的公开实机 2.0 MSPS RTL-SDR 1090MHz 射频原文件 `modes1.bin`（BSD-3-Clause，713,736 字节 / 356,868 复采样，西西里岛上空 Air Malta `AMC421` 真实下降航迹）端到端测试 `demod/`：
+
+| 解调配置 | 解出真实帧数 | 相对硬判决增益 | 恢复明细（全部验证归属 `4D2023 / AMC421`，0 误报） |
+|---|---:|---:|---|
+| 硬判决基线（Hard 1-bit + AP 白名单） | 260 | — | Clean + Hard 1-bit + 42 帧白名单 Mode-S/Comm-B |
+| **完整 `demod/`（+ 相位增强 + 软判决 2/3-bit）** | **275** | **+15 帧** | **+14 帧相位增强、+2 帧真实 3-bit 软判决恢复（`[66,85,110]` / `[72,76,104]`）、1 帧 DF 帧头第 1 位纠错、42 帧真实 `DF0/4/5/20/21`（自动识别 `BDS 1,0 / 1,7 / 2,0 / 4,0 / 5,0 / 6,0`）** |
+
+仓库内置了其中 12 帧精选实机片段 [`examples/real_modes1_excerpt.cu8`](examples/real_modes1_excerpt.cu8)（6.3 KB），浏览器测试台的 **RF Baseband** 页可一键加载或直接拖入任意本地 `.cu8` 录音文件。
 
 ---
 
@@ -150,11 +170,12 @@ let geojson = tr.to_geojson()
 | 指标 | 实测结果 |
 |---|---|
 | `moon check --deny-warn` | 0 errors, 0 warnings |
-| `moon test` | 86 / 86 passed (`js` / `wasm-gc` / `wasm` / `native`) |
-| `bridge.wasm` (`wasm-gc --release`) | 112,106 bytes (109.5 KB) |
-| `bridge.wasm` (`wasm --release`) | 114,254 bytes (111.6 KB) |
-| `bridge.js` (`js --release`) | 372,453 bytes (363.7 KB) |
+| `moon test` | 93 / 93 passed (`js` / `wasm-gc` / `wasm` / `native`) |
+| `bridge.wasm` (`wasm-gc --release`) | 137,668 bytes (134.4 KB) |
+| `bridge.wasm` (`wasm --release`) | 141,068 bytes (137.8 KB) |
+| `bridge.js` (`js --release`) | 471,077 bytes (460.0 KB) |
 | 单线程完整 DF17 解码 + 查表 CRC-24 | ~1,600,000 frames/sec（约 0.6 µs/帧，Node.js V8 实测） |
+| **单线程 2.0 MSPS `cu8` RF I/Q 物理层解调** | **~30.4 MSPS（约 15.2× 实时 RTL-SDR 速率，`modes1.bin` Node.js V8 实测）** |
 
 ---
 

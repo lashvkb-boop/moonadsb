@@ -389,6 +389,20 @@ let allocations : Array[CountryAllocation] = [
     reg_prefix: "EI-",
   },
   {
+    start: 0x4D0000,
+    end: 0x4D03FF,
+    country: "Luxembourg",
+    iso2: "LU",
+    reg_prefix: "LX-",
+  },
+  {
+    start: 0x4D2000,
+    end: 0x4D23FF,
+    country: "Malta",
+    iso2: "MT",
+    reg_prefix: "9H-",
+  },
+  {
     start: 0x508000,
     end: 0x50FFFF,
     country: "Ukraine",

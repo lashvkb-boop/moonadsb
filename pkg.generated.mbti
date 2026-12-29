@@ -5,6 +5,7 @@ import {
   "lashvkb-boop/moonadsb/cpr",
   "lashvkb-boop/moonadsb/crc24",
   "lashvkb-boop/moonadsb/decoder",
+  "lashvkb-boop/moonadsb/demod",
   "lashvkb-boop/moonadsb/tracker",
 }
 
@@ -15,11 +16,15 @@ pub fn create_avr_stream() -> @crc24.AvrStreamDecoder
 
 pub fn create_beast_stream() -> @crc24.BeastStreamDecoder
 
+pub fn create_iq_demodulator(config? : @demod.DemodConfig) -> @demod.IqStreamDemodulator
+
 pub fn create_tracker(receiver_lat? : Double?, receiver_lon? : Double?, receiver_alt_ft? : Double) -> @tracker.AirspaceTracker
 
 pub fn decode_commb_hex(String, String) -> @decoder.CommBMessage?
 
 pub fn decode_frame(String, enable_fec? : Bool) -> Result[@decoder.DecodedFrame, @decoder.DecodeError]
+
+pub fn demodulate_cu8(Bytes, config? : @demod.DemodConfig) -> (Array[@demod.DemodFrame], @demod.DemodStats)
 
 pub fn dissect_frame_json(String, enable_fec? : Bool) -> String
 

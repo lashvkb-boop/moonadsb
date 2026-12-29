@@ -272,6 +272,20 @@ let fec_syn_56 : Array[Int32] = build_single_bit_table(7)
 let fec_syn_112 : Array[Int32] = build_single_bit_table(14)
 
 ///|
+/// Return the precomputed 24-bit ICAO CRC-24 syndrome caused by flipping a single
+/// bit at 0-based MSB position `bit_pos` in a 7-byte (56-bit) or 14-byte (112-bit) frame.
+/// Returns `-1` if `frame_len_bytes` or `bit_pos` is out of range.
+pub fn single_bit_syndrome(frame_len_bytes : Int32, bit_pos : Int32) -> Int32 {
+  if frame_len_bytes == 7 && bit_pos >= 0 && bit_pos < 56 {
+    fec_syn_56[bit_pos]
+  } else if frame_len_bytes == 14 && bit_pos >= 0 && bit_pos < 112 {
+    fec_syn_112[bit_pos]
+  } else {
+    -1
+  }
+}
+
+///|
 /// Flip a single bit at 0-based MSB position `bit_pos` in a copy of `bytes`.
 pub fn flip_bit(bytes : Array[Int32], bit_pos : Int32) -> Array[Int32] {
   let out = bytes.copy()

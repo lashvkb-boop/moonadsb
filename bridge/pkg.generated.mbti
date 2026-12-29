@@ -6,6 +6,8 @@ pub fn corrupt_bit_hex(String, Int32) -> String
 
 pub fn decode_cpr_pair_json(String, String, Bool) -> String
 
+pub fn demod_cu8_inspect_json(Bytes, Int32) -> String
+
 pub fn dissect_commb_hex(String, String) -> String
 
 pub fn dissect_hex(String, Bool) -> String
@@ -28,7 +30,11 @@ pub fn radar_snapshot_json() -> String
 
 pub fn radar_step_prd(Double, Bool) -> String
 
+pub fn rf_synth_inspect_json(Double, Double, Int32, Int32) -> String
+
 pub fn run_bench_frames(Int32) -> Int32
+
+pub fn run_bench_rf_samples(Int32) -> Int32
 
 // Errors
 

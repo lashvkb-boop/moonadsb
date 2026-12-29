@@ -4,6 +4,10 @@ This directory contains small, self-contained 1090MHz capture files for verifyin
 
 ## Files
 
+- `real_modes1_excerpt.cu8` — 6,304 bytes (`3,152` complex 2.0 MSPS RTL-SDR unsigned 8-bit I/Q samples) containing 12 unmodified over-the-air 1090MHz radio bursts from Air Malta flight `AMC421` (`4D2023`, Malta) descending over Sicily, Italy. Excerpted from Salvatore Sanfilippo's [`antirez/dump1090`](https://github.com/antirez/dump1090) `testfiles/modes1.bin` under the **BSD-3-Clause** license:
+  - Clean `DF17` Identification (`AMC421`), Even/Odd Airborne Positions (`37.0986°N, 13.7862°E`), Velocity (`388 kt`, `-1920 fpm`), and `DF11` All-Call
+  - Phase-enhanced `DF17` recovery (`+PH`), Hard 1-bit DF-header bit-1 recovery (`DF25 -> DF17`), and two real over-the-air 3-bit burst corruptions recovered by confidence-guided Soft-Decision 3-bit FEC (`[66, 85, 110]` and `[72, 76, 104]`)
+  - Three PI-whitelisted `DF20`/`DF21` Comm-B replies (`BDS 1,0`, `BDS 1,7`, and `BDS 4,0` with `MCP 15,008 ft`, `QNH 1029.0 hPa`, `Squawk 0112`)
 - `sample_capture.avr` — 8 annotated Mode-S / ADS-B frames in AVR (`*...;`) and MLAT (`@...;`) formats:
   - ICAO Doc 9871 DF17 reference vectors (TC 4 callsign, TC 11 even/odd airborne position, TC 19 ground speed & true airspeed)
   - One DF17 frame with bit 61 flipped to verify CRC-24 single-bit FEC recovery

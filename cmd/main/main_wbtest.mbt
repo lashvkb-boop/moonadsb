@@ -67,6 +67,13 @@ test "cli cpr, country, sim exports, and error exit codes" {
   let (c_help, out_help) = run_cli(["--help"])
   assert_eq(c_help, 0)
   assert_true(out_help.contains("moonadsb decode"))
+  assert_true(out_help.contains("moonadsb rf"))
+
+  let (c_rf, out_rf) = run_cli(["rf", "--snr", "20", "--errors", "3"])
+  assert_eq(c_rf, 0)
+  assert_true(out_rf.contains("\"total_full\":3"))
+  assert_true(out_rf.contains("\"soft_3bit\":1"))
+  assert_true(out_rf.contains("\"gain_over_hard\":1"))
 
   let (c_bad, _) = run_cli(["nonexistent"])
   assert_eq(c_bad, 1)

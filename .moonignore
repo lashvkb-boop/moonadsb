@@ -6,6 +6,7 @@ target/
 .moonagent/
 *.log
 
-# Exclude GitHub Pages static web playground bundle from mooncakes.io package
+# Exclude GitHub Pages static web playground bundle and raw binary IQ sample from mooncakes.io package
 docs/index.html
 docs/moonadsb_bridge.js
+examples/*.cu8

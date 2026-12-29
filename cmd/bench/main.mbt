@@ -48,10 +48,39 @@ fn main {
     }
   }
 
+  // 2.0 MSPS cu8 RF I/Q physical-layer demodulation workload (500,000 complex samples = 1 MB raw RF)
+  let rf_burst = @demod.concat_bytes([
+    @demod.modulate_frame_cu8(
+      raw_frames[0],
+      snr_db=20.0,
+      noise_seed=5101L,
+      pre_pad_samples=2000,
+      post_pad_samples=2760,
+    ),
+    @demod.modulate_frame_cu8(
+      raw_frames[1],
+      snr_db=18.0,
+      noise_seed=5102L,
+      pre_pad_samples=2000,
+      post_pad_samples=2760,
+      burst_corrupt_bits=[27, 84],
+    ),
+  ])
+  let mut rf_frames_ok = 0
+  let mut rf_samples_total : Int64 = 0L
+  for _r = 0; _r < 50; _r = _r + 1 {
+    let (rf_out, rf_st) = @demod.demodulate_cu8(rf_burst)
+    rf_frames_ok += rf_out.length()
+    rf_samples_total += rf_st.samples_processed
+  }
+
   println("MoonADSB Benchmark Workload Complete:")
   println("  - Mode-S DF17 decode_bytes: \{decoded_ok} frames OK")
   println("  - Global Airborne CPR solves: \{cpr_ok} fixes OK")
   println("  - CRC-24 1-bit FEC repairs: \{fec_ok} frames OK")
+  println(
+    "  - RF I/Q 2.0 MSPS cu8 demod + Soft FEC: \{rf_samples_total} complex samples, \{rf_frames_ok} frames OK",
+  )
   println(
     "  - Full AirspaceTracker pipeline: \{tr.stats.total_frames} frames, \{tr.stats.cpr_global_fixes} CPR fixes, \{tr.detect_conflicts().length()} conflicts",
   )

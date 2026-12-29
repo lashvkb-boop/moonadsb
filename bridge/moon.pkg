@@ -6,6 +6,7 @@ import {
   "lashvkb-boop/moonadsb/decoder",
   "lashvkb-boop/moonadsb/encoder",
   "lashvkb-boop/moonadsb/tracker",
+  "lashvkb-boop/moonadsb/demod",
 }
 
 supported_targets = "all"

@@ -237,3 +237,115 @@ pub fn run_bench_frames(iterations : Int32) -> Int32 {
   }
   ok_count
 }
+
+///|
+/// Demodulate a raw 2.0 MSPS RTL-SDR `cu8` (`Uint8Array` in JS / `Bytes` in MoonBit) buffer
+/// and return side-by-side Hard-only vs Soft-FEC+Phase statistics, decoded frames, and the
+/// 240-sample magnitude envelope + per-bit soft confidence margins for the spotlight frame.
+#export_name("demod_cu8_inspect_json")
+pub fn demod_cu8_inspect_json(
+  iq_bytes : Bytes,
+  spotlight_index : Int32,
+) -> String {
+  @demod.inspect_rf_cu8_json(iq_bytes, spotlight_index~)
+}
+
+///|
+/// Synthesize a realistic 2.0 MSPS multi-frame 1090MHz RF I/Q burst (identification, even/odd
+/// position, velocity, and DF11 all-call) with configurable SNR (dB), fractional timing phase
+/// offset, and localized weak-pulse interference count (0..3 bits), then inspect it through
+/// both Hard-only and Soft-Decision+Phase demodulators.
+#export_name("rf_synth_inspect_json")
+pub fn rf_synth_inspect_json(
+  snr_db : Double,
+  timing_phase : Double,
+  burst_errors : Int32,
+  spotlight_index : Int32,
+) -> String {
+  let f_id = @crc24.hex_to_bytes("8D4840D6202CC371C32CE0576098").unwrap()
+  let f_ev = @crc24.hex_to_bytes("8D40621D58C382D690C8AC2863A7").unwrap()
+  let f_od = @crc24.hex_to_bytes("8D40621D58C386435CC412692AD6").unwrap()
+  let f_vel = @crc24.hex_to_bytes("8D485020994409940838175B284F").unwrap()
+  let f_df11 = @crc24.hex_to_bytes("5D4CA2D468FE2F").unwrap()
+  let corrupt : Array[Int32] = if burst_errors >= 3 {
+    [19, 63, 97]
+  } else if burst_errors == 2 {
+    [27, 84]
+  } else if burst_errors == 1 {
+    [2]
+  } else {
+    []
+  }
+  let iq = @demod.concat_bytes([
+    @demod.modulate_frame_cu8(
+      f_id,
+      snr_db~,
+      freq_offset_hz=14200.0,
+      timing_phase~,
+      noise_seed=10901L,
+      burst_corrupt_bits=corrupt,
+    ),
+    @demod.modulate_frame_cu8(
+      f_ev,
+      snr_db~,
+      freq_offset_hz=-22400.0,
+      timing_phase~,
+      noise_seed=10902L,
+    ),
+    @demod.modulate_frame_cu8(
+      f_od,
+      snr_db~,
+      freq_offset_hz=8700.0,
+      timing_phase~,
+      noise_seed=10903L,
+      burst_corrupt_bits=if burst_errors >= 2 { [41, 78] } else { [] },
+    ),
+    @demod.modulate_frame_cu8(
+      f_vel,
+      snr_db~,
+      freq_offset_hz=-31100.0,
+      timing_phase~,
+      noise_seed=10904L,
+    ),
+    @demod.modulate_frame_cu8(
+      f_df11,
+      snr_db~,
+      freq_offset_hz=19500.0,
+      timing_phase~,
+      noise_seed=10905L,
+    ),
+  ])
+  @demod.inspect_rf_cu8_json(iq, spotlight_index~)
+}
+
+///|
+/// Benchmark raw 2.0 MSPS `cu8` RF I/Q demodulation throughput in-browser / Node.js;
+/// returns total frames recovered across `rounds` passes over a 10,000-sample RF burst.
+#export_name("run_bench_rf_samples")
+pub fn run_bench_rf_samples(rounds : Int32) -> Int32 {
+  let f_id = @crc24.hex_to_bytes("8D4840D6202CC371C32CE0576098").unwrap()
+  let f_ev = @crc24.hex_to_bytes("8D40621D58C382D690C8AC2863A7").unwrap()
+  let burst = @demod.concat_bytes([
+    @demod.modulate_frame_cu8(
+      f_id,
+      snr_db=20.0,
+      noise_seed=4201L,
+      pre_pad_samples=2000,
+      post_pad_samples=2760,
+    ),
+    @demod.modulate_frame_cu8(
+      f_ev,
+      snr_db=18.0,
+      noise_seed=4202L,
+      pre_pad_samples=2000,
+      post_pad_samples=2760,
+    ),
+  ])
+  let n = if rounds < 1 { 1 } else { rounds }
+  let mut total = 0
+  for _r = 0; _r < n; _r = _r + 1 {
+    let (frames, _) = @demod.demodulate_cu8(burst)
+    total += frames.length()
+  }
+  total
+}

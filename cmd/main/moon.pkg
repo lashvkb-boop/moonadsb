@@ -4,6 +4,7 @@ import {
   "lashvkb-boop/moonadsb",
   "lashvkb-boop/moonadsb/crc24",
   "lashvkb-boop/moonadsb/cpr",
+  "lashvkb-boop/moonadsb/demod",
   "lashvkb-boop/moonadsb/tracker",
 }
 

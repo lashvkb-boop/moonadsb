@@ -25,6 +25,9 @@ fn usage_text() -> String {
     "                                                  Simulate PRD airspace and export telemetry\n",
   )
   sb.write_string(
+    "  moonadsb rf [--snr DB] [--errors 0|1|2|3]       Modulate & demodulate 2.0 MSPS cu8 RF I/Q burst\n",
+  )
+  sb.write_string(
     "  moonadsb --help                                 Show this help message\n\n",
   )
   sb.write_string(
@@ -323,6 +326,82 @@ fn run_sim_cmd(args : Array[String]) -> (Int32, String) {
 }
 
 ///|
+fn run_rf_cmd(args : Array[String]) -> (Int32, String) {
+  let mut snr_db : Double = 20.0
+  let mut errors : Int32 = 2
+  let mut i = 1
+  while i < args.length() {
+    let tok = args[i]
+    if tok == "--snr" {
+      if i + 1 >= args.length() {
+        return (1, "Error: --snr requires an integer dB value (e.g. 18)")
+      }
+      i += 1
+      match parse_int_arg(args[i]) {
+        Some(v) =>
+          if v < 6 || v > 40 {
+            return (1, "Error: --snr must be between 6 and 40 dB")
+          } else {
+            snr_db = v.to_double()
+          }
+        None => return (1, "Error: invalid --snr value '\{args[i]}'")
+      }
+    } else if tok == "--errors" {
+      if i + 1 >= args.length() {
+        return (1, "Error: --errors requires 0, 1, 2, or 3")
+      }
+      i += 1
+      match parse_int_arg(args[i]) {
+        Some(v) =>
+          if v < 0 || v > 3 {
+            return (1, "Error: --errors must be between 0 and 3")
+          } else {
+            errors = v
+          }
+        None => return (1, "Error: invalid --errors value '\{args[i]}'")
+      }
+    } else {
+      return (1, "Error: unknown rf option '\{tok}'")
+    }
+    i += 1
+  }
+  let f_id = @crc24.hex_to_bytes("8D4840D6202CC371C32CE0576098").unwrap()
+  let f_ev = @crc24.hex_to_bytes("8D40621D58C382D690C8AC2863A7").unwrap()
+  let f_od = @crc24.hex_to_bytes("8D40621D58C386435CC412692AD6").unwrap()
+  let corrupt : Array[Int32] = if errors >= 3 {
+    [19, 63, 97]
+  } else if errors == 2 {
+    [27, 84]
+  } else if errors == 1 {
+    [2]
+  } else {
+    []
+  }
+  let iq = @demod.concat_bytes([
+    @demod.modulate_frame_cu8(
+      f_id,
+      snr_db~,
+      freq_offset_hz=18500.0,
+      noise_seed=10901L,
+      burst_corrupt_bits=corrupt,
+    ),
+    @demod.modulate_frame_cu8(
+      f_ev,
+      snr_db~,
+      freq_offset_hz=-14200.0,
+      noise_seed=10902L,
+    ),
+    @demod.modulate_frame_cu8(
+      f_od,
+      snr_db~,
+      freq_offset_hz=9400.0,
+      noise_seed=10903L,
+    ),
+  ])
+  (0, @demod.inspect_rf_cu8_json(iq))
+}
+
+///|
 /// Execute the CLI dispatcher on parsed user arguments (without executable prefix).
 /// Returns `(exit_code, stdout_text)`.
 fn run_cli(args : Array[String]) -> (Int32, String) {
@@ -355,6 +434,7 @@ fn run_cli(args : Array[String]) -> (Int32, String) {
         }
       }
     "sim" => run_sim_cmd(args)
+    "rf" => run_rf_cmd(args)
     other => (1, "Error: unknown command '\{other}'\n\n" + usage_text())
   }
 }

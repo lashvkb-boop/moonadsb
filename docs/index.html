@@ -1331,6 +1331,143 @@
       font-variant-numeric: tabular-nums;
     }
 
+    /* ---------- RF Baseband Oscilloscope Workbench ---------- */
+    .grid-rf {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+      gap: var(--space-4);
+      align-items: start;
+    }
+
+    .rf-controls-bar {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--radius);
+      padding: var(--space-2) var(--space-3);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+
+    .rf-slider-group {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-size: var(--text-xs);
+      color: var(--on-surface-variant);
+    }
+
+    .rf-slider-group input[type="range"] {
+      width: 112px;
+      accent-color: var(--secondary);
+      cursor: pointer;
+    }
+
+    .rf-scope-well {
+      background: var(--surface-lowest);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--radius);
+      padding: var(--space-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+    }
+
+    .rf-scope-well.dragover {
+      border-color: var(--secondary);
+      background: var(--secondary-container);
+    }
+
+    #rfScopeCanvas {
+      width: 100%;
+      height: 336px;
+      display: block;
+    }
+
+    .rf-scope-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--on-surface-variant);
+    }
+
+    .rf-drop-zone {
+      border: 1px dashed var(--outline);
+      border-radius: var(--radius);
+      padding: var(--space-2) var(--space-3);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+      font-size: var(--text-xs);
+      color: var(--on-surface-variant);
+      background: var(--surface-low);
+      cursor: pointer;
+      transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+    }
+
+    .rf-drop-zone:hover,
+    .rf-drop-zone.dragover {
+      border-color: var(--secondary);
+      color: var(--on-surface);
+    }
+
+    .rf-drop-zone code,
+    .panel-desc code {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--on-surface);
+    }
+
+    .rf-table-wrap {
+      max-height: 356px;
+      overflow-y: auto;
+    }
+
+    .rf-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .rf-badge.clean {
+      background: var(--success-container);
+      color: var(--on-success-container);
+    }
+
+    .rf-badge.hard {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .rf-badge.soft {
+      background: var(--warning-container);
+      color: var(--on-warning-container);
+    }
+
+    .rf-badge.ap {
+      background: var(--surface-high);
+      color: var(--on-surface-variant);
+      border: 1px solid var(--outline-variant);
+    }
+
+    tr.rf-row-active td {
+      background: var(--secondary-container);
+    }
+
     /* ---------- Footer ---------- */
     footer {
       border-top: 1px solid var(--outline-variant);
@@ -1368,6 +1505,7 @@
     /* ---------- Responsive Breakpoints ---------- */
     @media (max-width: 1120px) {
       .grid-radar,
+      .grid-rf,
       .grid-dissector,
       .grid-two {
         grid-template-columns: 1fr;
@@ -1397,10 +1535,12 @@
       }
       .tab-bar {
         width: 100%;
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
       }
       .tab-btn {
+        flex: 1 1 auto;
         min-height: 40px;
         text-align: center;
       }
@@ -1479,6 +1619,7 @@
 
       <nav class="tab-bar" role="tablist" aria-label="Studio workspaces">
         <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="radar">Airspace Radar</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="rf">RF Baseband</button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="dissector">Frame Dissector</button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="cpr">CPR &amp; Encoder</button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="bench">Benchmark</button>
@@ -1487,7 +1628,7 @@
 
     <div class="topbar-meta">
       <span class="meta-badge">v0.2.0</span>
-      <span>wasm-gc 109.5 KB</span>
+      <span>wasm-gc 134.4 KB</span>
       <span class="meta-sep" aria-hidden="true">|</span>
       <a class="meta-link" href="https://mooncakes.io/docs/lashvkb-boop/moonadsb" target="_blank" rel="noopener">mooncakes.io</a>
       <a class="meta-link" href="https://github.com/lashvkb-boop/moonadsb" target="_blank" rel="noopener">
@@ -1643,7 +1784,151 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 2: FRAME DISSECTOR ==================== -->
+    <!-- ==================== TAB 2: RF BASEBAND (2.0 MSPS cu8 I/Q) ==================== -->
+    <section id="tab-rf" class="tab-pane" role="tabpanel">
+      <div class="grid-rf">
+        <!-- Left (~58%): 1090MHz RF Oscilloscope & Bit Confidence -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--secondary)" stroke-width="1.5" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2 12h3l2-6 3 12 3-9 2 6 2-3h5" />
+              </svg>
+              <h2 class="panel-title">1090MHz RF Baseband Oscilloscope &middot; 2.0 MSPS cu8</h2>
+            </div>
+            <div class="clock-pill">
+              <span class="clock-label">SOURCE</span>
+              <span id="rfSourceBadge" class="clock-value">Real OTA (modes1.bin)</span>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="btn-group">
+              <button id="btnRfRealOta" type="button" class="btn btn-primary">Real OTA Capture (modes1.bin)</button>
+              <button id="btnRfUpload" type="button" class="btn">Open .cu8 / .bin</button>
+              <button id="btnRfSynth" type="button" class="btn">Run AWGN Synth</button>
+            </div>
+            <button id="btnRfOpenDissector" type="button" class="btn">Open Frame in Dissector</button>
+          </div>
+
+          <div class="rf-controls-bar">
+            <label class="rf-slider-group">
+              <span>SYNTH SNR</span>
+              <input id="rfSnrSlider" type="range" min="10" max="28" step="1" value="19" />
+              <strong id="rfSnrVal" class="mono" style="color:var(--on-surface)">19 dB</strong>
+            </label>
+            <div class="rf-slider-group">
+              <span>BURST ERRORS</span>
+              <div class="range-pills" role="group" aria-label="Synthetic burst error bits">
+                <button type="button" class="range-pill rf-err-btn" data-err="0">0b</button>
+                <button type="button" class="range-pill rf-err-btn" data-err="1">1b</button>
+                <button type="button" class="range-pill rf-err-btn" data-err="2">2b</button>
+                <button type="button" class="range-pill rf-err-btn active" data-err="3">3b</button>
+              </div>
+            </div>
+            <div class="rf-slider-group">
+              <span>PHASE</span>
+              <div class="range-pills" role="group" aria-label="Fractional sample phase offset">
+                <button type="button" class="range-pill rf-ph-btn active" data-ph="0">0.00</button>
+                <button type="button" class="range-pill rf-ph-btn" data-ph="0.25">0.25</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="rfScopeWell" class="rf-scope-well">
+            <canvas id="rfScopeCanvas" aria-label="1090MHz RF Magnitude Envelope and 112-Bit Soft Confidence"></canvas>
+            <div class="rf-scope-legend">
+              <span>
+                <strong style="color:var(--secondary)">|I+jQ|</strong> Envelope &middot;
+                <strong style="color:var(--on-surface)">8 &micro;s</strong> Preamble [0, 1, 3.5, 4.5] &middot;
+                <strong style="color:var(--warning)">Amber</strong> Repaired Bits
+              </span>
+              <span id="rfWaveMeta">240 samples (120 &micro;s)</span>
+            </div>
+          </div>
+
+          <div class="target-strip">
+            <div class="target-strip-main">
+              <span class="target-kv">SPOTLIGHT <strong id="rfSpotTitle">&mdash;</strong></span>
+              <span class="target-kv">RECOVERY <strong id="rfSpotRec">&mdash;</strong></span>
+              <span class="target-kv">SNR / PWR <strong id="rfSpotSnr">&mdash;</strong></span>
+              <span class="target-kv">REPAIRED BITS <strong id="rfSpotBits">&mdash;</strong></span>
+            </div>
+            <span id="rfSpotHex" class="mono cell-muted" style="font-size:12px">&mdash;</span>
+          </div>
+
+          <div id="rfDropZone" class="rf-drop-zone" role="button" tabindex="0" aria-label="Drop RTL-SDR .cu8 or .bin file">
+            <span class="mono">Drop RTL-SDR 2.0 MSPS <strong style="color:var(--on-surface)">.cu8 / .bin</strong> (<code>rtl_sdr -f 1090000000 -s 2000000</code>)</span>
+            <span class="mono" style="color:var(--secondary); white-space:nowrap;">Browse file &rarr;</span>
+            <input id="rfFileInput" type="file" accept=".cu8,.bin,.iq,application/octet-stream" hidden />
+          </div>
+        </div>
+
+        <!-- Right (~42%): Hard-vs-Soft A/B Metrics & Demodulated Frame Table -->
+        <div class="telemetry-col">
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <span class="kpi-label">Recovered</span>
+              <span id="rfKpiFull" class="kpi-val">0</span>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-label">Soft+Phase Gain</span>
+              <span id="rfKpiGain" class="kpi-val c-secondary">+0</span>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-label">Soft 2/3-Bit</span>
+              <span id="rfKpiSoft" class="kpi-val" style="color:var(--warning)">0</span>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-label">Spotlight SNR</span>
+              <span id="rfKpiSnr" class="kpi-val c-primary">&mdash;</span>
+            </article>
+          </div>
+
+          <div id="rfCompareBanner" class="alert-banner safe">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            <div id="rfCompareText">Hard-only baseline vs Confidence-Guided Soft FEC + Phase Enhancement</div>
+          </div>
+
+          <div class="table-section">
+            <div class="section-meta">
+              <h2 class="panel-title">Demodulated RF Frames (<span id="rfCountBadge">0</span>)</h2>
+              <span class="mono cell-muted">Click row to inspect waveform</span>
+            </div>
+            <div class="table-wrap rf-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Recovery</th>
+                    <th>DF</th>
+                    <th>ICAO24</th>
+                    <th>Summary</th>
+                    <th class="r">SNR</th>
+                    <th class="r">Bits</th>
+                  </tr>
+                </thead>
+                <tbody id="rfFrameTable"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel" style="padding: var(--space-3); gap: var(--space-2);">
+            <div class="section-meta">
+              <span class="group-label">Real Over-the-Air Proof (BSD-3-Clause)</span>
+              <span class="mono cell-muted" style="font-size:11px">antirez/dump1090 modes1.bin</span>
+            </div>
+            <p class="panel-desc" style="margin:0; font-size:12px; line-height:1.55;">
+              Embedded 6.3 KB excerpt contains 12 unmodified 2.0 MSPS RTL-SDR bursts from Air Malta <strong style="color:var(--on-surface)">AMC421</strong> (<code>4D2023</code>, Sicily): Clean DF17/DF11, Phase-Enhanced locks, DF-header bit-1 FEC, two 3-bit Soft-FEC recoveries (<code>[66,85,110]</code> &amp; <code>[72,76,104]</code>), and PI-whitelisted Comm-B <code>BDS 1,0 / 1,7 / 4,0</code>. Drop the full 713 KB <code>modes1.bin</code> to see all 275 frames decode locally in milliseconds.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: FRAME DISSECTOR ==================== -->
     <section id="tab-dissector" class="tab-pane" role="tabpanel">
       <div class="grid-dissector">
         <!-- Left: Presets, Hex Input, Fault Injection, Integrity -->
@@ -1886,6 +2171,7 @@
             <button id="btnBench10k" type="button" class="btn">10,000 Frames</button>
             <button id="btnBench50k" type="button" class="btn btn-primary">Run 50,000 Frames</button>
             <button id="btnBench200k" type="button" class="btn">200,000 Frames</button>
+            <button id="btnBenchRf" type="button" class="btn">Run RF I/Q 2.0 MSPS</button>
           </div>
         </div>
 
@@ -1893,22 +2179,22 @@
           <div class="bench-hero-card">
             <span class="kpi-label">Peak Throughput</span>
             <div id="benchResult" class="bench-hero-val">Ready</div>
-            <span class="mono cell-muted" style="font-size:12px">Single-thread JS ESM release</span>
+            <span id="benchSubLabel" class="mono cell-muted" style="font-size:12px">Single-thread JS ESM release</span>
           </div>
           <div class="bench-hero-card">
-            <span class="kpi-label">Latency / Frame</span>
+            <span class="kpi-label">Latency / Rate</span>
             <div id="benchLatency" class="kpi-val c-primary">&mdash;</div>
-            <span class="mono cell-muted" style="font-size:12px">Microseconds per DF17 frame</span>
+            <span id="benchLatSub" class="mono cell-muted" style="font-size:12px">Microseconds per DF17 frame</span>
           </div>
           <div class="bench-hero-card">
             <span class="kpi-label">wasm-gc Release</span>
-            <div class="kpi-val">109.5 KB</div>
-            <span class="mono cell-muted" style="font-size:12px">111,467 bytes (moonc v1.0.0-rc3)</span>
+            <div class="kpi-val">134.4 KB</div>
+            <span class="mono cell-muted" style="font-size:12px">137,668 bytes (incl. RF demod)</span>
           </div>
           <div class="bench-hero-card">
             <span class="kpi-label">wasm Release</span>
-            <div class="kpi-val">111.6 KB</div>
-            <span class="mono cell-muted" style="font-size:12px">113,753 bytes &middot; 0 external deps</span>
+            <div class="kpi-val">137.8 KB</div>
+            <span class="mono cell-muted" style="font-size:12px">141,068 bytes &middot; 0 external deps</span>
           </div>
         </div>
 
@@ -1985,6 +2271,8 @@
       if (tabName === "radar") {
         resizeCanvas();
         renderRadar();
+      } else if (tabName === "rf") {
+        if (typeof renderRfScope === "function") renderRfScope();
       }
     }
 
@@ -2044,6 +2332,7 @@
       },
     };
     let currentTheme = (localStorage.getItem("moonadsb-theme") === "light") ? "light" : "dark";
+    let lastRfReport = null;
     function getScopeColors() { return SCOPE_THEMES[currentTheme]; }
     function applyTheme(theme) {
       currentTheme = theme === "light" ? "light" : "dark";
@@ -2056,6 +2345,7 @@
           : '<circle cx="12" cy="12" r="4" /><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />';
       }
       if (typeof renderRadar === "function" && latestSnapshot) renderRadar();
+      if (typeof renderRfScope === "function" && lastRfReport) renderRfScope();
     }
     document.getElementById("btnTheme").addEventListener("click", () => {
       applyTheme(currentTheme === "dark" ? "light" : "dark");
@@ -2780,6 +3070,394 @@
     });
     runEncode();
 
+    // ---------------- TAB 2: RF BASEBAND (2.0 MSPS cu8 I/Q) ----------------
+    // 12 unmodified real over-the-air 2.0 MSPS RTL-SDR bursts from Air Malta AMC421 (4D2023, Sicily)
+    // excerpted from antirez/dump1090 testfiles/modes1.bin (BSD-3-Clause, 6,304 bytes / 3,152 samples).
+    const REAL_MODES1_EXCERPT_B64 = "gH9/f35/f4B/gH9/f4F+gX9/f39/f4F/gICAf4B/gH5hkneLaqCCgH6CfH6FjpGfiIaemH9/gIGAgYJ9fYOJeZtgfYGEcoZcfXJ1Wnt3W1NhaXJ7WXRwgFmEc4VcmIF+eYZttX6qfnyEjZOihYauoKKMi3+qfn+AiXytXZlffoSFcoFXf3dsTGVcgoJyd11xcn9agXKHXY91i2ede410pYGNiKWDiaCupJp8fo6Fp4SMe6RziHupV5Nfg3OFVIGCfHJrXXp3VF1Xb4R/cX5ahnSIYJV3imyffY16pYONi6KJi5edi4eijY5/pX+Me6Nth3mjVZFYgISBcHhXe3deU2NldXpXcYCAdn9LkVyag3x3i3Cif42BpoaMkaKGh62hoY+NgqaCjXujcIl2nl9/f4R3hUd3VICDd3RkY3p6Sm5Ye3SAVYx/fnSIaaB8h3S0gqx/fYKIoq2fl4qDqIl9f419onOKdZpjg3qRSoNXfnNyVX+BdXRhaXJ8W3lyglqGc4Zil3qFZ7B4rIB9goyNpImKm5iMhaSMjX6me415n2yIc5RggnOFW3xxdlt1cmhidHlebnF9XH9yhV2OdYlnnHuNdaOAj4Wlh4yVooaGsZ6mjIuAqXyAfoh8p1mTWn2EgXJ/WYB6aVBhXn+BdXhZdHeAS4tWk4N+dolqoH6Jfad/gX2AfoF+gH+Af4B/gX+Af4B/gH+Af4B/f39/f39/f4B/f4F+gX6Af4CAgH9/f3+Afn+Af3+BfnyAfoKAfHyBQmVvej6Ecn2CgH19fIRjvHiPgMJ8jYB8foKBf4B9goDDhYiCgny/YI51pUmNc481hyl+cGVBdmxOVXFwPW5xeoB/M5YzrHiCfIVkxHmMg8uQ1YWMq7eJjoB9zJfVhoeAhH29WY12pz+kLoJ4fnpuO3luVVBxcENnbHc+gmuARZtsiVW0c4xrx3XZfoeBg6O8iY64ooyMy4nWgI19vl6Oen6ApTiXLIB3gH9jM1I3eHZEXHN2fII4hm2FSaJtiVu4dIxzynzZhY6guYqRtKmPi4B+zobTc4p8uFmQcZ1HiWyDO4NxfH5cQHlxRFcuWHV9e4E6j2yFT6lujGS9dY99yYvbg4mAgLu2x66NhMGGlIK/aJB7fX+tPaMxg3F9PYBqX0V6b4CCOVwqaHh9fIA8nHCFT7ZPy3yKfn+Hz5jRhYuwr4qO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X9B+lYGni6R5cp+nlZGli52Kp3yge591yEyNb5RbjWOEXHtYgopvWENBbHVZcGJ3XIFYi4t9W5VJxHiUdKl6n4ejj6V5dZmgx6udhHSBsXybeqBpl2mTZqYvgGCAinxVWzRobYqFVGhldleAXYNhiTaxc5Fqn3SkgnOFsIWalZ+WmJmT0KOUgaZ/qHRzhKRstj2Ha4pZgVeBjnBRcGZgaWZrWHVeemCBKpxujWKbZ6GEcnWvfpuNo4qdmpuVlaOOnoymfZ59oW6bbpZqrzeDX36IgFVhL3JtYmJna151V3qKgFaENqlwkGeecKaEdXmoldKLkpqglJijjpyLo3+qd3SBom66Q4pjfYuHT39jcFtvYW1oN0xoeFd4X3xciluRi3dhpG+ZeaZ5nomlh56XnZOYoI+ji3l+g4GAfn5/fn9/f3+BgH5/gH+Af39/gX5/gH9/f4B+gX6AgYJ+fn59fYF/f35/foF+f4F/f4F9fYKAgIGAooORfZp1mHF6goN9foWFXIJreGNzZoKGfnyAgH2AhXxehWeMiHpimnKRdZx6l3+WjMCGjZSZjpCajZSInIGee3SCnnSuVYlqfYmGWn9pfWhlQ3N1aWplc4eDYHZBiGyLhnljmXSSdZNxwIaVfXePoYuQmJGSjp2Fl4OdeJd6lm6ScY5mimeEaX4+dmyFhmllb3NkdWV5Z349jHOHZpFrloV5cZx5vYaWfXiMnKyxjomZi52Dc4CieJN3lmyRcItlh2eCaXc8eXJvZHBtZ3FjdYeDX3tBknKJaJRuk3SXeJ1/c4WmhpWQl4+SmouVipuAmH+Ve7phjWt7h41dhGp+Y3pndmtYS2l2hoJjdD99aoiGemGVcZBymXWVfp1/l4qZiZeUk5WQk4rCkJp6doGadrRWinSKZoVpfWJ/aXZldGprbmNtiYVYeWyCZIxpiWyXb5J3kW/BgY6Gno6beHaamZOKlYjAg5V2eYWfa5BwjWaJZ4Rqejp4cXJmamiGhmdvQHRugGKHa4hqkGyXhXV0on2UhZuImIqSrK6WiHZ+o4WUfpp1lnSPcahIhG6FX4FmeGZzY4aJZGZsdGN4aHhjh2eJbYhQrHiWgHZ7o4KViZmKl5STlI+SicKLkH2be5lyeYKCgH+AgYF/gICAgH6Af3+AfoF/gYGAgIB/gH+Af4B/gH5/f39/gH9/f4B/f3+Bf4GBfoCAgH9/f39/gICBf25FeXFXU3F3gYJ+f3p9RIxwhE6hdYyBfX2CgIGBfX6Dn7iLh31+v6TQkoh6goG9ZY53pleKb5JHg216RXtsYkxzb05ccHdBbCx/d4Z+fkyjdI1jsniSebyAkpC3iZOmqo6MtpeShLt+k3q3Zox2rVGoN4Jxh0N/bGtGc3OBgklSNGB2g35+PpBxhkqhScB7jGu5gI9/f5HBhoyosMWtjIK8i459gIG7ZIt2rE+iNoFxhEJ+bWpFc3OCgUdUM2R0g4B/Oo41qHqKf35evW/QgoZ8gZu8iY+pp5CLt5KRgrh5knqyY5B0o1CIb4pFf2tyRnlrXk9xcUxjbHpFe2qCSZVuiFSqdo5juHLUgIyPvIqOfYCyq4+HuI2Rgb94y1+HdapSi2+QSYVteUR4coKCUk9zeEpjLG91h359RJlyiVuqdJByuH2TibiGkqCvjY+wnpCHuoaTf7dukXasWo5wlkqFa35Fe2xnS3dtUllxdUdta39FimqFT6BvimOze49xvIfUg46euI+MfYC3nZGDu3+Qfbtpwk2GdZ9Kgm9+gng+enFiSEREdHhHZW2AgYBAjHCHVaNxjWa2e5F4vJPSh4uhsI+PsJuQiLqFknl7gb5huEWFeJdGf2yCgnJBenBdUnJ3goR8gH+Bf3+Af35/gH+AgH+AgX+AfoGBgH9/f39/gIB/f3+BgH5/gH+Af35/f359f39/gH9/f39/f4CAZm1aamh9S3yGgHuBg3lql2ikeZZ2soN3foCAgIOAen2ajbOJdXuWgNBhp2B2iZNmjVx9aIFSc2puWGlwX2FmeFN0ZIVQhnKEOK1ip4J2cp15qoWaiayPlZqjl42mlpqCrYSZdaxxkWyhYolmkVCBb3okcllvaGJbbHRMaImEaXosklSaiXdnmWioeY902oanhpWcsXd2mpWtk46D1oOvbnWGnGyeYIpnkE6BcHgqaFGGiWtoW2ZnelB0ZoNUh2ePWZhyk2anepl5roWajKySk56jl4uqlJl/sH+OfM1ZoVp5iY1jjFV9ZHxQc2tnWGpwWWRme1N3ZodUiWuOWZ92i1jOe7N+dYSfkaiSkqOhl4ipkJp+rnyWc6dojmqdVIZyjih8VXZobFRvcVJciYVhdk2AcYIvomCacJNjsoV0fKCCroqVlKiUjqSbl4aujJl6rXeTcaVki2iWWIJmg1F4aG9Sbm5fXmh3VW5lf1KAaYtVlW+SY6R6mHWvhJqKr4aOtsOsmnd7lIrTgrFwe4OVd7hAlFB9iYVgeVB7cFczWl+KhGNxT3RlgVKGbI5amXCTZat9jn/XiKeNlJioj4yxnXp6lYTTeq9qd4KSd7E8j0x9iYBhc1F4cUs5VGSKhGV1SnyEgXt+fn+AgH6BfoB+foB/gH+AgH+Af4CBf4B/gICBgH9/f39/gH6AgIGAgIGBf4B/gH+BfoB/gH+BgH6AgH9/R6VzjFm9gYqAgYGAf4yivIuKuaqLgH5/goCBf31/i3yxSXx4hHuQJ3QpeX2AeEk3N098g3F3N31uhEGacI5QsXWVaMR+j4HWn9KEf4aLuquSiMKOlX3DcZJzt1iObKJEhWqKO31qZzt1cko7MFF8g3J4NYBuhkOeb49StneWasJ+lYzIho+qzMS8hH2MiMqLjX7Ubc1RfnuKdqQ6gnKEJmsteW5WRHBxRFtoejt5bIM5l3qJeoFHxWLThIZ6h4/aq8yFf4eLwqGSgsWDlHrBZ5Fxs06LbJg8gXF/Kl4pen95ckNSbXg8cWmAPI5rjEancJFbvXqQcNeQ1ISPpsGIg4eJxJySg8N8lXm+YY9wqkqLa5E9fmp0PHZqWEZtcERZank7d2qDPZVsjUytc5Fkv32WgMOGlZy/jpG0rZKJwJSVgcR2lXa4WY9vpUeGa4o7e2psPXJtUUtucUFja3w8fWmHPppwi1KyeZFrwX6TicGLlaW4kY26p5GDwomXesRokHXBTLEwf3iFdX8yfXFdMkY/c3c8XHN/fXsliTWkdYlLtnyMeoFu143WhoGCja63jorAnI+B1YLSZo54uFOMbqE+fHKEfXMmWjR3cUtOa3U9amt8OIZ4hnaASbF1jWLBgYx+fYCCfYCAgIB+gH5/f3+AgH9/gH5/gX9/fn9+gH+Af3+Bf4B/gH5/f4B/f39/foB+f4GAf39+gX+AgH9+gKCpkpOmkqOKeH2Gf3uFrmGUbJdbj159iIJ8gIB7fYaCWl1ccI6DR3hjgFOQYo9hlUPNd5VzrICpgHOMsbXLnZB5e66U3IuedHWGsWSZaZpgqSiCaYBQd1iEi2hTPT1gdImBR3dfgliKKa1tmoR2Z7J3m4KvgqCVqZCdo5uZlKyMn4eteaJ2pG/KRI1ifYuOSIFgcVFyX25fOTtpdFJwVXuLf0yILqxtm4R4ZKlt3oCYiK2TpHZ1q6eYkK2JoIasd6N2om3IPYxrkVGJX3xTdFeDimlUOkFedYiBUXQjimGTiHtYm0rKeqGCdXmultuXnHp5n6LSqqKBdYG3eZ91o2CYZpdfoSd7YISLckpwY2liLkdpd1N0VYCMf1aNN7dwk2qocZx9rICgjaeWpHV1raGejaOJ4ICdcXaEqWm9N4ppjFOBVYKLakpxZFxhZWtWcV15Wn8gmmuMXZtlooR1bat83IyffXeVqcfAloqtjZ+IqnigeaNpnmJ4ipVOh2F5UnteallrY2ZlKVJpe1B+XoBYkmCRY6JqmnGofKiBc4WtqNGalXV6r5mghqSD33CUdKRjmWmVWo1Xfo18SXVgcV5COWFzjIJKdF6AW4cqp2mYhHVkr3SdgK6Co4qhsNGXknx7goKAgIGAgICAgICAgH9/fn5+gICAf4CAf39/gH1/f4GAgH9/gYJ/gYCAgYB/fYB/gIB/gICAfX6BgHx9fXpvZWt2XmmFgHx+hXtnj2OOdZFnnoJ5gIF9gH+AenyRkZ2adnughZ+ImHikfIx2uFSVbodpj1d/iX1pa0BvYYWGbXNEYFt2iX1jiWCKdIlLrm+TepdzqX91g5SXv5Odd3qbjZ6Pj4HEf6F3d4WWbJhthWiSYnxogV5za3RdbXJqZGh6XXJxgDqIXouHeWuWapd9l3Kif46NxoebjZGcnnh4lIjAi6J7d4KRdrVVlGyIao5YgIx5YXtgbnFtY2t1YWxwfTh7YX9rilqTh3pzkmXAeJqElYapfXWMkLGpoJF3fpSCw3ibeZFwnW+HbZVbfoiCbHc+c1yFh2ptZmlpfV1zcIE8jV6Lh3hsl2mYfpZ2oYmVhKKQkZOdioa9n6KHdYGbd595jW6cbIVrkV6BcXw5fWRxbHBha3Zkaml9XXhthVaJiXlslmiWfZVzo4GOi8SNo3l4l5CbloyBw4ulfnmBlHazVZNjfoiEY4Zfd2t4W3dzUE5iaYaEan0+f1yJhXxwilGxbJ6Cd32Sh8KEnY6PmaB5eJKJwpCbhJZ4onqPbp5siG2RYX5tgVaBiXduWEtiaoeCY3pdenKDP5RekoZ4cZlroH6Oe8WFpHt3kZSQnZSFnpGWfaZ+jHu+YJxpfIOCf36CfoGAgH9/f4GBgX2Bf3+Af39/f39/gX6Af4B/gA==";
+
+    function b64ToU8(b64) {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    const rfCanvas = document.getElementById("rfScopeCanvas");
+    const rfCtx = rfCanvas.getContext("2d");
+    let currentRfMode = "ota"; // "ota" | "file" | "synth"
+    let currentRfBytes = b64ToU8(REAL_MODES1_EXCERPT_B64);
+    let currentRfSourceLabel = "Real OTA (modes1.bin)";
+    let rfSynthErrs = 3;
+    let rfSynthPhase = 0.0;
+
+    function recoveryBadgeHtml(rec, ph) {
+      const phTag = ph ? " +PH" : "";
+      if (rec === "Soft3Bit") return `<span class="rf-badge soft">Soft3${phTag}</span>`;
+      if (rec === "Soft2Bit") return `<span class="rf-badge soft">Soft2${phTag}</span>`;
+      if (rec === "Hard1Bit") return `<span class="rf-badge hard">Hard1${phTag}</span>`;
+      if (rec === "ApWhitelisted") return `<span class="rf-badge ap">AP-WL${phTag}</span>`;
+      return `<span class="rf-badge clean">Clean${phTag}</span>`;
+    }
+
+    function renderRfScope() {
+      if (!lastRfReport || !rfCanvas) return;
+      const rect = rfCanvas.getBoundingClientRect();
+      const w = Math.max(280, Math.floor(rect.width || 680));
+      const h = 336;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (rfCanvas.width !== Math.round(w * dpr) || rfCanvas.height !== Math.round(h * dpr)) {
+        rfCanvas.width = Math.round(w * dpr);
+        rfCanvas.height = Math.round(h * dpr);
+      }
+      rfCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const isLight = currentTheme === "light";
+      const bg = isLight ? "#F4F4F5" : "#050506";
+      const grid = isLight ? "rgba(9,9,11,0.08)" : "rgba(255,255,255,0.07)";
+      const axisText = isLight ? "#52525B" : "#A1A1AA";
+      const trace = isLight ? "#059669" : "#34D399";
+      const traceFill = isLight ? "rgba(5,150,105,0.12)" : "rgba(52,211,153,0.13)";
+      const preBand = isLight ? "rgba(9,9,11,0.05)" : "rgba(255,255,255,0.045)";
+      const warn = isLight ? "#D97706" : "#F59E0B";
+      const barBase = isLight ? "rgba(24,24,27,0.34)" : "rgba(244,244,245,0.28)";
+      const barWeak = isLight ? "rgba(217,119,6,0.75)" : "rgba(245,158,11,0.85)";
+
+      rfCtx.fillStyle = bg;
+      rfCtx.fillRect(0, 0, w, h);
+
+      const wf = lastRfReport.waveform || { mag: [], bit_conf: [], pre_context: 0, frame_samples: 0, preamble_high: 0 };
+      const mag = wf.mag || [];
+      const conf = wf.bit_conf || [];
+      const sf = lastRfReport.spotlight_frame;
+      const repairedSet = new Set(sf && sf.corrected_bits ? sf.corrected_bits : []);
+
+      const padL = 36, padR = 12;
+      const plotW = w - padL - padR;
+      const topY = 20, topH = 166;
+      const botY = 224, botH = 88;
+
+      // Upper grid lines
+      rfCtx.strokeStyle = grid;
+      rfCtx.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const y = topY + (topH * g) / 4;
+        rfCtx.beginPath();
+        rfCtx.moveTo(padL, y);
+        rfCtx.lineTo(padL + plotW, y);
+        rfCtx.stroke();
+      }
+      // Divider between upper envelope and lower confidence strip
+      rfCtx.beginPath();
+      rfCtx.moveTo(padL, botY - 22);
+      rfCtx.lineTo(padL + plotW, botY - 22);
+      rfCtx.stroke();
+
+      rfCtx.font = "500 10px 'Spline Sans Mono', monospace";
+      rfCtx.fillStyle = axisText;
+      rfCtx.textAlign = "left";
+      const compactAxis = w < 460;
+      rfCtx.fillText(
+        compactAxis ? "1090MHz |I+jQ| ENVELOPE (2 MSPS)" : "1090MHz |I+jQ| MAGNITUDE ENVELOPE (2.0 MSPS)",
+        padL,
+        12
+      );
+      rfCtx.fillText(
+        compactAxis ? `PPM SOFT CONFIDENCE (${conf.length}b)` : `MANCHESTER PPM SOFT CONFIDENCE (${conf.length} BITS · |a-c|/high)`,
+        padL,
+        botY - 8
+      );
+
+      if (mag.length === 0) return;
+
+      let maxMag = wf.preamble_high ? wf.preamble_high * 1.25 : 1000;
+      for (let i = 0; i < mag.length; i++) if (mag[i] > maxMag) maxMag = mag[i];
+      maxMag = Math.max(maxMag, 2000);
+
+      const xForSample = (s) => padL + (s / Math.max(1, mag.length - 1)) * plotW;
+      const yForMag = (v) => topY + topH - (v / maxMag) * topH;
+
+      // Preamble zone highlight (8 us = 16 samples starting at pre_context)
+      const pre0 = wf.pre_context || 0;
+      if (wf.frame_samples > 0 && pre0 + 16 < mag.length) {
+        const px0 = xForSample(pre0);
+        const px1 = xForSample(pre0 + 16);
+        rfCtx.fillStyle = preBand;
+        rfCtx.fillRect(px0, topY, Math.max(2, px1 - px0), topH);
+        rfCtx.fillStyle = axisText;
+        rfCtx.fillText("8µs PRE", px0 + 2, topY + 11);
+      }
+
+      // Preamble high dashed reference line
+      if (wf.preamble_high > 0) {
+        const hy = yForMag(wf.preamble_high);
+        rfCtx.save();
+        rfCtx.setLineDash([4, 4]);
+        rfCtx.strokeStyle = warn;
+        rfCtx.globalAlpha = 0.55;
+        rfCtx.beginPath();
+        rfCtx.moveTo(padL, hy);
+        rfCtx.lineTo(padL + plotW, hy);
+        rfCtx.stroke();
+        rfCtx.restore();
+      }
+
+      // Y-axis ticks (k mag)
+      rfCtx.fillStyle = axisText;
+      rfCtx.textAlign = "right";
+      rfCtx.fillText((maxMag / 1000).toFixed(0) + "k", padL - 5, topY + 8);
+      rfCtx.fillText((maxMag / 2000).toFixed(0) + "k", padL - 5, topY + topH / 2 + 3);
+      rfCtx.fillText("0", padL - 5, topY + topH);
+
+      // Filled envelope + crisp trace
+      rfCtx.beginPath();
+      rfCtx.moveTo(xForSample(0), topY + topH);
+      for (let i = 0; i < mag.length; i++) {
+        rfCtx.lineTo(xForSample(i), yForMag(mag[i]));
+      }
+      rfCtx.lineTo(xForSample(mag.length - 1), topY + topH);
+      rfCtx.closePath();
+      rfCtx.fillStyle = traceFill;
+      rfCtx.fill();
+
+      rfCtx.beginPath();
+      for (let i = 0; i < mag.length; i++) {
+        const x = xForSample(i);
+        const y = yForMag(mag[i]);
+        if (i === 0) rfCtx.moveTo(x, y); else rfCtx.lineTo(x, y);
+      }
+      rfCtx.strokeStyle = trace;
+      rfCtx.lineWidth = 1.4;
+      rfCtx.stroke();
+
+      // Highlight the 4 preamble spikes [0, 2, 7, 9]
+      if (wf.frame_samples > 0) {
+        rfCtx.fillStyle = trace;
+        for (const off of [0, 2, 7, 9]) {
+          const idx = pre0 + off;
+          if (idx < mag.length) {
+            rfCtx.beginPath();
+            rfCtx.arc(xForSample(idx), yForMag(mag[idx]), 2.6, 0, Math.PI * 2);
+            rfCtx.fill();
+          }
+        }
+      }
+
+      // Time axis ticks (microseconds from preamble start; skip 8us on narrow mobile to avoid overlap)
+      rfCtx.fillStyle = axisText;
+      rfCtx.textAlign = "center";
+      const timeTicks = compactAxis ? [0, 32, 64, 96, 120] : [0, 8, 32, 64, 96, 120];
+      for (const us of timeTicks) {
+        const sIdx = pre0 + us * 2;
+        if (sIdx >= 0 && sIdx < mag.length) {
+          rfCtx.fillText(us + "µs", xForSample(sIdx), topY + topH + 12);
+        }
+      }
+
+      // Lower Track: 112-bit / 56-bit Soft Confidence bars aligned directly under each bit
+      rfCtx.strokeStyle = grid;
+      rfCtx.beginPath();
+      rfCtx.moveTo(padL, botY + botH);
+      rfCtx.lineTo(padL + plotW, botY + botH);
+      rfCtx.stroke();
+      rfCtx.textAlign = "right";
+      rfCtx.fillStyle = axisText;
+      rfCtx.fillText("1.0", padL - 5, botY + 8);
+      rfCtx.fillText("0.0", padL - 5, botY + botH);
+
+      if (conf.length > 0) {
+        const barW = Math.max(1.8, (plotW / Math.max(1, mag.length)) * 1.65);
+        let lastRepLabelX = -100;
+        for (let b = 0; b < conf.length; b++) {
+          const sCenter = pre0 + 16 + b * 2 + 0.5;
+          const bx = xForSample(sCenter) - barW / 2;
+          const bh = Math.max(2, conf[b] * botH);
+          const isRepaired = repairedSet.has(b);
+          if (isRepaired) {
+            // Vertical amber highlight guide behind repaired bit
+            rfCtx.fillStyle = isLight ? "rgba(217,119,6,0.16)" : "rgba(245,158,11,0.16)";
+            rfCtx.fillRect(bx - 2, botY, barW + 4, botH);
+            rfCtx.fillStyle = warn;
+            rfCtx.fillRect(bx, botY + botH - Math.max(6, bh), barW + 0.5, Math.max(6, bh));
+            // Upper waveform vertical tick for repaired bit
+            rfCtx.save();
+            rfCtx.strokeStyle = warn;
+            rfCtx.globalAlpha = 0.5;
+            rfCtx.setLineDash([2, 2]);
+            rfCtx.beginPath();
+            rfCtx.moveTo(xForSample(sCenter), topY);
+            rfCtx.lineTo(xForSample(sCenter), topY + topH);
+            rfCtx.stroke();
+            rfCtx.restore();
+            rfCtx.fillStyle = warn;
+            rfCtx.textAlign = "center";
+            let lx = xForSample(sCenter);
+            if (lx - lastRepLabelX < 28) lx = lastRepLabelX + 28;
+            lx = Math.min(lx, padL + plotW - 14);
+            rfCtx.fillText("#" + b, lx, botY + botH + 12);
+            lastRepLabelX = lx;
+          } else {
+            rfCtx.fillStyle = conf[b] < 0.22 ? barWeak : barBase;
+            rfCtx.fillRect(bx, botY + botH - bh, barW, bh);
+          }
+        }
+      }
+    }
+
+    function applyRfReport(report, elapsedMs, passes) {
+      lastRfReport = report;
+      const st = report.stats;
+      const sf = report.spotlight_frame;
+
+      document.getElementById("rfSourceBadge").textContent = currentRfSourceLabel;
+      document.getElementById("rfKpiFull").textContent = String(st.total_full);
+      document.getElementById("rfKpiGain").textContent = (st.gain_over_hard >= 0 ? "+" : "") + st.gain_over_hard;
+      document.getElementById("rfKpiSoft").textContent = String(st.soft_2bit + st.soft_3bit);
+      document.getElementById("rfKpiSnr").textContent = sf ? `${sf.snr_db} dB` : "—";
+
+      const banner = document.getElementById("rfCompareBanner");
+      banner.className = st.gain_over_hard > 0 ? "alert-banner safe" : "alert-banner";
+      document.getElementById("rfCompareText").textContent =
+        `Hard-Only: ${st.total_hard_only} vs Full Soft+Phase: ${st.total_full} (+${st.gain_over_hard} gain) · Clean ${st.clean} · Hard1 ${st.hard_1bit} · Soft2/3 ${st.soft_2bit + st.soft_3bit} · Phase ${st.phase_enhanced} · AP-WL ${st.ap_whitelisted} (${elapsedMs.toFixed(1)} ms)`;
+
+      if (sf) {
+        document.getElementById("rfSpotTitle").textContent = `DF${sf.df} · ${sf.icao24} (${sf.country}) · ${sf.summary}`;
+        document.getElementById("rfSpotRec").textContent = sf.recovery + (sf.phase_enhanced ? " + Phase" : "");
+        document.getElementById("rfSpotSnr").textContent = `${sf.snr_db} dB / ${sf.signal_dbfs} dBFS`;
+        document.getElementById("rfSpotBits").textContent = sf.corrected_bits.length > 0 ? "[" + sf.corrected_bits.join(", ") + "]" : "None (0 errors)";
+        document.getElementById("rfSpotHex").textContent = sf.hex;
+        document.getElementById("rfWaveMeta").textContent = `${report.waveform.frame_samples} samples (${(report.waveform.frame_samples / 2).toFixed(0)} µs) · offset ${sf.sample_offset}`;
+      } else {
+        document.getElementById("rfSpotTitle").textContent = "No valid preamble locked";
+        document.getElementById("rfSpotRec").textContent = "—";
+        document.getElementById("rfSpotSnr").textContent = "—";
+        document.getElementById("rfSpotBits").textContent = "—";
+        document.getElementById("rfSpotHex").textContent = "—";
+        document.getElementById("rfWaveMeta").textContent = `${report.samples} samples`;
+      }
+
+      document.getElementById("rfCountBadge").textContent = `${report.frames.length}${st.total_full > report.frames.length ? " / " + st.total_full : ""}`;
+      const tbody = document.getElementById("rfFrameTable");
+      if (report.frames.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="cell-muted" style="text-align:center;padding:18px">No Mode-S frames detected in this I/Q buffer (try raising SNR or loading Real OTA capture).</td></tr>';
+      } else {
+        tbody.innerHTML = report.frames.map((f) => {
+          const active = f.index === report.spotlight_index ? ' class="rf-row-active"' : "";
+          const bits = f.corrected_bits.length ? f.corrected_bits.join(",") : "—";
+          return `<tr${active} data-rf-idx="${f.index}" style="cursor:pointer">
+            <td class="cell-muted">${f.index}</td>
+            <td>${recoveryBadgeHtml(f.recovery, f.phase_enhanced)}</td>
+            <td>${f.df}</td>
+            <td class="cell-icao">${escHtml(f.icao24)}</td>
+            <td class="cell-strong">${escHtml(f.summary)}</td>
+            <td class="r">${f.snr_db} dB</td>
+            <td class="r" style="color:${f.corrected_bits.length ? "var(--warning)" : "var(--on-surface-variant)"}">${escHtml(bits)}</td>
+          </tr>`;
+        }).join("");
+        tbody.querySelectorAll("tr[data-rf-idx]").forEach((tr) => {
+          tr.addEventListener("click", () => {
+            const idx = parseInt(tr.dataset.rfIdx, 10);
+            if (currentRfMode === "synth") {
+              runRfSynth(idx);
+            } else {
+              runRfBytes(currentRfBytes, currentRfSourceLabel, idx);
+            }
+          });
+        });
+      }
+      renderRfScope();
+    }
+
+    function runRfBytes(u8, label, spotlightIdx = -1) {
+      currentRfBytes = u8;
+      currentRfSourceLabel = label;
+      const t0 = performance.now();
+      const rep = JSON.parse(moonadsb.demod_cu8_inspect_json(u8, spotlightIdx));
+      const dt = performance.now() - t0;
+      applyRfReport(rep, dt, 2);
+    }
+
+    function runRfSynth(spotlightIdx = -1) {
+      currentRfMode = "synth";
+      const snr = parseFloat(document.getElementById("rfSnrSlider").value);
+      document.getElementById("rfSnrVal").textContent = `${snr} dB`;
+      currentRfSourceLabel = `Synth ${snr} dB · ${rfSynthErrs}b err`;
+      const t0 = performance.now();
+      const rep = JSON.parse(moonadsb.rf_synth_inspect_json(snr, rfSynthPhase, rfSynthErrs, spotlightIdx));
+      const dt = performance.now() - t0;
+      applyRfReport(rep, dt, 2);
+    }
+
+    function loadRealOtaSample() {
+      currentRfMode = "ota";
+      runRfBytes(b64ToU8(REAL_MODES1_EXCERPT_B64), "Real OTA (modes1.bin)", -1);
+    }
+
+    function handleCu8File(file) {
+      if (!file) return;
+      file.arrayBuffer().then((buf) => {
+        currentRfMode = "file";
+        const u8 = new Uint8Array(buf);
+        const kb = (u8.length / 1024).toFixed(1);
+        runRfBytes(u8, `${file.name} (${kb} KB)`, -1);
+      });
+    }
+
+    document.getElementById("btnRfRealOta").addEventListener("click", loadRealOtaSample);
+    document.getElementById("btnRfSynth").addEventListener("click", () => runRfSynth(-1));
+    document.getElementById("rfSnrSlider").addEventListener("input", () => runRfSynth(-1));
+    document.querySelectorAll(".rf-err-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".rf-err-btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        rfSynthErrs = parseInt(b.dataset.err, 10);
+        runRfSynth(-1);
+      });
+    });
+    document.querySelectorAll(".rf-ph-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".rf-ph-btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        rfSynthPhase = parseFloat(b.dataset.ph);
+        runRfSynth(-1);
+      });
+    });
+    document.getElementById("btnRfOpenDissector").addEventListener("click", () => {
+      if (lastRfReport && lastRfReport.spotlight_frame) {
+        document.getElementById("hexInput").value = lastRfReport.spotlight_frame.hex;
+        document.getElementById("selBdsMode").value = "auto";
+        runDissect();
+        switchTab("dissector");
+      }
+    });
+
+    const rfFileInput = document.getElementById("rfFileInput");
+    const rfDropZone = document.getElementById("rfDropZone");
+    const rfScopeWell = document.getElementById("rfScopeWell");
+    document.getElementById("btnRfUpload").addEventListener("click", () => rfFileInput.click());
+    rfDropZone.addEventListener("click", () => rfFileInput.click());
+    rfDropZone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); rfFileInput.click(); }
+    });
+    rfFileInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) handleCu8File(e.target.files[0]);
+      e.target.value = "";
+    });
+    for (const dropEl of [rfDropZone, rfScopeWell]) {
+      dropEl.addEventListener("dragover", (e) => { e.preventDefault(); dropEl.classList.add("dragover"); });
+      dropEl.addEventListener("dragleave", () => dropEl.classList.remove("dragover"));
+      dropEl.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropEl.classList.remove("dragover");
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleCu8File(e.dataTransfer.files[0]);
+        }
+      });
+    }
+    window.addEventListener("resize", () => {
+      if (document.getElementById("tab-rf").classList.contains("active")) renderRfScope();
+    });
+    loadRealOtaSample();
+
     // ---------------- TAB 4: BENCHMARK ----------------
     function runBench(count) {
       const t0 = performance.now();
@@ -2788,21 +3466,53 @@
       const fps = Math.round(ok / (ms / 1000.0));
       const usPerFrame = ((ms * 1000.0) / ok).toFixed(2);
       document.getElementById("benchResult").textContent = `${fps.toLocaleString()} fps`;
+      document.getElementById("benchSubLabel").textContent = "Single-thread JS ESM release (DF17)";
       document.getElementById("benchLatency").textContent = `${usPerFrame} µs`;
+      document.getElementById("benchLatSub").textContent = "Microseconds per DF17 frame";
       document.getElementById("benchDetail").innerHTML = highlightJson({
         engine: "lashvkb-boop/moonadsb v0.2.0 (Pure MoonBit -> JS ESM Release)",
+        workload: "DF17 bitfield decode + lookup CRC-24",
         frames_decoded: ok,
         elapsed_ms: Number(ms.toFixed(2)),
         throughput_frames_per_sec: fps,
         latency_us_per_frame: Number(usPerFrame),
-        wasm_gc_binary_bytes: 111467,
-        wasm_binary_bytes: 113753,
+        wasm_gc_binary_bytes: 137668,
+        wasm_binary_bytes: 141068,
         zero_dependencies: true,
       });
     }
+
+    function runBenchRf() {
+      const rounds = 60;
+      const samplesPerRound = 10000;
+      const t0 = performance.now();
+      const frames = moonadsb.run_bench_rf_samples(rounds);
+      const ms = performance.now() - t0;
+      const totalSamples = rounds * samplesPerRound;
+      const msps = totalSamples / (ms / 1000.0) / 1e6;
+      const rtFactor = msps / 2.0;
+      document.getElementById("benchResult").textContent = `${msps.toFixed(1)} MSPS`;
+      document.getElementById("benchSubLabel").textContent = "2.0 MSPS cu8 RF I/Q Demodulator";
+      document.getElementById("benchLatency").textContent = `${rtFactor.toFixed(1)}× RT`;
+      document.getElementById("benchLatSub").textContent = "Real-time RTL-SDR headroom (2.0 MSPS)";
+      document.getElementById("benchDetail").innerHTML = highlightJson({
+        engine: "lashvkb-boop/moonadsb v0.2.0 (Pure MoonBit RF DSP -> JS ESM Release)",
+        workload: "2.0 MSPS cu8 I/Q magnitude LUT + preamble + Soft-Decision FEC",
+        complex_samples_processed: totalSamples,
+        frames_recovered: frames,
+        elapsed_ms: Number(ms.toFixed(2)),
+        throughput_msps: Number(msps.toFixed(2)),
+        realtime_rtlsdr_factor: Number(rtFactor.toFixed(1)),
+        wasm_gc_binary_bytes: 137668,
+        wasm_binary_bytes: 141068,
+        zero_dependencies: true,
+      });
+    }
+
     document.getElementById("btnBench10k").addEventListener("click", () => runBench(10000));
     document.getElementById("btnBench50k").addEventListener("click", () => runBench(50000));
     document.getElementById("btnBench200k").addEventListener("click", () => runBench(200000));
+    document.getElementById("btnBenchRf").addEventListener("click", runBenchRf);
   </script>
 </body>
 </html>

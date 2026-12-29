@@ -1,0 +1,114 @@
+// Generated file, DON'T EDIT IT
+package "lashvkb-boop/moonadsb/demod"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const LONG_FRAME_SAMPLES : Int32 = 240
+
+pub const SAMPLE_RATE_HZ : Int32 = 2000000
+
+pub const SHORT_FRAME_SAMPLES : Int32 = 128
+
+pub fn concat_bytes(Array[Bytes]) -> Bytes
+
+pub fn cu8_to_magnitudes(Bytes) -> Array[Int32]
+
+pub fn default_config() -> DemodConfig
+
+pub fn demodulate_cu8(Bytes, config? : DemodConfig) -> (Array[DemodFrame], DemodStats)
+
+pub fn demodulate_cu8_array(Array[Int32], config? : DemodConfig) -> (Array[DemodFrame], DemodStats)
+
+pub fn hard_only_config() -> DemodConfig
+
+pub fn inspect_rf_cu8_json(Bytes, spotlight_index? : Int32, max_frames_out? : Int32) -> String
+
+pub fn iq_magnitude(Int32, Int32) -> Int32
+
+pub fn modulate_frame_cu8(Array[Int32], snr_db? : Double, signal_amp? : Double, freq_offset_hz? : Double, timing_phase? : Double, noise_seed? : Int64, pre_pad_samples? : Int32, post_pad_samples? : Int32, burst_corrupt_bits? : Array[Int32]) -> Bytes
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct DemodConfig {
+  min_preamble_mag : Int32
+  min_snr_ratio : Double
+  phase_enhance : Bool
+  enable_hard_fec : Bool
+  enable_soft_fec : Bool
+  soft_max_2bit_candidates : Int32
+  soft_max_3bit_candidates : Int32
+  enable_ap_whitelist : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DemodFrame {
+  bytes : Array[Int32]
+  hex : String
+  downlink_format : Int32
+  icao24 : Int32
+  sample_offset : Int64
+  timestamp_us : Int64
+  signal_dbfs : Double
+  snr_db : Double
+  mean_confidence : Double
+  min_confidence : Double
+  phase_enhanced : Bool
+  recovery : DemodRecovery
+  corrected_bits : Array[Int32]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DemodRecovery {
+  Clean
+  Hard1Bit
+  Soft2Bit
+  Soft3Bit
+  ApWhitelisted
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DemodStats {
+  mut samples_processed : Int64
+  mut preambles_tested : Int32
+  mut frames_clean : Int32
+  mut frames_hard_fec : Int32
+  mut frames_soft_2bit : Int32
+  mut frames_soft_3bit : Int32
+  mut frames_phase_enhanced : Int32
+  mut frames_ap_whitelisted : Int32
+  mut avg_noise_mag : Double
+}
+pub fn DemodStats::total_frames(Self) -> Int32
+
+pub struct IqStreamDemodulator {
+  config : DemodConfig
+  known_icao : Map[Int32, Int64]
+  mut carry : Array[Int32]
+  mut carry_odd_byte : Int32?
+  mut stream_base_sample : Int64
+  mut noise_accum : Double
+  mut noise_samples : Int64
+  stats : DemodStats
+  deltas : FixedArray[Int32]
+  weak_idx : FixedArray[Int32]
+  weak_val : FixedArray[Int32]
+  phase_win : FixedArray[Int32]
+  bs14 : Array[Int32]
+  bs7 : Array[Int32]
+}
+pub fn IqStreamDemodulator::flush(Self) -> Array[DemodFrame]
+pub fn IqStreamDemodulator::new(config? : DemodConfig) -> Self
+pub fn IqStreamDemodulator::push_cu8(Self, Bytes) -> Array[DemodFrame]
+pub fn IqStreamDemodulator::push_cu8_array(Self, Array[Int32]) -> Array[DemodFrame]
+pub fn IqStreamDemodulator::push_magnitudes(Self, Array[Int32]) -> Array[DemodFrame]
+pub fn IqStreamDemodulator::seed_icao(Self, Int32) -> Unit
+pub fn IqStreamDemodulator::whitelist_size(Self) -> Int32
+
+// Type aliases
+
+// Traits
