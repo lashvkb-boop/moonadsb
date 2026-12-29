@@ -451,9 +451,28 @@ fn expected_frame_len(df : Int32) -> Int32? {
 }
 
 ///|
+/// 5-bit DF values at Hamming distance 1 from DF17 (10001) or DF18 (10010).
+fn is_df17_or_18_single_bit_neighbor(df : Int32) -> Bool {
+  match df {
+    1 | 2 | 16 | 19 | 21 | 22 | 25 | 26 => true
+    _ => false
+  }
+}
+
+///|
+/// 5-bit DF values at Hamming distance 1 from DF11 (01011).
+fn is_df11_single_bit_neighbor(df : Int32) -> Bool {
+  match df {
+    3 | 9 | 10 | 15 | 27 => true
+    _ => false
+  }
+}
+
+///|
 /// Decode a raw Mode-S / ADS-B frame byte array (7 bytes or 14 bytes).
 /// If `enable_fec` is `true`, performs automatic ICAO CRC-24 1-bit Forward Error Correction
-/// on DF11 (II=0), DF17, and DF18 frames before decoding.
+/// on DF11 (II=0), DF17, and DF18 frames (including single-bit flips in DF header bits 0..4)
+/// before decoding.
 pub fn decode_bytes(
   raw : Array[Int32],
   enable_fec~ : Bool = true,
@@ -464,12 +483,45 @@ pub fn decode_bytes(
   }
   let mut bytes = raw.copy()
   let mut df = (bytes[0] >> 3) & 0x1F
+  let mut crc_valid = true
+  let mut fec_bit : Int32? = None
+
+  // Recover single-bit flips in the 5-bit DF header itself (bits 0..4) on PI frames
+  // before frame-length / AP fallback routing can misclassify them as DF16/21 or OtherDownlink.
+  if enable_fec {
+    if len == 14 && is_df17_or_18_single_bit_neighbor(df) {
+      let fec = @crc24.crc24_fix_single_bit(bytes)
+      match fec.corrected_bit {
+        Some(bit) if fec.valid && bit >= 0 && bit <= 4 => {
+          let repaired_df = (fec.bytes[0] >> 3) & 0x1F
+          if repaired_df == 17 || repaired_df == 18 {
+            bytes = fec.bytes
+            df = repaired_df
+            fec_bit = Some(bit)
+          }
+        }
+        _ => ()
+      }
+    } else if len == 7 && is_df11_single_bit_neighbor(df) {
+      let fec = @crc24.crc24_fix_single_bit(bytes)
+      match fec.corrected_bit {
+        Some(bit) if fec.valid && bit >= 0 && bit <= 4 => {
+          let repaired_df = (fec.bytes[0] >> 3) & 0x1F
+          if repaired_df == 11 {
+            bytes = fec.bytes
+            df = 11
+            fec_bit = Some(bit)
+          }
+        }
+        _ => ()
+      }
+    }
+  }
+
   match expected_frame_len(df) {
     Some(want) => if len != want { return Err(InvalidLength(len)) }
     None => ()
   }
-  let mut crc_valid = true
-  let mut fec_bit : Int32? = None
 
   if df == 11 {
     // DF11 parity is CRC24 XOR 7-bit interrogator ID (II/SI in low 7 bits),
@@ -493,13 +545,10 @@ pub fn decode_bytes(
     if syn != 0 {
       if enable_fec {
         let fec = @crc24.crc24_fix_single_bit(bytes)
-        if fec.valid {
+        let repaired_df = (fec.bytes[0] >> 3) & 0x1F
+        if fec.valid && (repaired_df == 17 || repaired_df == 18) {
           bytes = fec.bytes
-          df = (bytes[0] >> 3) & 0x1F
-          match expected_frame_len(df) {
-            Some(want) => if len != want { return Err(InvalidCrc(syn)) }
-            None => ()
-          }
+          df = repaired_df
           fec_bit = fec.corrected_bit
           crc_valid = true
         } else {

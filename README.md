@@ -64,7 +64,7 @@ moon add lashvkb-boop/moonadsb
 git clone https://github.com/lashvkb-boop/moonadsb.git
 cd moonadsb
 
-# 静态检查与全部单元测试（84 项，覆盖 56/112-bit FEC、逐字节 Beast 流、边界协议帧、Comm-B、CLI 与混合日志导入）
+# 静态检查与全部单元测试（86 项，覆盖 56/112-bit 含 DF 头单比特 FEC、逐字节 Beast 流、边界协议帧、Comm-B、CLI 与混合日志导入）
 moon check --deny-warn
 moon test --target js
 moon test --target native
@@ -150,10 +150,10 @@ let geojson = tr.to_geojson()
 | 指标 | 实测结果 |
 |---|---|
 | `moon check --deny-warn` | 0 errors, 0 warnings |
-| `moon test` | 84 / 84 passed (`js` / `wasm-gc` / `wasm` / `native`) |
-| `bridge.wasm` (`wasm-gc --release`) | 111,467 bytes (108.9 KB) |
-| `bridge.wasm` (`wasm --release`) | 113,753 bytes (111.1 KB) |
-| `bridge.js` (`js --release`) | 370,529 bytes (361.8 KB) |
+| `moon test` | 86 / 86 passed (`js` / `wasm-gc` / `wasm` / `native`) |
+| `bridge.wasm` (`wasm-gc --release`) | 112,106 bytes (109.5 KB) |
+| `bridge.wasm` (`wasm --release`) | 114,254 bytes (111.6 KB) |
+| `bridge.js` (`js --release`) | 372,453 bytes (363.7 KB) |
 | 单线程完整 DF17 解码 + 查表 CRC-24 | ~1,600,000 frames/sec（约 0.6 µs/帧，Node.js V8 实测） |
 
 ---

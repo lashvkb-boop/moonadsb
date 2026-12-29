@@ -25,6 +25,7 @@ All notable changes to `lashvkb-boop/moonadsb` are documented in this file.
 - **Bitfield & Framing Accuracy**:
   - Fixed `TC 29 Subtype 1` (BDS 6,2) 6-bit offset before autopilot/navigation mode flags and verified against real capture vectors.
   - Fixed `DF11` interrogator ID (`II/SI`) parity validation + 56-bit FEC, strict 7/14-byte DF length checks, and `DF18` Control Field (`CF`) routing with `"Non-ICAO"` labeling preserved inside `AirspaceTracker`.
+  - Fixed 1-bit FEC in `decode_bytes` when RF noise flips DF header bits `0..4` on `DF17` / `DF18` / `DF11 (II=0)` frames (previously leaked as ghost `DF16`/`DF21` or `OtherDownlink`), and prevented noisy `DF17`/`DF18` frames from mutating into AP frames (`DF16`/`DF20`/`DF21`).
   - Fixed `TC 19` saturation sentinel (`diff_raw == 127`), zero-groundspeed heading (`None` instead of fake `0°`), empty `TC 28` squawk (`id13 == 0` no longer wipes existing squawk), and `AC13 M=1` metric flag rejection.
   - Unified `parse_beast_stream` onto `BeastStreamDecoder` so Mode-A/C (`0x31`) payloads cannot desync subsequent frames, and fixed `AvrStreamDecoder` comment lines containing `;`.
 - **Tracker, CPA & Export**:

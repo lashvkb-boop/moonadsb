@@ -504,3 +504,93 @@ test "TC 23 Subtype 7 decodes 13-bit squawk and skips non-7 subtypes" {
     _ => fail("TC 23 subtype 0 must fall back to UnknownAdsb(23)")
   }
 }
+
+///|
+test "decode_bytes recovers all 112 single-bit errors on DF17, DF18 header flips, and all 56 on DF11" {
+  // Exhaustive 0..111 bit-flip test on DF17 KLM1023 (including DF header bits 0..4, e.g. bit 2 -> DF21, bit 4 -> DF16)
+  let df17 = @crc24.hex_to_bytes("8D4840D6202CC371C32CE0576098").unwrap()
+  for bit = 0; bit < 112; bit = bit + 1 {
+    let corrupted = @crc24.flip_bit(df17, bit)
+    let f = @decoder.decode_bytes(corrupted, enable_fec=true).unwrap()
+    assert_eq(f.downlink_format, 17)
+    assert_eq(f.icao24_hex, "4840D6")
+    assert_eq(f.fec_corrected_bit, Some(bit))
+    match f.payload {
+      ExtendedSquitter(message=Identification(callsign="KLM1023", ..), ..) => ()
+      _ => fail("expected recovered DF17 KLM1023 for flipped bit")
+    }
+  }
+
+  // With enable_fec=false, bit 2 flip (DF17 -> DF21) must not run FEC silently
+  let bit2_bad = @crc24.flip_bit(df17, 2)
+  let f_nofec = @decoder.decode_bytes(bit2_bad, enable_fec=false).unwrap()
+  assert_eq(f_nofec.downlink_format, 21)
+  assert_eq(f_nofec.fec_corrected_bit, None)
+
+  // DF18 header bits 0..4 (CF=0 ES/NT) also recover back to DF18
+  let df18_raw = @crc24.hex_to_bytes("904840D6202CC371C32CE0000000").unwrap()
+  let df18 = @crc24.crc24_stamp(df18_raw)
+  for bit = 0; bit < 5; bit = bit + 1 {
+    let corrupted = @crc24.flip_bit(df18, bit)
+    let f = @decoder.decode_bytes(corrupted, enable_fec=true).unwrap()
+    assert_eq(f.downlink_format, 18)
+    assert_eq(f.icao24_hex, "4840D6")
+    assert_eq(f.fec_corrected_bit, Some(bit))
+  }
+
+  // Exhaustive bit-flip test on 56-bit DF11 (II=0):
+  // - Bits 0..48 (entire payload incl. DF header bits 0..4 + upper 17 PI bits) recover with exact bit index.
+  // - Bits 49..55 overlap the 7-bit II/SI interrogator ID mask, so DF11 accepts them as a valid II/SI reply.
+  let df11 = @crc24.hex_to_bytes("5D4CA2D468FE2F").unwrap()
+  for bit = 0; bit < 56; bit = bit + 1 {
+    let corrupted = @crc24.flip_bit(df11, bit)
+    let f = @decoder.decode_bytes(corrupted, enable_fec=true).unwrap()
+    assert_eq(f.downlink_format, 11)
+    assert_eq(f.icao24_hex, "4CA2D4")
+    if bit < 49 {
+      assert_eq(f.fec_corrected_bit, Some(bit))
+    } else {
+      assert_eq(f.fec_corrected_bit, None)
+    }
+  }
+}
+
+///|
+test "DF header FEC preserves genuine AP frames and rejects DF17 corruption mutating into AP" {
+  // Genuine DF20, DF21, and DF16 frames must stay AP frames with fec_corrected_bit=None
+  let df20 = @decoder.decode_hex(
+    "A0001838CA380031440000F40D53",
+    enable_fec=true,
+  ).unwrap()
+  assert_eq(df20.downlink_format, 20)
+  assert_eq(df20.fec_corrected_bit, None)
+
+  let df21 = @decoder.decode_hex(
+    "A800178D10010080F50000D5893C",
+    enable_fec=true,
+  ).unwrap()
+  assert_eq(df21.downlink_format, 21)
+  assert_eq(df21.fec_corrected_bit, None)
+
+  // Construct a genuine DF16 frame with ICAO24 = 0x780A12 in AP parity
+  let df16_base = @crc24.hex_to_bytes("8000083800000000000000000000").unwrap()
+  let df16_crc = @crc24.crc24_payload(df16_base) ^ 0x780A12
+  df16_base[11] = (df16_crc >> 16) & 0xFF
+  df16_base[12] = (df16_crc >> 8) & 0xFF
+  df16_base[13] = df16_crc & 0xFF
+  let df16 = @decoder.decode_bytes(df16_base, enable_fec=true).unwrap()
+  assert_eq(df16.downlink_format, 16)
+  assert_eq(df16.icao24_hex, "780A12")
+  assert_eq(df16.fec_corrected_bit, None)
+
+  // A corrupted DF17 frame whose syndrome matches bit 2 (flipping DF17 -> DF21) must be rejected
+  let zero_df21 = @crc24.crc24_stamp(
+    @crc24.hex_to_bytes("A800178D10010080F50000000000").unwrap(),
+  )
+  let forged_bad_df17 = @crc24.flip_bit(zero_df21, 2)
+  assert_eq((forged_bad_df17[0] >> 3) & 0x1F, 17)
+  match @decoder.decode_bytes(forged_bad_df17, enable_fec=true) {
+    Err(InvalidCrc(_)) => ()
+    _ => fail("noisy DF17 must never mutate into DF21 via FEC")
+  }
+}
