@@ -1,7 +1,10 @@
 import {
+  "moonbitlang/core/env",
+  "moonbitlang/core/string",
   "lashvkb-boop/moonadsb",
   "lashvkb-boop/moonadsb/crc24",
   "lashvkb-boop/moonadsb/cpr",
+  "lashvkb-boop/moonadsb/tracker",
 }
 
 supported_targets = "all"

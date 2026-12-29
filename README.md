@@ -64,7 +64,7 @@ moon add lashvkb-boop/moonadsb
 git clone https://github.com/lashvkb-boop/moonadsb.git
 cd moonadsb
 
-# 静态检查与全部单元测试（81 项，覆盖 56/112-bit FEC、逐字节 Beast 流、边界协议帧、Comm-B 与混合日志导入）
+# 静态检查与全部单元测试（84 项，覆盖 56/112-bit FEC、逐字节 Beast 流、边界协议帧、Comm-B、CLI 与混合日志导入）
 moon check --deny-warn
 moon test --target js
 moon test --target native
@@ -73,8 +73,15 @@ moon test --target native
 moon test --target wasm-gc
 moon test --target wasm
 
-# 运行命令行报文剖析、Comm-B ACAS RA 解码与空域冲突演示
+# 运行内置演示（参考报文剖析、Comm-B ACAS RA 与空域冲突）
 moon run cmd/main
+
+# 直接用 CLI 解码任意 1090MHz 报文、显式解码 Comm-B、解算 CPR 或导出 3D KML
+moon run cmd/main -- --help
+moon run cmd/main -- decode 8D4840D6202CC371C32CE0576098
+moon run cmd/main -- decode A0001692185BD5CF400000DFC696 --bds 4,4
+moon run cmd/main -- cpr 8D40621D58C382D690C8AC2863A7 8D40621D58C386435CC412692AD6
+moon run cmd/main -- sim --steps 5 --format kml > prd_airspace.kml
 
 # 运行吞吐基准
 moon run cmd/bench
@@ -143,7 +150,7 @@ let geojson = tr.to_geojson()
 | 指标 | 实测结果 |
 |---|---|
 | `moon check --deny-warn` | 0 errors, 0 warnings |
-| `moon test` | 81 / 81 passed (`js` / `wasm-gc` / `wasm` / `native`) |
+| `moon test` | 84 / 84 passed (`js` / `wasm-gc` / `wasm` / `native`) |
 | `bridge.wasm` (`wasm-gc --release`) | 111,467 bytes (108.9 KB) |
 | `bridge.wasm` (`wasm --release`) | 113,753 bytes (111.1 KB) |
 | `bridge.js` (`js --release`) | 370,529 bytes (361.8 KB) |

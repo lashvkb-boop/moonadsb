@@ -16,8 +16,11 @@ This directory contains small, self-contained 1090MHz capture files for verifyin
 # Run all unit + integration tests (includes verification of both sample files)
 moon test --target js
 
-# Run the CLI frame dissector & PRD airspace conflict demo
+# Run the built-in CLI demo or dissect any single hex frame / Comm-B register / CPR pair directly
 moon run cmd/main
+moon run cmd/main -- decode 8D4840D6202CC371C32CE0576098
+moon run cmd/main -- decode A0001692185BD5CF400000DFC696 --bds 4,4
+moon run cmd/main -- sim --steps 5 --format geojson
 
 # Run the decoding & CPR throughput benchmark
 moon run cmd/bench

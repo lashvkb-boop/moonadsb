@@ -13,6 +13,8 @@ All notable changes to `lashvkb-boop/moonadsb` are documented in this file.
   - `TC 23 Subtype 7` (1090-WP-15-20 test message 13-bit Mode-A squawk) with tracker emergency classification.
   - `TC 31` (Aircraft Operational Status) version-gated `HRD`, `NIC_baro`, and `SIL_supplement` fields, plus rejection of reserved subtypes `2..7`.
   - Global surface CPR pair decoding (`decode_global_surface`) and DO-260B 58-entry `NL(lat)` lookup table fixing the exact `±87°` polar boundary.
+- **CLI Subcommands (`cmd/main`)**:
+  - Added cross-target CLI subcommands (`decode [--no-fec] [--bds CODE]`, `cpr [--odd-newer]`, `country`, `corrupt`, `sim [--steps N] [--format summary|json|geojson|kml]`, `--help`) while keeping `moon run cmd/main` default demo intact.
 - **Performance**:
   - Replaced bit-by-bit CRC-24 and per-frame FEC heap allocations with 256-entry byte CRC-24 and precomputed 56/112-bit single-bit syndrome tables (lifting JS decode throughput to ~1.6M frames/sec under `v1.0.0-rc3` and ~6.7× faster bad-frame FEC rejection).
 
