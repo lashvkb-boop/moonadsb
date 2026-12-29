@@ -186,3 +186,68 @@ test "batch capture syncs clock across mixed MLAT-AVR and plain AVR lines" {
   assert_true((pos.lat - 52.2657).abs() < 0.01)
   assert_true((pos.lon - 3.919).abs() < 0.02)
 }
+
+///|
+test "kml resolves missing airborne trail altitudes and sbs1 clears cancelled emergency" {
+  let tr = @tracker.AirspaceTracker::new()
+
+  // Points 0 & 1 arrive before baro altitude is known; Point 2 arrives at 30,000 ft
+  assert_true(
+    tr.ingest_sbs1_line(
+      "MSG,3,1,1,780999,1,2026/12/29,11:00:00.000,2026/12/29,11:00:00.000,CSN999,,,,23.1000,113.3000,,7700,0,0,0,0",
+      1000L,
+    ),
+  )
+  assert_eq(
+    tr.get_aircraft(0x780999).unwrap().emergency,
+    @decoder.EmergencyState::GeneralEmergency,
+  )
+  assert_true(
+    tr.ingest_sbs1_line(
+      "MSG,3,1,1,780999,1,2026/12/29,11:00:05.000,2026/12/29,11:00:05.000,,,,,23.1200,113.3200,,,0,0,0,0",
+      6000L,
+    ),
+  )
+  assert_true(
+    tr.ingest_sbs1_line(
+      "MSG,3,1,1,780999,1,2026/12/29,11:00:10.000,2026/12/29,11:00:10.000,,30000,,,23.1400,113.3400,,2301,0,0,0,0",
+      11000L,
+    ),
+  )
+
+  let ac = tr.get_aircraft(0x780999).unwrap()
+  assert_eq(ac.squawk, Some("2301"))
+  assert_eq(ac.emergency, @decoder.EmergencyState::NoEmergency)
+
+  let kml = tr.to_kml()
+  // No sea-level 0.0m dive in cruise track: points 0 & 1 resolve to 30,000 ft (9144.0 m)
+  assert_true(kml.contains("113.30000,23.10000,9144.0"))
+  assert_true(kml.contains("113.32000,23.12000,9144.0"))
+  assert_true(kml.contains("113.34000,23.14000,9144.0"))
+  assert_eq(kml.contains(",0.0"), false)
+
+  // Ground roll (0 ft) -> liftoff fix without baro alt (None) -> 3,000 ft climb interpolates middle fix to 1,500 ft (457.2 m)
+  let tr_dep = @tracker.AirspaceTracker::new()
+  assert_true(
+    tr_dep.ingest_sbs1_line(
+      "MSG,2,1,1,780888,1,2026/12/29,11:05:00.000,2026/12/29,11:05:00.000,CCA888,0,140,90,22.6300,113.8100,,,,,0,-1",
+      1000L,
+    ),
+  )
+  assert_true(
+    tr_dep.ingest_sbs1_line(
+      "MSG,3,1,1,780888,1,2026/12/29,11:05:08.000,2026/12/29,11:05:08.000,,,,,22.6350,113.8200,,,0,0,0,0",
+      9000L,
+    ),
+  )
+  assert_true(
+    tr_dep.ingest_sbs1_line(
+      "MSG,3,1,1,780888,1,2026/12/29,11:05:16.000,2026/12/29,11:05:16.000,,3000,,,22.6400,113.8300,,,0,0,0,0",
+      17000L,
+    ),
+  )
+  let dep_kml = tr_dep.to_kml()
+  assert_true(dep_kml.contains("113.81000,22.63000,0.0"))
+  assert_true(dep_kml.contains("113.82000,22.63500,457.2"))
+  assert_true(dep_kml.contains("113.83000,22.64000,914.4"))
+}

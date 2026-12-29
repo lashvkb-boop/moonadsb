@@ -35,6 +35,65 @@ fn ft_to_meters_str(alt_ft : Int32?) -> String {
 }
 
 ///|
+/// Resolve missing `None` altitude samples along an airborne trail via bracketed linear
+/// interpolation or nearest known trail/aircraft altitude so 3D KML extrusion never dives to 0.0 m MSL.
+fn resolve_trail_altitude_ft(
+  trail : Array[TrailPoint],
+  idx : Int32,
+  fallback : Int32?,
+) -> Int32? {
+  match trail[idx].altitude_ft {
+    Some(a) => Some(a)
+    None => {
+      let mut prev_idx = -1
+      let mut prev_alt = 0
+      let mut j = idx - 1
+      while j >= 0 {
+        match trail[j].altitude_ft {
+          Some(a) => {
+            prev_idx = j
+            prev_alt = a
+            break
+          }
+          None => j -= 1
+        }
+      }
+      let mut next_idx = -1
+      let mut next_alt = 0
+      let mut k = idx + 1
+      while k < trail.length() {
+        match trail[k].altitude_ft {
+          Some(a) => {
+            next_idx = k
+            next_alt = a
+            break
+          }
+          None => k += 1
+        }
+      }
+      if prev_idx >= 0 && next_idx >= 0 {
+        let frac = (idx - prev_idx).to_double() /
+          (next_idx - prev_idx).to_double()
+        let interp = prev_alt.to_double() +
+          (next_alt - prev_alt).to_double() * frac
+        let rounded = if interp >= 0.0 {
+          (interp + 0.5).to_int()
+        } else {
+          (interp - 0.5).to_int()
+        }
+        Some(rounded)
+      } else if prev_idx >= 0 {
+        Some(prev_alt)
+      } else if next_idx >= 0 {
+        Some(next_alt)
+      } else {
+        fallback
+      }
+    }
+  }
+}
+
+///|
 /// Export all tracked aircraft positions, 3D extruded flight trails, and active TCAS conflict
 /// zones as an OGC KML 2.2 document suitable for direct import into Google Earth or QGIS.
 pub fn AirspaceTracker::to_kml(
@@ -172,7 +231,9 @@ pub fn AirspaceTracker::to_kml(
               if clamp {
                 "0.0"
               } else {
-                ft_to_meters_str(tp.altitude_ft)
+                ft_to_meters_str(
+                  resolve_trail_altitude_ft(ac.trail, k, ac.altitude_ft),
+                )
               },
             )
           }

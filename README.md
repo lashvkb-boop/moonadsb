@@ -65,7 +65,7 @@ moon add lashvkb-boop/moonadsb
 git clone https://github.com/lashvkb-boop/moonadsb.git
 cd moonadsb
 
-# 静态检查与全部单元测试（97 项，覆盖 2.0/2.4 MSPS 实机 RF I/Q 解调、Soft 2/3-bit FEC、3D 垂直防撞、56/112-bit 含 DF 头单比特 FEC、逐字节 Beast 流、Comm-B 与 CLI）
+# 静态检查与全部单元测试（99 项，覆盖 2.0/2.4 MSPS 实机 RF I/Q 解调、Soft 2/3-bit FEC、3D 垂直防撞、航迹状态机与 KML 插值、56/112-bit 含 DF 头单比特 FEC、逐字节 Beast 流、Comm-B 与 CLI）
 moon check --deny-warn
 moon test --target js
 moon test --target native
@@ -170,10 +170,10 @@ let tail_frames = iq_dec.flush()
 | 指标 | 实测结果 |
 |---|---|
 | `moon check --deny-warn` | 0 errors, 0 warnings |
-| `moon test` | 97 / 97 passed (`js` / `wasm-gc` / `wasm` / `native`) |
-| `bridge.wasm` (`wasm-gc --release`) | 145,564 bytes (142.2 KB) |
-| `bridge.wasm` (`wasm --release`) | 148,857 bytes (145.4 KB) |
-| `bridge.js` (`js --release`) | 507,349 bytes (495.5 KB) |
+| `moon test` | 99 / 99 passed (`js` / `wasm-gc` / `wasm` / `native`) |
+| `bridge.wasm` (`wasm-gc --release`) | 146,476 bytes (143.0 KB) |
+| `bridge.wasm` (`wasm --release`) | 149,631 bytes (146.1 KB) |
+| `bridge.js` (`js --release`) | 513,119 bytes (501.1 KB) |
 | 单线程完整 DF17 解码 + 查表 CRC-24 | ~1,600,000 frames/sec（约 0.6 µs/帧，Node.js V8 实测） |
 | **单线程 2.0 MSPS `cu8` RF I/Q 物理层解调** | **~30.4 MSPS（约 15.2× 实时 RTL-SDR 速率，`modes1.bin` Node.js V8 实测）** |
 

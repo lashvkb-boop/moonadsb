@@ -399,3 +399,62 @@ test "end-to-end RF cu8 demodulation fuses trajectory, SNR/RSSI, and 3D KML in A
   let kml = tr.to_kml()
   assert_true(kml.contains("KLM1023"))
 }
+
+///|
+test "tracker clears squawk-derived emergency on normal squawk and clears synthetic 0 ft on takeoff" {
+  let tr = @tracker.AirspaceTracker::new()
+
+  // 1. TC 23/7 sets 7700 -> GeneralEmergency, then returning to discrete 2145 clears emergency
+  let sq_7700 = @icao.encode_id13_squawk("7700").unwrap()
+  let f_7700 = @crc24.hex_to_bytes("8D780D22BF000000000000000000").unwrap()
+  f_7700[5] = (sq_7700 >> 5) & 0xFF
+  f_7700[6] = (sq_7700 & 0x1F) << 3
+  let _ = tr
+    .ingest_hex(@crc24.bytes_to_hex(@crc24.crc24_stamp(f_7700)), 1000L)
+    .unwrap()
+  assert_eq(
+    tr.get_aircraft(0x780D22).unwrap().emergency,
+    @decoder.EmergencyState::GeneralEmergency,
+  )
+
+  let sq_2145 = @icao.encode_id13_squawk("2145").unwrap()
+  let f_2145 = @crc24.hex_to_bytes("8D780D22BF000000000000000000").unwrap()
+  f_2145[5] = (sq_2145 >> 5) & 0xFF
+  f_2145[6] = (sq_2145 & 0x1F) << 3
+  let _ = tr
+    .ingest_hex(@crc24.bytes_to_hex(@crc24.crc24_stamp(f_2145)), 2000L)
+    .unwrap()
+  let cleared = tr.get_aircraft(0x780D22).unwrap()
+  assert_eq(cleared.squawk, Some("2145"))
+  assert_eq(cleared.emergency, @decoder.EmergencyState::NoEmergency)
+
+  // Explicit TC 28/1 MinimumFuel (emergency=3) with normal squawk 1200 must stay MinimumFuel
+  let sq_1200 = @icao.encode_id13_squawk("1200").unwrap()
+  let tc28 = @crc24.hex_to_bytes("8D780D22E1000000000000000000").unwrap()
+  // ME byte 1: subtype=1 (bits 5..7) -> 0xE1; ME byte 2: emergency=3 in upper 3 bits (0x60) | upper 5 bits of id13
+  tc28[5] = 0x60 | ((sq_1200 >> 8) & 0x1F)
+  tc28[6] = sq_1200 & 0xFF
+  let _ = tr
+    .ingest_hex(@crc24.bytes_to_hex(@crc24.crc24_stamp(tc28)), 3000L)
+    .unwrap()
+  let fuel = tr.get_aircraft(0x780D22).unwrap()
+  assert_eq(fuel.squawk, Some("1200"))
+  assert_eq(fuel.emergency, @decoder.EmergencyState::MinimumFuel)
+
+  // 2. SurfacePosition sets synthetic Some(0); takeoff AirborneVelocity clears stale 0 ft to None
+  let surf = @crc24.crc24_stamp(
+    @crc24.hex_to_bytes("8CE48C033A9FA184B934E7000000").unwrap(),
+  )
+  let _ = tr.ingest_hex(@crc24.bytes_to_hex(surf), 4000L).unwrap()
+  let on_gnd = tr.get_aircraft(0xE48C03).unwrap()
+  assert_true(on_gnd.on_ground)
+  assert_eq(on_gnd.altitude_ft, Some(0))
+
+  let takeoff_vel = @crc24.crc24_stamp(
+    @crc24.hex_to_bytes("8DE48C0399440994083817000000").unwrap(),
+  )
+  let _ = tr.ingest_hex(@crc24.bytes_to_hex(takeoff_vel), 5000L).unwrap()
+  let airborne = tr.get_aircraft(0xE48C03).unwrap()
+  assert_eq(airborne.on_ground, false)
+  assert_eq(airborne.altitude_ft, None)
+}

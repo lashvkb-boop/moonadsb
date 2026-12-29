@@ -294,7 +294,7 @@ fn AirspaceTracker::apply_adsb_message(
       }
     }
     SurfacePosition(ground_speed_kt~, track_deg~, odd~, lat_cpr~, lon_cpr~, ..) => {
-      st.on_ground = true
+      set_on_ground(st, true)
       st.altitude_ft = Some(0)
       match ground_speed_kt {
         Some(s) => st.speed_kt = Some(s)
@@ -315,7 +315,7 @@ fn AirspaceTracker::apply_adsb_message(
       nic_radius_nm~,
       ..
     ) => {
-      st.on_ground = false
+      set_on_ground(st, false)
       match altitude_ft {
         Some(a) => st.altitude_ft = Some(a)
         None => ()
@@ -334,7 +334,7 @@ fn AirspaceTracker::apply_adsb_message(
       }
     }
     AirborneVelocity(speed_kt~, heading_deg~, vertical_rate_fpm~, ..) => {
-      st.on_ground = false
+      set_on_ground(st, false)
       match speed_kt {
         Some(s) => st.speed_kt = Some(s)
         None => ()
@@ -354,10 +354,16 @@ fn AirspaceTracker::apply_adsb_message(
         None => ()
       }
     AircraftStatus(emergency~, squawk~, ..) => {
-      st.emergency = emergency
       match squawk {
         Some(sq) => apply_squawk(st, sq)
         None => ()
+      }
+      if emergency != @decoder.EmergencyState::NoEmergency ||
+        (match squawk {
+          Some(sq) => @icao.classify_squawk(sq) == @icao.Normal
+          None => true
+        }) {
+        st.emergency = emergency
       }
     }
     AcasRaBroadcast(..) => ()
@@ -428,6 +434,15 @@ fn apply_commb_message(st : AircraftState, msg : @decoder.CommBMessage) -> Unit 
 }
 
 ///|
+fn set_on_ground(st : AircraftState, on_ground : Bool) -> Unit {
+  // Clear synthetic 0 ft taxi altitude on ground-to-air transition until real baro/GNSS alt arrives.
+  if st.on_ground && !on_ground && st.altitude_ft == Some(0) {
+    st.altitude_ft = None
+  }
+  st.on_ground = on_ground
+}
+
+///|
 fn apply_squawk(st : AircraftState, squawk : String) -> Unit {
   st.squawk = Some(squawk)
   match @icao.classify_squawk(squawk) {
@@ -436,7 +451,14 @@ fn apply_squawk(st : AircraftState, squawk : String) -> Unit {
     @icao.RadioFailure =>
       st.emergency = @decoder.EmergencyState::NoCommunications
     @icao.Hijack => st.emergency = @decoder.EmergencyState::UnlawfulInterference
-    @icao.Normal => ()
+    @icao.Normal =>
+      match st.emergency {
+        @decoder.EmergencyState::GeneralEmergency
+        | @decoder.EmergencyState::NoCommunications
+        | @decoder.EmergencyState::UnlawfulInterference =>
+          st.emergency = @decoder.EmergencyState::NoEmergency
+        _ => ()
+      }
   }
 }
 
@@ -453,9 +475,9 @@ fn parse_sbs_flag(s : String) -> Bool? {
 /// Update `on_ground` from Mode-S Capability (DF11/DF17 CA): 4 = ground, 5 = airborne.
 fn apply_capability(st : AircraftState, ca : Int32) -> Unit {
   if ca == 4 {
-    st.on_ground = true
+    set_on_ground(st, true)
   } else if ca == 5 {
-    st.on_ground = false
+    set_on_ground(st, false)
   }
 }
 
@@ -463,9 +485,9 @@ fn apply_capability(st : AircraftState, ca : Int32) -> Unit {
 /// Update `on_ground` from Mode-S Flight Status (DF4/5/20/21 FS): 0/2 = airborne, 1/3 = ground.
 fn apply_flight_status(st : AircraftState, fs : Int32) -> Unit {
   if fs == 1 || fs == 3 {
-    st.on_ground = true
+    set_on_ground(st, true)
   } else if fs == 0 || fs == 2 {
-    st.on_ground = false
+    set_on_ground(st, false)
   }
 }
 
@@ -518,7 +540,7 @@ pub fn AirspaceTracker::ingest_decoded(
     TisbAdsr(message~, ..) => self.apply_adsb_message(st, message, now_ms)
     ShortAcas(vertical_status_ground~, altitude_ft~)
     | LongAcas(vertical_status_ground~, altitude_ft~) => {
-      st.on_ground = vertical_status_ground
+      set_on_ground(st, vertical_status_ground)
       match altitude_ft {
         Some(a) => st.altitude_ft = Some(a)
         None => ()
@@ -678,6 +700,16 @@ pub fn AirspaceTracker::ingest_sbs1_line(
   if parts[10].length() > 0 {
     st.callsign = Some(parts[10])
   }
+  // Resolve ground state before altitude & trail recording so takeoff clears synthetic 0 ft taxi altitude
+  if parts[1] == "2" {
+    set_on_ground(st, true)
+  }
+  if parts.length() > 21 {
+    match parse_sbs_flag(parts[21]) {
+      Some(g) => set_on_ground(st, g)
+      None => ()
+    }
+  }
   match parse_int_simple(parts[11]) {
     Some(a) => st.altitude_ft = Some(a)
     None => ()
@@ -698,26 +730,27 @@ pub fn AirspaceTracker::ingest_sbs1_line(
     Some(vr) => st.vertical_rate_fpm = Some(vr)
     None => ()
   }
+  let mut sbs_normal_squawk = false
   if parts[17].length() == 4 {
     apply_squawk(st, parts[17])
+    sbs_normal_squawk = @icao.classify_squawk(parts[17]) == @icao.Normal
   }
-  // Field 20 (Emergency flag): BaseStation uses -1, dump1090/readsb uses 1
+  // Field 20 (Emergency flag): BaseStation uses -1, dump1090/readsb uses 1; 0 clears when squawk is normal
   if parts.length() > 19 {
     match parse_sbs_flag(parts[19]) {
       Some(true) =>
         if st.emergency == @decoder.EmergencyState::NoEmergency {
           st.emergency = @decoder.EmergencyState::GeneralEmergency
         }
-      _ => ()
-    }
-  }
-  // MSG,2 is surface position; Field 22 (IsOnGround) overrides when present
-  if parts[1] == "2" {
-    st.on_ground = true
-  }
-  if parts.length() > 21 {
-    match parse_sbs_flag(parts[21]) {
-      Some(g) => st.on_ground = g
+      Some(false) => {
+        let cur_sq_emergency = match st.squawk {
+          Some(sq) => @icao.classify_squawk(sq) != @icao.Normal
+          None => false
+        }
+        if !cur_sq_emergency || sbs_normal_squawk {
+          st.emergency = @decoder.EmergencyState::NoEmergency
+        }
+      }
       None => ()
     }
   }
