@@ -14,7 +14,7 @@ pub fn encode_ac12_altitude(Int32) -> Int32
 
 pub fn encode_airborne_position(Int32, Double, Double, Int32, Bool, type_code? : Int32, surveillance? : Int32, capability? : Int32) -> Array[Int32]
 
-pub fn encode_airborne_velocity(Int32, Double, Double, Int32, gnss_baro_diff_ft? : Int32, capability? : Int32) -> Array[Int32]
+pub fn encode_airborne_velocity(Int32, Double, Double, Int32, gnss_baro_diff_ft? : Int32?, capability? : Int32) -> Array[Int32]
 
 pub fn encode_emergency_status(Int32, Int32, String, capability? : Int32) -> Array[Int32]?
 

@@ -4,6 +4,7 @@ import {
   "lashvkb-boop/moonadsb/icao",
   "lashvkb-boop/moonadsb/cpr",
   "lashvkb-boop/moonadsb/decoder",
+  "lashvkb-boop/moonadsb/demod",
 }
 
 import {

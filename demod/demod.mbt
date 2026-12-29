@@ -15,6 +15,14 @@
 pub const SAMPLE_RATE_HZ : Int32 = 2000000
 
 ///|
+/// Alternate 2.4 MSPS `readsb` / `dump1090-fa` sample rate (6:5 resampled to 2.0 MSPS).
+pub const SAMPLE_RATE_2400_HZ : Int32 = 2400000
+
+///|
+/// Active ICAO24 AP-whitelist time-to-live in 2.0 MSPS samples (60 seconds = 120,000,000 samples).
+pub const WHITELIST_TTL_SAMPLES : Int64 = 120000000L
+
+///|
 /// Number of magnitude samples required for an 8 µs preamble + 112 µs Extended Squitter frame.
 pub const LONG_FRAME_SAMPLES : Int32 = 240
 
@@ -236,35 +244,31 @@ priv struct SliceCandidate {
 /// Pre-allocates internal scratch buffers so rejected noise preambles allocate nothing.
 pub struct IqStreamDemodulator {
   config : DemodConfig
-  known_icao : Map[Int32, Int64]
-  mut carry : Array[Int32]
-  mut carry_odd_byte : Int32?
-  mut stream_base_sample : Int64
-  mut noise_accum : Double
-  mut noise_samples : Int64
   stats : DemodStats
+  priv known_icao : Map[Int32, Int64]
+  priv mut carry : Array[Int32]
+  priv mut carry_odd_byte : Int32?
+  priv mut rs24_prev_mag : Int32?
+  priv mut rs24_phase_fifths : Int32
+  priv mut stream_base_sample : Int64
+  priv mut noise_accum : Double
+  priv mut noise_samples : Int64
   // Reusable zero-allocation hot-path scratch buffers
-  deltas : FixedArray[Int32]
-  weak_idx : FixedArray[Int32]
-  weak_val : FixedArray[Int32]
-  phase_win : FixedArray[Int32]
-  bs14 : Array[Int32]
-  bs7 : Array[Int32]
+  priv deltas : FixedArray[Int32]
+  priv weak_idx : FixedArray[Int32]
+  priv weak_val : FixedArray[Int32]
+  priv phase_win : FixedArray[Int32]
+  priv bs14 : Array[Int32]
+  priv bs7 : Array[Int32]
 }
 
 ///|
-/// Create a new streaming 2.0 MSPS Mode-S / ADS-B RF I/Q demodulator.
+/// Create a new streaming 2.0 MSPS / 2.4 MSPS Mode-S / ADS-B RF I/Q demodulator.
 pub fn IqStreamDemodulator::new(
   config~ : DemodConfig = default_config(),
 ) -> IqStreamDemodulator {
   {
     config,
-    known_icao: Map([], capacity=64),
-    carry: [],
-    carry_odd_byte: None,
-    stream_base_sample: 0L,
-    noise_accum: 0.0,
-    noise_samples: 0L,
     stats: {
       samples_processed: 0L,
       preambles_tested: 0,
@@ -276,6 +280,14 @@ pub fn IqStreamDemodulator::new(
       frames_ap_whitelisted: 0,
       avg_noise_mag: 0.0,
     },
+    known_icao: Map([], capacity=64),
+    carry: [],
+    carry_odd_byte: None,
+    rs24_prev_mag: None,
+    rs24_phase_fifths: 0,
+    stream_base_sample: 0L,
+    noise_accum: 0.0,
+    noise_samples: 0L,
     deltas: FixedArray::make(112, 0),
     weak_idx: FixedArray::make(16, 0),
     weak_val: FixedArray::make(16, 0),
@@ -286,9 +298,27 @@ pub fn IqStreamDemodulator::new(
 }
 
 ///|
-/// Number of distinct aircraft ICAO24 addresses currently confirmed in the PI whitelist.
+/// Number of active (non-expired) aircraft ICAO24 addresses in the PI whitelist.
 pub fn IqStreamDemodulator::whitelist_size(self : IqStreamDemodulator) -> Int32 {
   self.known_icao.length()
+}
+
+///|
+fn IqStreamDemodulator::is_icao_whitelisted(
+  self : IqStreamDemodulator,
+  icao24 : Int32,
+  cur_sample : Int64,
+) -> Bool {
+  match self.known_icao.get(icao24) {
+    Some(seen_at) =>
+      if cur_sample - seen_at <= WHITELIST_TTL_SAMPLES {
+        true
+      } else {
+        self.known_icao.remove(icao24)
+        false
+      }
+    None => false
+  }
 }
 
 ///|
@@ -387,6 +417,7 @@ fn IqStreamDemodulator::try_decode_slice(
   start : Int32,
   high : Int32,
   allow_long : Bool,
+  cur_sample : Int64,
 ) -> SliceCandidate? {
   let cfg = self.config
   let high_d = if high > 0 { high.to_double() } else { 1.0 }
@@ -584,9 +615,10 @@ fn IqStreamDemodulator::try_decode_slice(
     }
   }
 
-  // Stage 3: AP frames (DF0/4/5/16/20/21) gated by active PI-verified ICAO24 whitelist.
+  // Stage 3: AP frames (DF0/4/5/16/20/21) gated by active TTL-bounded PI whitelist.
   if cfg.enable_ap_whitelist {
-    if (df == 0 || df == 4 || df == 5) && self.known_icao.contains(syn7) {
+    if (df == 0 || df == 4 || df == 5) &&
+      self.is_icao_whitelisted(syn7, cur_sample) {
       return Some({
         bytes: self.bs7.copy(),
         downlink_format: df,
@@ -599,7 +631,7 @@ fn IqStreamDemodulator::try_decode_slice(
     }
     if allow_long &&
       (df == 16 || df == 20 || df == 21) &&
-      self.known_icao.contains(syn14) {
+      self.is_icao_whitelisted(syn14, cur_sample) {
       return Some({
         bytes: self.bs14.copy(),
         downlink_format: df,
@@ -646,13 +678,15 @@ fn IqStreamDemodulator::fill_phase_corrected(
 fn IqStreamDemodulator::scan_buffer(
   self : IqStreamDemodulator,
   buf : Array[Int32],
+  start_idx : Int32,
   stop_limit : Int32,
+  buf_base_sample : Int64,
   allow_partial_tail : Bool,
 ) -> (Array[DemodFrame], Int32) {
   let out : Array[DemodFrame] = []
   let cfg = self.config
   let n = buf.length()
-  let mut j = 0
+  let mut j = start_idx
   while j < stop_limit {
     let m0 = buf[j]
     let m1 = buf[j + 1]
@@ -693,8 +727,11 @@ fn IqStreamDemodulator::scan_buffer(
         let high_d = high.to_double()
         if high_d >= low_d * cfg.min_snr_ratio {
           self.stats.preambles_tested += 1
+          let sample_off = buf_base_sample + j.to_int64()
           let allow_long = j + LONG_FRAME_SAMPLES <= n
-          let mut hit = self.try_decode_slice(false, buf, j, high, allow_long)
+          let mut hit = self.try_decode_slice(
+            false, buf, j, high, allow_long, sample_off,
+          )
           let mut used_phase = false
           if hit is None && cfg.phase_enhance {
             let win_len = if allow_long {
@@ -712,6 +749,7 @@ fn IqStreamDemodulator::scan_buffer(
                 j,
                 high,
                 win_len == LONG_FRAME_SAMPLES,
+                sample_off,
               )
               if hit is Some(_) {
                 used_phase = true
@@ -720,10 +758,14 @@ fn IqStreamDemodulator::scan_buffer(
           }
           match hit {
             Some(cand) => {
-              let sample_off = self.stream_base_sample + j.to_int64()
-              if cand.downlink_format == 11 ||
-                cand.downlink_format == 17 ||
-                cand.downlink_format == 18 {
+              // Only high-confidence Clean or Hard 1-bit PI frames may seed/refresh the AP whitelist
+              // so a rare multi-bit soft match can never open the door to ghost AP frames.
+              if (
+                  cand.downlink_format == 11 ||
+                  cand.downlink_format == 17 ||
+                  cand.downlink_format == 18
+                ) &&
+                (cand.recovery == Clean || cand.recovery == Hard1Bit) {
                 self.known_icao.set(cand.icao24, sample_off)
               }
               match cand.recovery {
@@ -769,6 +811,8 @@ fn IqStreamDemodulator::scan_buffer(
 
 ///|
 /// Push a chunk of precomputed 2.0 MSPS magnitude samples (`0..64912`) into the streaming demodulator.
+/// Uses a bounded cross-chunk seam window (`< 480` samples) and scans `mags` directly in-place
+/// so large streaming SDR buffers incur zero full-chunk array copies.
 pub fn IqStreamDemodulator::push_magnitudes(
   self : IqStreamDemodulator,
   mags : Array[Int32],
@@ -778,7 +822,6 @@ pub fn IqStreamDemodulator::push_magnitudes(
     return []
   }
   self.stats.samples_processed += new_len.to_int64()
-  // Subsample noise-floor estimate every 16th sample for low overhead.
   let mut k = 0
   while k < new_len {
     self.noise_accum += mags[k].to_double()
@@ -789,34 +832,99 @@ pub fn IqStreamDemodulator::push_magnitudes(
     self.stats.avg_noise_mag = self.noise_accum / self.noise_samples.to_double()
   }
 
+  let old_base = self.stream_base_sample
   let carry_len = self.carry.length()
-  let combined : Array[Int32] = if carry_len == 0 {
-    mags
-  } else {
-    let arr : Array[Int32] = Array::make(carry_len + new_len, 0)
+  if carry_len + new_len < LONG_FRAME_SAMPLES {
+    let acc : Array[Int32] = Array::make(carry_len + new_len, 0)
     for i = 0; i < carry_len; i = i + 1 {
-      arr[i] = self.carry[i]
+      acc[i] = self.carry[i]
     }
     for i = 0; i < new_len; i = i + 1 {
-      arr[carry_len + i] = mags[i]
+      acc[carry_len + i] = mags[i]
     }
-    arr
-  }
-  let total_len = combined.length()
-  if total_len < LONG_FRAME_SAMPLES {
-    self.carry = combined.copy()
+    self.carry = acc
     return []
   }
-  let stop_limit = total_len - LONG_FRAME_SAMPLES + 1
-  let (frames, consumed) = self.scan_buffer(combined, stop_limit, false)
-  let next_carry_len = total_len - consumed
-  let next_carry : Array[Int32] = Array::make(next_carry_len, 0)
-  for i = 0; i < next_carry_len; i = i + 1 {
-    next_carry[i] = combined[consumed + i]
+
+  if carry_len == 0 {
+    let stop_limit = new_len - LONG_FRAME_SAMPLES + 1
+    let (frames, consumed) = self.scan_buffer(
+      mags, 0, stop_limit, old_base, false,
+    )
+    let rem_len = new_len - consumed
+    let next_carry : Array[Int32] = Array::make(rem_len, 0)
+    for i = 0; i < rem_len; i = i + 1 {
+      next_carry[i] = mags[consumed + i]
+    }
+    self.carry = next_carry
+    self.stream_base_sample = old_base + consumed.to_int64()
+    return frames
   }
-  self.carry = next_carry
-  self.stream_base_sample += consumed.to_int64()
-  frames
+
+  if new_len < LONG_FRAME_SAMPLES - 1 {
+    let seam_len = carry_len + new_len
+    let seam : Array[Int32] = Array::make(seam_len, 0)
+    for i = 0; i < carry_len; i = i + 1 {
+      seam[i] = self.carry[i]
+    }
+    for i = 0; i < new_len; i = i + 1 {
+      seam[carry_len + i] = mags[i]
+    }
+    let stop_limit = seam_len - LONG_FRAME_SAMPLES + 1
+    let (frames, consumed) = self.scan_buffer(
+      seam, 0, stop_limit, old_base, false,
+    )
+    let rem_len = seam_len - consumed
+    let next_carry : Array[Int32] = Array::make(rem_len, 0)
+    for i = 0; i < rem_len; i = i + 1 {
+      next_carry[i] = seam[consumed + i]
+    }
+    self.carry = next_carry
+    self.stream_base_sample = old_base + consumed.to_int64()
+    return frames
+  }
+
+  // Fast zero-copy path: scan small boundary seam (carry_len + 239 <= 478 samples),
+  // then scan the rest of `mags` directly in-place without copying `mags`.
+  let take = LONG_FRAME_SAMPLES - 1
+  let seam_len = carry_len + take
+  let seam : Array[Int32] = Array::make(seam_len, 0)
+  for i = 0; i < carry_len; i = i + 1 {
+    seam[i] = self.carry[i]
+  }
+  for i = 0; i < take; i = i + 1 {
+    seam[carry_len + i] = mags[i]
+  }
+  let (out, consumed_seam) = self.scan_buffer(
+    seam, 0, carry_len, old_base, false,
+  )
+  let mags_start = consumed_seam - carry_len
+  let mags_base = old_base + carry_len.to_int64()
+  if new_len - mags_start >= LONG_FRAME_SAMPLES {
+    let stop_limit = new_len - LONG_FRAME_SAMPLES + 1
+    let (more, consumed_mags) = self.scan_buffer(
+      mags, mags_start, stop_limit, mags_base, false,
+    )
+    for f in more {
+      out.push(f)
+    }
+    let rem_len = new_len - consumed_mags
+    let next_carry : Array[Int32] = Array::make(rem_len, 0)
+    for i = 0; i < rem_len; i = i + 1 {
+      next_carry[i] = mags[consumed_mags + i]
+    }
+    self.carry = next_carry
+    self.stream_base_sample = mags_base + consumed_mags.to_int64()
+  } else {
+    let rem_len = new_len - mags_start
+    let next_carry : Array[Int32] = Array::make(rem_len, 0)
+    for i = 0; i < rem_len; i = i + 1 {
+      next_carry[i] = mags[mags_start + i]
+    }
+    self.carry = next_carry
+    self.stream_base_sample = mags_base + mags_start.to_int64()
+  }
+  out
 }
 
 ///|
@@ -896,14 +1004,101 @@ pub fn IqStreamDemodulator::flush(
     self.stream_base_sample += rem.to_int64()
     self.carry = []
     self.carry_odd_byte = None
+    self.rs24_prev_mag = None
+    self.rs24_phase_fifths = 0
     return []
   }
   let stop_limit = rem - SHORT_FRAME_SAMPLES + 1
-  let (frames, _) = self.scan_buffer(self.carry, stop_limit, true)
+  let (frames, _) = self.scan_buffer(
+    self.carry,
+    0,
+    stop_limit,
+    self.stream_base_sample,
+    true,
+  )
   self.stream_base_sample += rem.to_int64()
   self.carry = []
   self.carry_odd_byte = None
+  self.rs24_prev_mag = None
+  self.rs24_phase_fifths = 0
   frames
+}
+
+///|
+/// Push a chunk of raw `2.4 MSPS` (`2,400,000 Hz`, `readsb` / `dump1090-fa` standard)
+/// unsigned 8-bit interleaved I/Q (`cu8`) `Bytes`. Performs exact stateful 6:5 integer
+/// linear resampling into the 2.0 MSPS Mode-S chip grid across arbitrary chunk boundaries.
+pub fn IqStreamDemodulator::push_cu8_2400(
+  self : IqStreamDemodulator,
+  iq_bytes : Bytes,
+) -> Array[DemodFrame] {
+  let blen = iq_bytes.length()
+  if blen == 0 {
+    return []
+  }
+  let mut offset = 0
+  let m24 : Array[Int32] = Array(capacity=(blen + 1) / 2 + 1)
+  match self.rs24_prev_mag {
+    Some(prev) => m24.push(prev)
+    None => ()
+  }
+  match self.carry_odd_byte {
+    Some(prev_i) => {
+      let q_b = iq_bytes[0].to_int()
+      m24.push(mag_lut[((prev_i & 0xFF) << 8) | (q_b & 0xFF)])
+      self.carry_odd_byte = None
+      offset = 1
+    }
+    None => ()
+  }
+  while offset + 1 < blen {
+    let i_b = iq_bytes[offset].to_int()
+    let q_b = iq_bytes[offset + 1].to_int()
+    m24.push(mag_lut[(i_b << 8) | q_b])
+    offset += 2
+  }
+  if offset < blen {
+    self.carry_odd_byte = Some(iq_bytes[offset].to_int())
+  }
+  let count_24 = m24.length()
+  if count_24 == 0 {
+    return []
+  }
+  let mut pos_fifths = if self.rs24_prev_mag is Some(_) {
+    self.rs24_phase_fifths
+  } else {
+    0
+  }
+  let out_2000 : Array[Int32] = Array(capacity=count_24 * 5 / 6 + 2)
+  while true {
+    let i0 = pos_fifths / 5
+    let rem = pos_fifths % 5
+    if i0 + 1 >= count_24 {
+      break
+    }
+    // Exact 1.2-sample (6-fifths) boxcar matched-filter integration: weights (5-rem) + (1+rem) = 6
+    out_2000.push(((5 - rem) * m24[i0] + (1 + rem) * m24[i0 + 1] + 3) / 6)
+    pos_fifths += 6
+  }
+  let last_idx = count_24 - 1
+  self.rs24_prev_mag = Some(m24[last_idx])
+  self.rs24_phase_fifths = pos_fifths - last_idx * 5
+  self.push_magnitudes(out_2000)
+}
+
+///|
+/// One-shot convenience demodulator for a `2.4 MSPS` (`readsb` / `dump1090-fa`) `cu8` `Bytes` buffer.
+pub fn demodulate_cu8_2400(
+  iq_bytes : Bytes,
+  config~ : DemodConfig = default_config(),
+) -> (Array[DemodFrame], DemodStats) {
+  let dec = IqStreamDemodulator::new(config~)
+  let frames = dec.push_cu8_2400(iq_bytes)
+  let tail = dec.flush()
+  for f in tail {
+    frames.push(f)
+  }
+  (frames, dec.stats)
 }
 
 ///|

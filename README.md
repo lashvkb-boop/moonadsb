@@ -24,7 +24,7 @@
 
 ```text
 lashvkb-boop/moonadsb
-├── demod/      2.0 MSPS cu8 RF I/Q 物理层解调器（65536 项幅度查表、8 µs 前导码检测、相位增强、置信度软判决 2/3-bit FEC、AP 白名单与 AWGN 信道调制器）
+├── demod/      2.0 / 2.4 MSPS cu8 RF I/Q 物理层解调器（65536 项幅度查表、8 µs 前导码检测、相位增强、置信度软判决 2/3-bit FEC、60s TTL AP 白名单与 AWGN 信道调制器）
 ├── crc24/      Hex/AVR/MLAT 拆行、Mode-S Beast 二进制流状态机、查表法 CRC-24 与 56/112-bit 单比特 FEC
 ├── icao/       ICAO 24-bit 国籍号段二分查表、6-bit 呼号编解码、Mode-A 应答机编码与 7500/7600/7700 识别
 ├── cpr/        DO-260B 58 项 NL(lat) 静态查表、空中/地面 Global 与 Local CPR 编解码、球面距离/方位计算
@@ -65,7 +65,7 @@ moon add lashvkb-boop/moonadsb
 git clone https://github.com/lashvkb-boop/moonadsb.git
 cd moonadsb
 
-# 静态检查与全部单元测试（93 项，覆盖真实实机 RF I/Q 解调、Soft 2/3-bit FEC、56/112-bit 含 DF 头单比特 FEC、逐字节 Beast 流、Comm-B 与 CLI）
+# 静态检查与全部单元测试（97 项，覆盖 2.0/2.4 MSPS 实机 RF I/Q 解调、Soft 2/3-bit FEC、3D 垂直防撞、56/112-bit 含 DF 头单比特 FEC、逐字节 Beast 流、Comm-B 与 CLI）
 moon check --deny-warn
 moon test --target js
 moon test --target native
@@ -170,10 +170,10 @@ let tail_frames = iq_dec.flush()
 | 指标 | 实测结果 |
 |---|---|
 | `moon check --deny-warn` | 0 errors, 0 warnings |
-| `moon test` | 93 / 93 passed (`js` / `wasm-gc` / `wasm` / `native`) |
-| `bridge.wasm` (`wasm-gc --release`) | 137,668 bytes (134.4 KB) |
-| `bridge.wasm` (`wasm --release`) | 141,068 bytes (137.8 KB) |
-| `bridge.js` (`js --release`) | 471,077 bytes (460.0 KB) |
+| `moon test` | 97 / 97 passed (`js` / `wasm-gc` / `wasm` / `native`) |
+| `bridge.wasm` (`wasm-gc --release`) | 145,564 bytes (142.2 KB) |
+| `bridge.wasm` (`wasm --release`) | 148,857 bytes (145.4 KB) |
+| `bridge.js` (`js --release`) | 507,349 bytes (495.5 KB) |
 | 单线程完整 DF17 解码 + 查表 CRC-24 | ~1,600,000 frames/sec（约 0.6 µs/帧，Node.js V8 实测） |
 | **单线程 2.0 MSPS `cu8` RF I/Q 物理层解调** | **~30.4 MSPS（约 15.2× 实时 RTL-SDR 速率，`modes1.bin` Node.js V8 实测）** |
 

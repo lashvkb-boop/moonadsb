@@ -333,3 +333,69 @@ test "tracker preserves DF18 Non-ICAO country and monotonic last_seen_ms" {
   assert_eq(tr.prune_stale(70000L, 30000L), 0)
   assert_eq(tr.aircraft_count(), 1)
 }
+
+///|
+test "3D CPA detects pure vertical convergence between co-track aircraft (zero horizontal relative speed)" {
+  let tr = @tracker.AirspaceTracker::new()
+  // Aircraft A at 24,000 ft level, 420 kt eastbound; Aircraft B 0.8 NM north at 25,200 ft descending -2,400 fpm
+  let _ = tr.ingest_sbs1_line(
+    "MSG,3,1,1,780101,1,2026/12/29,12:00:00.000,2026/12/29,12:00:00.000,,24000,,,22.6000,113.8000,,,,,,0",
+    1000L,
+  )
+  let _ = tr.ingest_sbs1_line(
+    "MSG,4,1,1,780101,1,2026/12/29,12:00:00.000,2026/12/29,12:00:00.000,,,420,90,,,0,,,,,0",
+    1050L,
+  )
+  let _ = tr.ingest_sbs1_line(
+    "MSG,3,1,1,780202,1,2026/12/29,12:00:00.000,2026/12/29,12:00:00.000,,25200,,,22.6133,113.8000,,,,,,0",
+    1100L,
+  )
+  let _ = tr.ingest_sbs1_line(
+    "MSG,4,1,1,780202,1,2026/12/29,12:00:00.000,2026/12/29,12:00:00.000,,,420,90,,,-2400,,,,,0",
+    1150L,
+  )
+  let alerts = tr.detect_conflicts()
+  assert_eq(alerts.length(), 1)
+  assert_eq(alerts[0].severity, @tracker.ConflictSeverity::ResolutionAdvisory)
+  assert_true((alerts[0].time_to_cpa_sec - 30.0).abs() < 1.0)
+  assert_true(alerts[0].cpa_vertical_ft < 50.0)
+}
+
+///|
+test "end-to-end RF cu8 demodulation fuses trajectory, SNR/RSSI, and 3D KML in AirspaceTracker" {
+  let tr = @tracker.AirspaceTracker::new()
+  let iq = @demod.concat_bytes([
+    @demod.modulate_frame_cu8(
+      @crc24.hex_to_bytes("8D4840D6202CC371C32CE0576098").unwrap(),
+      snr_db=22.0,
+      noise_seed=7101L,
+    ),
+    @demod.modulate_frame_cu8(
+      @crc24.hex_to_bytes("8D4840D658C382D690C8AC000000")
+      .map(fn(b) { @crc24.crc24_stamp(b) })
+      .unwrap(),
+      snr_db=20.0,
+      noise_seed=7102L,
+      burst_corrupt_bits=[27, 84],
+    ),
+    @demod.modulate_frame_cu8(
+      @crc24.hex_to_bytes("8D4840D658C386435CC412000000")
+      .map(fn(b) { @crc24.crc24_stamp(b) })
+      .unwrap(),
+      snr_db=21.0,
+      noise_seed=7103L,
+    ),
+  ])
+  let (ingested, dstats) = tr.ingest_cu8_buffer(iq)
+  assert_eq(ingested, 3)
+  assert_eq(dstats.frames_soft_2bit, 1)
+  assert_eq(tr.stats.fec_recovered_frames, 1)
+
+  let ac = tr.get_aircraft(0x4840D6).unwrap()
+  assert_eq(ac.callsign, Some("KLM1023"))
+  assert_true(ac.position is Some(_))
+  assert_true(ac.last_snr_db is Some(_))
+  assert_true(ac.last_rssi_dbfs is Some(_))
+  let kml = tr.to_kml()
+  assert_true(kml.contains("KLM1023"))
+}

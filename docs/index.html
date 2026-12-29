@@ -1628,7 +1628,7 @@
 
     <div class="topbar-meta">
       <span class="meta-badge">v0.2.0</span>
-      <span>wasm-gc 134.4 KB</span>
+      <span>wasm-gc 142.2 KB</span>
       <span class="meta-sep" aria-hidden="true">|</span>
       <a class="meta-link" href="https://mooncakes.io/docs/lashvkb-boop/moonadsb" target="_blank" rel="noopener">mooncakes.io</a>
       <a class="meta-link" href="https://github.com/lashvkb-boop/moonadsb" target="_blank" rel="noopener">
@@ -1658,7 +1658,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v4m0 12v4M2 12h4m12 0h4" />
                 <circle cx="12" cy="12" r="7" />
               </svg>
-              <h1 class="panel-title">Pearl River Delta &middot; SZX (22.64&deg;N, 113.81&deg;E)</h1>
+              <h1 id="radarSectorTitle" class="panel-title">Pearl River Delta &middot; SZX (22.64&deg;N, 113.81&deg;E)</h1>
             </div>
             <div class="clock-pill">
               <span class="clock-label">SIM CLOCK</span>
@@ -1683,7 +1683,9 @@
                 <button id="btnGeoJson" type="button">GeoJSON</button>
                 <button id="btnKml" type="button">3D KML</button>
                 <button id="btnReplaySample" type="button">Replay Log</button>
+                <button id="btnRadarImport" type="button">Import File</button>
               </div>
+              <input id="radarFileInput" type="file" accept=".cu8,.bin,.iq,.beast,.avr,.sbs,.csv,.txt" hidden />
               <label class="switch-wrap">
                 <input id="chkFecNoise" type="checkbox" checked />
                 <span class="switch-track"><span class="switch-thumb"></span></span>
@@ -1724,7 +1726,7 @@
               <span id="kpiCpr" class="kpi-val c-primary">0</span>
             </article>
             <article class="kpi-card">
-              <span class="kpi-label">1-Bit FEC</span>
+              <span class="kpi-label">FEC Recovered</span>
               <span id="kpiFec" class="kpi-val c-secondary">0</span>
             </article>
             <article id="kpiConflictsCard" class="kpi-card">
@@ -1808,10 +1810,20 @@
               <button id="btnRfUpload" type="button" class="btn">Open .cu8 / .bin</button>
               <button id="btnRfSynth" type="button" class="btn">Run AWGN Synth</button>
             </div>
-            <button id="btnRfOpenDissector" type="button" class="btn">Open Frame in Dissector</button>
+            <div class="btn-group">
+              <button id="btnRfProjectRadar" type="button" class="btn">Project RF to Radar</button>
+              <button id="btnRfOpenDissector" type="button" class="btn">Open in Dissector</button>
+            </div>
           </div>
 
           <div class="rf-controls-bar">
+            <div class="rf-slider-group">
+              <span>RATE</span>
+              <div class="range-pills" role="group" aria-label="IQ sample rate">
+                <button type="button" class="range-pill rf-rate-btn active" data-rate="2000000">2.0M</button>
+                <button type="button" class="range-pill rf-rate-btn" data-rate="2400000">2.4M</button>
+              </div>
+            </div>
             <label class="rf-slider-group">
               <span>SYNTH SNR</span>
               <input id="rfSnrSlider" type="range" min="10" max="28" step="1" value="19" />
@@ -2188,13 +2200,13 @@
           </div>
           <div class="bench-hero-card">
             <span class="kpi-label">wasm-gc Release</span>
-            <div class="kpi-val">134.4 KB</div>
-            <span class="mono cell-muted" style="font-size:12px">137,668 bytes (incl. RF demod)</span>
+            <div class="kpi-val">142.2 KB</div>
+            <span class="mono cell-muted" style="font-size:12px">145,564 bytes (incl. RF demod)</span>
           </div>
           <div class="bench-hero-card">
             <span class="kpi-label">wasm Release</span>
-            <div class="kpi-val">137.8 KB</div>
-            <span class="mono cell-muted" style="font-size:12px">141,068 bytes &middot; 0 external deps</span>
+            <div class="kpi-val">145.4 KB</div>
+            <span class="mono cell-muted" style="font-size:12px">148,857 bytes &middot; 0 external deps</span>
           </div>
         </div>
 
@@ -2255,6 +2267,11 @@
       "United States": "US",
       "Netherlands": "NL",
       "Ireland": "IE",
+      "Malta": "MT",
+      "Luxembourg": "LU",
+      "Italy": "IT",
+      "France": "FR",
+      "Germany": "DE",
       "Non-ICAO": "LOCAL",
     };
 
@@ -2283,6 +2300,9 @@
     // ---------------- TAB 1: AIRSPACE RADAR ----------------
     const RX_LAT = 22.6393;
     const RX_LON = 113.8107;
+    let radarCenterLat = RX_LAT;
+    let radarCenterLon = RX_LON;
+    let radarPinLabel = "SZX";
     let rangeNm = 30.0;
     const canvas = document.getElementById("radarCanvas");
     const ctx = canvas.getContext("2d");
@@ -2376,9 +2396,39 @@
 
     function latLonToCanvas(lat, lon, cx, cy, maxR) {
       const pxPerNm = maxR / rangeNm;
-      const dxNm = (lon - RX_LON) * 60.0 * Math.cos((RX_LAT * Math.PI) / 180.0);
-      const dyNm = (lat - RX_LAT) * 60.0;
+      let dLon = lon - radarCenterLon;
+      if (dLon > 180) dLon -= 360;
+      else if (dLon < -180) dLon += 360;
+      const dxNm = dLon * 60.0 * Math.cos((radarCenterLat * Math.PI) / 180.0);
+      const dyNm = (lat - radarCenterLat) * 60.0;
       return [cx + dxNm * pxPerNm, cy - dyNm * pxPerNm];
+    }
+
+    function autoCenterRadarOnTracks(sourceName) {
+      const positioned = (latestSnapshot.aircraft || []).filter((a) => a.lat != null && a.lon != null);
+      if (positioned.length === 0) return;
+      if (running) {
+        running = false;
+        clearInterval(timer);
+        document.getElementById("playLabel").textContent = "Start Feed";
+        document.getElementById("playIcon").innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M6 4l14 8-14 8V4z" />';
+      }
+      let sumLat = 0, sumLon = 0;
+      for (const a of positioned) { sumLat += a.lat; sumLon += a.lon; }
+      radarCenterLat = sumLat / positioned.length;
+      radarCenterLon = sumLon / positioned.length;
+      radarPinLabel = "CTR";
+      const ns = radarCenterLat >= 0 ? `${radarCenterLat.toFixed(2)}°N` : `${(-radarCenterLat).toFixed(2)}°S`;
+      const ew = radarCenterLon >= 0 ? `${radarCenterLon.toFixed(2)}°E` : `${(-radarCenterLon).toFixed(2)}°W`;
+      document.getElementById("radarSectorTitle").textContent = `${sourceName} · ${ns}, ${ew}`;
+      selectedIcao = positioned[0].icao24;
+    }
+
+    function restorePrdSectorHeader() {
+      radarCenterLat = RX_LAT;
+      radarCenterLon = RX_LON;
+      radarPinLabel = "SZX";
+      document.getElementById("radarSectorTitle").innerHTML = "Pearl River Delta &middot; SZX (22.64&deg;N, 113.81&deg;E)";
     }
 
     function getConflictIcaoSet() {
@@ -2465,7 +2515,7 @@
       ctx.font = '500 11px "Spline Sans Mono", ui-monospace, monospace';
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillText("SZX", cx + 7, cy + 10);
+      ctx.fillText(radarPinLabel, cx + 7, cy + 10);
 
       const acMap = new Map();
       const conflictSet = getConflictIcaoSet();
@@ -2782,9 +2832,10 @@
           ? `${inspAc.lat.toFixed(4)}°N, ${inspAc.lon.toFixed(4)}°E`
           : "Awaiting CPR pair";
         document.getElementById("inspCountry").textContent = inspAc.country || "-";
+        const rfTag = inspAc.snr_db != null ? ` · SNR ${inspAc.snr_db}dB` : (inspAc.rssi_dbfs != null ? ` · ${inspAc.rssi_dbfs}dBFS` : "");
         document.getElementById("inspHint").textContent = selectedIcao
-          ? `LOCKED · ${(inspAc.trail || []).length} trail pts`
-          : `60s VEC · RVSM 5NM/1000ft`;
+          ? `LOCKED · ${(inspAc.trail || []).length} pts${rfTag}`
+          : `60s VEC · RVSM 5NM/1000ft${rfTag}`;
       }
 
       hexEl.querySelectorAll(".hex-line").forEach((el) => {
@@ -2810,10 +2861,10 @@
       renderRadar();
     }
 
-    document.querySelectorAll(".range-pill").forEach((pill) => {
+    document.querySelectorAll(".range-pill[data-range]").forEach((pill) => {
       pill.addEventListener("click", () => {
         rangeNm = parseFloat(pill.dataset.range);
-        document.querySelectorAll(".range-pill").forEach((p) => p.classList.toggle("active", p === pill));
+        document.querySelectorAll(".range-pill[data-range]").forEach((p) => p.classList.toggle("active", p === pill));
         renderRadar();
       });
     });
@@ -2835,6 +2886,7 @@
       simTime = 0.0;
       selectedIcao = null;
       recentHex.length = 0;
+      restorePrdSectorHeader();
       latestSnapshot = JSON.parse(moonadsb.radar_reset(RX_LAT, RX_LON));
       stepSimulation(3.0);
     });
@@ -2860,7 +2912,7 @@
     });
     document.getElementById("btnReplaySample").addEventListener("click", () => {
       const sampleLog = [
-        "# Mixed AVR + SBS-1 Capture Replay (v0.2.0)",
+        "# Mixed AVR + SBS-1 Capture Replay",
         "*8D4840D6202CC371C32CE0576098;",
         "*8D40621D58C382D690C8AC2863A7;",
         "*8D40621D58C386435CC412692AD6;",
@@ -2874,6 +2926,43 @@
       recentHex.push(`BATCH: ${resp.frames_ingested} AVR + ${resp.sbs1_ingested} SBS-1 ingested`);
       updateTelemetryUI();
       renderRadar();
+    });
+
+    const radarFileInput = document.getElementById("radarFileInput");
+    document.getElementById("btnRadarImport").addEventListener("click", () => radarFileInput.click());
+    radarFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      const lower = file.name.toLowerCase();
+      file.arrayBuffer().then((buf) => {
+        const u8 = new Uint8Array(buf);
+        const looksBeast = lower.endsWith(".beast") || (u8.length > 10 && u8[0] === 0x1a && (u8[1] === 0x31 || u8[1] === 0x32 || u8[1] === 0x33));
+        const looksCu8 = lower.endsWith(".cu8") || lower.endsWith(".bin") || lower.endsWith(".iq");
+        if (looksBeast) {
+          recentHex.length = 0;
+          const resp = JSON.parse(moonadsb.radar_ingest_beast_bytes(u8, true));
+          latestSnapshot = resp.snapshot;
+          recentHex.push(`BEAST ${file.name}: ${resp.frames_ingested} Mode-S frames`);
+          autoCenterRadarOnTracks(`Beast Capture (${file.name})`);
+        } else if (looksCu8) {
+          recentHex.length = 0;
+          const resp = JSON.parse(moonadsb.radar_ingest_cu8(u8, rfSampleRateHz, true));
+          latestSnapshot = resp.snapshot;
+          recentHex.push(`RF ${file.name}: ${resp.frames_ingested} frames (${resp.soft_recovered} Soft-FEC)`);
+          autoCenterRadarOnTracks(`RF Sector (${file.name})`);
+        } else {
+          recentHex.length = 0;
+          const text = new TextDecoder("utf-8").decode(u8);
+          moonadsb.radar_reset_unanchored();
+          const resp = JSON.parse(moonadsb.radar_ingest_batch(text, true));
+          latestSnapshot = resp.snapshot;
+          recentHex.push(`LOG ${file.name}: ${resp.frames_ingested} AVR + ${resp.sbs1_ingested} SBS-1`);
+          autoCenterRadarOnTracks(`Capture (${file.name})`);
+        }
+        updateTelemetryUI();
+        renderRadar();
+      });
     });
 
     function animateSweep(ts) {
@@ -3087,6 +3176,7 @@
     let currentRfMode = "ota"; // "ota" | "file" | "synth"
     let currentRfBytes = b64ToU8(REAL_MODES1_EXCERPT_B64);
     let currentRfSourceLabel = "Real OTA (modes1.bin)";
+    let rfSampleRateHz = 2000000;
     let rfSynthErrs = 3;
     let rfSynthPhase = 0.0;
 
@@ -3371,7 +3461,7 @@
       currentRfBytes = u8;
       currentRfSourceLabel = label;
       const t0 = performance.now();
-      const rep = JSON.parse(moonadsb.demod_cu8_inspect_json(u8, spotlightIdx));
+      const rep = JSON.parse(moonadsb.demod_cu8_rate_inspect_json(u8, spotlightIdx, rfSampleRateHz));
       const dt = performance.now() - t0;
       applyRfReport(rep, dt, 2);
     }
@@ -3389,6 +3479,8 @@
 
     function loadRealOtaSample() {
       currentRfMode = "ota";
+      rfSampleRateHz = 2000000;
+      document.querySelectorAll(".rf-rate-btn").forEach((x) => x.classList.toggle("active", x.dataset.rate === "2000000"));
       runRfBytes(b64ToU8(REAL_MODES1_EXCERPT_B64), "Real OTA (modes1.bin)", -1);
     }
 
@@ -3420,6 +3512,37 @@
         rfSynthPhase = parseFloat(b.dataset.ph);
         runRfSynth(-1);
       });
+    });
+    document.querySelectorAll(".rf-rate-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".rf-rate-btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        rfSampleRateHz = parseInt(b.dataset.rate, 10);
+        if (currentRfMode !== "synth") {
+          runRfBytes(currentRfBytes, currentRfSourceLabel, -1);
+        }
+      });
+    });
+    document.getElementById("btnRfProjectRadar").addEventListener("click", () => {
+      recentHex.length = 0;
+      if (lastRfReport && Array.isArray(lastRfReport.frames)) {
+        for (const f of lastRfReport.frames.slice(0, 12)) recentHex.push(f.hex);
+      }
+      if (currentRfMode === "synth" && lastRfReport && lastRfReport.frames.length > 0) {
+        const lines = lastRfReport.frames.map((f) => `*${f.hex};`).join("\n");
+        moonadsb.radar_reset_unanchored();
+        const resp = JSON.parse(moonadsb.radar_ingest_batch(lines, true));
+        latestSnapshot = resp.snapshot;
+        recentHex.push(`RF SYNTH -> RADAR: ${resp.frames_ingested} frames fused`);
+        autoCenterRadarOnTracks("RF Synth Sector");
+      } else {
+        const resp = JSON.parse(moonadsb.radar_ingest_cu8(currentRfBytes, rfSampleRateHz, true));
+        latestSnapshot = resp.snapshot;
+        recentHex.push(`RF -> RADAR: ${resp.frames_ingested} frames (${resp.soft_recovered} Soft-FEC)`);
+        autoCenterRadarOnTracks(currentRfMode === "ota" ? "Sicily Live RF (modes1.bin)" : `RF Sector (${currentRfSourceLabel})`);
+      }
+      updateTelemetryUI();
+      switchTab("radar");
     });
     document.getElementById("btnRfOpenDissector").addEventListener("click", () => {
       if (lastRfReport && lastRfReport.spotlight_frame) {
@@ -3476,8 +3599,8 @@
         elapsed_ms: Number(ms.toFixed(2)),
         throughput_frames_per_sec: fps,
         latency_us_per_frame: Number(usPerFrame),
-        wasm_gc_binary_bytes: 137668,
-        wasm_binary_bytes: 141068,
+        wasm_gc_binary_bytes: 145564,
+        wasm_binary_bytes: 148857,
         zero_dependencies: true,
       });
     }
@@ -3503,8 +3626,8 @@
         elapsed_ms: Number(ms.toFixed(2)),
         throughput_msps: Number(msps.toFixed(2)),
         realtime_rtlsdr_factor: Number(rtFactor.toFixed(1)),
-        wasm_gc_binary_bytes: 137668,
-        wasm_binary_bytes: 141068,
+        wasm_gc_binary_bytes: 145564,
+        wasm_binary_bytes: 148857,
         zero_dependencies: true,
       });
     }

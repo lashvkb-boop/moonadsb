@@ -38,7 +38,7 @@ pub fn encode_beast_frame(
 }
 
 ///|
-enum BeastParserState {
+priv enum BeastParserState {
   SeekSync
   ReadType
   ReadBody(Int32, Int32, Bool) // (payload_len, need_total, pending_escape)
@@ -49,7 +49,7 @@ enum BeastParserState {
 /// Safely reassembles frames split across arbitrary TCP / WebSerial byte chunks,
 /// unescapes `0x1A 0x1A` across chunk boundaries, skips Mode-A/C (`0x31`) packets,
 /// and resynchronizes automatically after corrupted prefix bytes.
-pub struct BeastStreamDecoder {
+struct BeastStreamDecoder {
   mut state : BeastParserState
   body : Array[Int32]
   mut frames_decoded : Int32
@@ -199,7 +199,7 @@ pub fn BeastStreamDecoder::push_chunk(
 ///|
 /// Stateful incremental AVR / MLAT-AVR text line stream decoder (dump1090 TCP port 30002).
 /// Reassembles frames split across arbitrary string chunks delimited by `\n`, `\r`, or `;`.
-pub struct AvrStreamDecoder {
+struct AvrStreamDecoder {
   buf : StringBuilder
   mut in_comment : Bool
   mut has_content : Bool

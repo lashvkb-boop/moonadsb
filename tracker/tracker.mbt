@@ -39,6 +39,8 @@ pub(all) struct AircraftState {
   mut on_ground : Bool
   mut adsb_version : Int32?
   mut nic_radius_nm : Double?
+  mut last_snr_db : Double?
+  mut last_rssi_dbfs : Double?
   mut last_seen_ms : Int64
   mut message_count : Int32
   mut cpr_even : CprSlot?
@@ -130,6 +132,8 @@ fn AirspaceTracker::get_or_create(
         on_ground: false,
         adsb_version: None,
         nic_radius_nm: None,
+        last_snr_db: None,
+        last_rssi_dbfs: None,
         last_seen_ms: now_ms,
         message_count: 0,
         cpr_even: None,
@@ -471,6 +475,11 @@ fn resolve_commb_with_track(
   frame : @decoder.DecodedFrame,
   fallback : @decoder.CommBMessage,
 ) -> @decoder.CommBMessage {
+  // Deterministic header/bitmap registers (BDS 1,0 / 1,7 / 2,0 / 3,0 / 4,0) need no track re-scoring.
+  match fallback {
+    Bds50(..) | Bds60(..) => ()
+    _ => return fallback
+  }
   if st.speed_kt is None &&
     st.heading_deg is None &&
     st.vertical_rate_fpm is None {

@@ -8,9 +8,13 @@ import {
 // Values
 pub const LONG_FRAME_SAMPLES : Int32 = 240
 
+pub const SAMPLE_RATE_2400_HZ : Int32 = 2400000
+
 pub const SAMPLE_RATE_HZ : Int32 = 2000000
 
 pub const SHORT_FRAME_SAMPLES : Int32 = 128
+
+pub const WHITELIST_TTL_SAMPLES : Int64 = 120000000
 
 pub fn concat_bytes(Array[Bytes]) -> Bytes
 
@@ -20,15 +24,19 @@ pub fn default_config() -> DemodConfig
 
 pub fn demodulate_cu8(Bytes, config? : DemodConfig) -> (Array[DemodFrame], DemodStats)
 
+pub fn demodulate_cu8_2400(Bytes, config? : DemodConfig) -> (Array[DemodFrame], DemodStats)
+
 pub fn demodulate_cu8_array(Array[Int32], config? : DemodConfig) -> (Array[DemodFrame], DemodStats)
 
 pub fn hard_only_config() -> DemodConfig
 
-pub fn inspect_rf_cu8_json(Bytes, spotlight_index? : Int32, max_frames_out? : Int32) -> String
+pub fn inspect_rf_cu8_json(Bytes, spotlight_index? : Int32, max_frames_out? : Int32, sample_rate_hz? : Int32) -> String
 
 pub fn iq_magnitude(Int32, Int32) -> Int32
 
-pub fn modulate_frame_cu8(Array[Int32], snr_db? : Double, signal_amp? : Double, freq_offset_hz? : Double, timing_phase? : Double, noise_seed? : Int64, pre_pad_samples? : Int32, post_pad_samples? : Int32, burst_corrupt_bits? : Array[Int32]) -> Bytes
+pub fn modulate_frame_cu8(Array[Int32], snr_db? : Double, signal_amp? : Double, freq_offset_hz? : Double, timing_phase? : Double, noise_seed? : Int64, pre_pad_samples? : Int32, post_pad_samples? : Int32, burst_corrupt_bits? : Array[Int32], sample_rate_hz? : Int32) -> Bytes
+
+pub fn resample_2400_to_2000_magnitudes(Array[Int32]) -> Array[Int32]
 
 // Errors
 
@@ -87,23 +95,13 @@ pub fn DemodStats::total_frames(Self) -> Int32
 
 pub struct IqStreamDemodulator {
   config : DemodConfig
-  known_icao : Map[Int32, Int64]
-  mut carry : Array[Int32]
-  mut carry_odd_byte : Int32?
-  mut stream_base_sample : Int64
-  mut noise_accum : Double
-  mut noise_samples : Int64
   stats : DemodStats
-  deltas : FixedArray[Int32]
-  weak_idx : FixedArray[Int32]
-  weak_val : FixedArray[Int32]
-  phase_win : FixedArray[Int32]
-  bs14 : Array[Int32]
-  bs7 : Array[Int32]
+  // private fields
 }
 pub fn IqStreamDemodulator::flush(Self) -> Array[DemodFrame]
 pub fn IqStreamDemodulator::new(config? : DemodConfig) -> Self
 pub fn IqStreamDemodulator::push_cu8(Self, Bytes) -> Array[DemodFrame]
+pub fn IqStreamDemodulator::push_cu8_2400(Self, Bytes) -> Array[DemodFrame]
 pub fn IqStreamDemodulator::push_cu8_array(Self, Array[Int32]) -> Array[DemodFrame]
 pub fn IqStreamDemodulator::push_magnitudes(Self, Array[Int32]) -> Array[DemodFrame]
 pub fn IqStreamDemodulator::seed_icao(Self, Int32) -> Unit

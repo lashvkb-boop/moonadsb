@@ -96,6 +96,16 @@ pub fn radar_reset(rx_lat : Double, rx_lon : Double) -> String {
 }
 
 ///|
+#export_name("radar_reset_unanchored")
+pub fn radar_reset_unanchored() -> String {
+  live_tracker.val = @tracker.AirspaceTracker::new(
+    receiver_pos=None,
+    receiver_alt_ft=100.0,
+  )
+  live_tracker.val.to_snapshot_json()
+}
+
+///|
 #export_name("radar_step_prd")
 pub fn radar_step_prd(dt_sec : Double, inject_bit_error : Bool) -> String {
   let tr = live_tracker.val
@@ -248,6 +258,76 @@ pub fn demod_cu8_inspect_json(
   spotlight_index : Int32,
 ) -> String {
   @demod.inspect_rf_cu8_json(iq_bytes, spotlight_index~)
+}
+
+///|
+/// Sample-rate-aware (`2000000` or `2400000` Hz) RF `cu8` inspector.
+#export_name("demod_cu8_rate_inspect_json")
+pub fn demod_cu8_rate_inspect_json(
+  iq_bytes : Bytes,
+  spotlight_index : Int32,
+  sample_rate_hz : Int32,
+) -> String {
+  @demod.inspect_rf_cu8_json(iq_bytes, spotlight_index~, sample_rate_hz~)
+}
+
+///|
+/// End-to-end RF-to-Radar bridge: demodulate a `2.0 MSPS` or `2.4 MSPS` RTL-SDR `cu8` buffer
+/// and fuse all recovered aircraft frames directly into the live `AirspaceTracker`.
+/// When `reset_unanchored` is `true`, resets the tracker without a fixed Shenzhen receiver pin
+/// so global over-the-air captures from anywhere on Earth resolve cleanly via Global CPR.
+#export_name("radar_ingest_cu8")
+pub fn radar_ingest_cu8(
+  iq_bytes : Bytes,
+  sample_rate_hz : Int32,
+  reset_unanchored : Bool,
+) -> String {
+  if reset_unanchored {
+    live_tracker.val = @tracker.AirspaceTracker::new(
+      receiver_pos=None,
+      receiver_alt_ft=100.0,
+    )
+  }
+  let tr = live_tracker.val
+  let (ingested, st) = tr.ingest_cu8_buffer(iq_bytes, sample_rate_hz~)
+  "{\"frames_ingested\":" +
+  ingested.to_string() +
+  ",\"rf_total\":" +
+  st.total_frames().to_string() +
+  ",\"soft_recovered\":" +
+  (st.frames_soft_2bit + st.frames_soft_3bit).to_string() +
+  ",\"snapshot\":" +
+  tr.to_snapshot_json() +
+  "}"
+}
+
+///|
+/// Ingest a raw binary Mode-S Beast (`0x1A 0x32 / 0x33`) capture file directly into the live tracker.
+#export_name("radar_ingest_beast_bytes")
+pub fn radar_ingest_beast_bytes(
+  beast_bytes : Bytes,
+  reset_unanchored : Bool,
+) -> String {
+  if reset_unanchored {
+    live_tracker.val = @tracker.AirspaceTracker::new(
+      receiver_pos=None,
+      receiver_alt_ft=100.0,
+    )
+  }
+  let tr = live_tracker.val
+  let dec = @crc24.BeastStreamDecoder::new()
+  let arr : Array[Int32] = Array(capacity=beast_bytes.length())
+  for i = 0; i < beast_bytes.length(); i = i + 1 {
+    arr.push(beast_bytes[i].to_int())
+  }
+  let count = tr.ingest_beast_chunk(dec, arr, fallback_ms=1000L)
+  "{\"frames_ingested\":" +
+  count.to_string() +
+  ",\"dropped_bytes\":" +
+  dec.dropped_bytes().to_string() +
+  ",\"snapshot\":" +
+  tr.to_snapshot_json() +
+  "}"
 }
 
 ///|

@@ -257,3 +257,61 @@ test "inspect_rf_cu8_json emits hard-vs-soft comparison, spotlight metadata, and
   assert_true(json.contains("\"corrected_bits\":[66,85,110]"))
   assert_true(json.contains("\"bit_conf\":["))
 }
+
+///|
+test "2.4 MSPS cu8 streaming resampler decodes multi-frame bursts and Soft3Bit does not pollute AP whitelist" {
+  // 1. Soft3Bit alone must NOT seed the AP whitelist (prevents rare soft false-alarm cascade)
+  let dec_guard = @demod.IqStreamDemodulator::new()
+  let s3_out = dec_guard.push_cu8(hex_to_raw_bytes(real_rf_soft3_pos_hex))
+  assert_eq(s3_out.length(), 1)
+  assert_eq(s3_out[0].recovery, @demod.DemodRecovery::Soft3Bit)
+  assert_eq(dec_guard.whitelist_size(), 0)
+
+  // Clean PI frame immediately seeds whitelist
+  let c_out = dec_guard.push_cu8(hex_to_raw_bytes(real_rf_ident_amc421_hex))
+  assert_eq(c_out.length(), 1)
+  assert_eq(dec_guard.whitelist_size(), 1)
+
+  // 2. 2.4 MSPS (readsb / dump1090-fa rate) modulation -> chunked 113-byte push_cu8_2400 -> 100% recovery
+  let klm = @crc24.hex_to_bytes("8D4840D6202CC371C32CE0576098").unwrap()
+  let df11 = @crc24.hex_to_bytes("5D4CA2D468FE2F").unwrap()
+  let iq24 = @demod.concat_bytes([
+    @demod.modulate_frame_cu8(
+      klm,
+      snr_db=26.0,
+      noise_seed=2401L,
+      burst_corrupt_bits=[27, 84],
+      sample_rate_hz=2400000,
+    ),
+    @demod.modulate_frame_cu8(
+      df11,
+      snr_db=22.0,
+      noise_seed=2402L,
+      sample_rate_hz=2400000,
+    ),
+  ])
+  let stream24 = @demod.IqStreamDemodulator::new()
+  let got : Array[@demod.DemodFrame] = []
+  let mut p = 0
+  while p < iq24.length() {
+    let e = if p + 113 < iq24.length() { p + 113 } else { iq24.length() }
+    let slice : FixedArray[Byte] = FixedArray::make(e - p, b'\x00')
+    for i = 0; i < e - p; i = i + 1 {
+      slice[i] = iq24[p + i]
+    }
+    for f in stream24.push_cu8_2400(Bytes::from_array(slice)) {
+      got.push(f)
+    }
+    p = e
+  }
+  for f in stream24.flush() {
+    got.push(f)
+  }
+  assert_eq(got.length(), 2)
+  assert_eq(got[0].hex, "8D4840D6202CC371C32CE0576098")
+  assert_true(
+    got[0].recovery == @demod.DemodRecovery::Soft2Bit ||
+    got[0].recovery == @demod.DemodRecovery::Hard1Bit,
+  )
+  assert_eq(got[1].hex, "5D4CA2D468FE2F")
+}

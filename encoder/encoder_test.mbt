@@ -123,3 +123,56 @@ test "PRD synthetic fleet emits valid CRC-24 DF17 frames" {
     }
   }
 }
+
+///|
+test "TC 19 gnss_baro_diff_ft encodes None, 0 ft, max 3125 ft, and DO-260B saturation sentinel" {
+  let f_none = @encoder.encode_airborne_velocity(0x780A12, 420.0, 90.0, 0)
+  match @decoder.decode_bytes(f_none).unwrap().payload {
+    ExtendedSquitter(message=AirborneVelocity(gnss_baro_diff_ft=None, ..), ..) =>
+      ()
+    _ => fail("expected None gnss_baro_diff_ft by default")
+  }
+
+  let f_zero = @encoder.encode_airborne_velocity(
+    0x780A12,
+    420.0,
+    90.0,
+    0,
+    gnss_baro_diff_ft=Some(0),
+  )
+  match @decoder.decode_bytes(f_zero).unwrap().payload {
+    ExtendedSquitter(
+      message=AirborneVelocity(gnss_baro_diff_ft=Some(0), ..),
+      ..
+    ) => ()
+    _ => fail("expected exact Some(0) gnss_baro_diff_ft roundtrip")
+  }
+
+  let f_max = @encoder.encode_airborne_velocity(
+    0x780A12,
+    420.0,
+    90.0,
+    0,
+    gnss_baro_diff_ft=Some(-3125),
+  )
+  match @decoder.decode_bytes(f_max).unwrap().payload {
+    ExtendedSquitter(
+      message=AirborneVelocity(gnss_baro_diff_ft=Some(-3125), ..),
+      ..
+    ) => ()
+    _ => fail("expected Some(-3125) at diff_raw=126")
+  }
+
+  let f_sat = @encoder.encode_airborne_velocity(
+    0x780A12,
+    420.0,
+    90.0,
+    0,
+    gnss_baro_diff_ft=Some(4000),
+  )
+  match @decoder.decode_bytes(f_sat).unwrap().payload {
+    ExtendedSquitter(message=AirborneVelocity(gnss_baro_diff_ft=None, ..), ..) =>
+      ()
+    _ => fail("expected DO-260B saturated >3137.5 ft to decode as None")
+  }
+}

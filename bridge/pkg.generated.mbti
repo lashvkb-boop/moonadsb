@@ -8,6 +8,8 @@ pub fn decode_cpr_pair_json(String, String, Bool) -> String
 
 pub fn demod_cu8_inspect_json(Bytes, Int32) -> String
 
+pub fn demod_cu8_rate_inspect_json(Bytes, Int32, Int32) -> String
+
 pub fn dissect_commb_hex(String, String) -> String
 
 pub fn dissect_hex(String, Bool) -> String
@@ -18,6 +20,10 @@ pub fn radar_geojson() -> String
 
 pub fn radar_ingest_batch(String, Bool) -> String
 
+pub fn radar_ingest_beast_bytes(Bytes, Bool) -> String
+
+pub fn radar_ingest_cu8(Bytes, Int32, Bool) -> String
+
 pub fn radar_ingest_hex(String, Double, Bool) -> String
 
 pub fn radar_ingest_sbs1(String, Double) -> String
@@ -25,6 +31,8 @@ pub fn radar_ingest_sbs1(String, Double) -> String
 pub fn radar_kml() -> String
 
 pub fn radar_reset(Double, Double) -> String
+
+pub fn radar_reset_unanchored() -> String
 
 pub fn radar_snapshot_json() -> String
 

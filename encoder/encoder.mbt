@@ -76,7 +76,7 @@ pub fn encode_airborne_velocity(
   speed_kt : Double,
   heading_deg : Double,
   vertical_rate_fpm : Int32,
-  gnss_baro_diff_ft~ : Int32 = 0,
+  gnss_baro_diff_ft~ : Int32? = None,
   capability~ : Int32 = 5,
 ) -> Array[Int32] {
   let bytes = make_df17_header(icao24, capability)
@@ -101,20 +101,18 @@ pub fn encode_airborne_velocity(
   let vr_steps = (vr_abs + 32) / 64
   let vr_raw = if vr_steps > 510 { 511 } else { vr_steps + 1 }
 
-  let diff_sign = if gnss_baro_diff_ft < 0 { 1 } else { 0 }
-  let diff_abs = if gnss_baro_diff_ft < 0 {
-    -gnss_baro_diff_ft
-  } else {
-    gnss_baro_diff_ft
-  }
-  let diff_raw = if diff_abs == 0 {
-    0
-  } else {
-    let steps = (diff_abs + 12) / 25 + 1
-    if steps > 127 {
-      127
-    } else {
-      steps
+  // RTCA DO-260B Table 2-88: 0 = unavailable (None), 1 = 0 ft, 126 = 3125 ft, 127 = >3137.5 ft saturated.
+  let (diff_sign, diff_raw) = match gnss_baro_diff_ft {
+    None => (0, 0)
+    Some(diff) => {
+      let sign = if diff < 0 { 1 } else { 0 }
+      let abs_ft = if diff < 0 { -diff } else { diff }
+      if abs_ft > 3137 {
+        (sign, 127)
+      } else {
+        let steps = (abs_ft + 12) / 25 + 1
+        (sign, if steps > 126 { 126 } else { steps })
+      }
     }
   }
 

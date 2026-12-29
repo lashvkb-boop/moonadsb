@@ -86,25 +86,31 @@ pub fn modulate_frame_cu8(
   pre_pad_samples~ : Int32 = 32,
   post_pad_samples~ : Int32 = 48,
   burst_corrupt_bits~ : Array[Int32] = [],
+  sample_rate_hz~ : Int32 = 2000000,
 ) -> Bytes {
   let n_bits = frame_bytes.length() * 8
-  let frame_samples = 16 + n_bits * 2
-  let pre = if pre_pad_samples < 0 { 0 } else { pre_pad_samples }
-  let post = if post_pad_samples < 0 { 0 } else { post_pad_samples }
-  let total_samples = pre + frame_samples + post
+  let rate_hz = if sample_rate_hz == SAMPLE_RATE_2400_HZ {
+    SAMPLE_RATE_2400_HZ
+  } else {
+    SAMPLE_RATE_HZ
+  }
+  let frame_chips = 16 + n_bits * 2
+  let pre_chips = if pre_pad_samples < 0 { 0 } else { pre_pad_samples }
+  let post_chips = if post_pad_samples < 0 { 0 } else { post_pad_samples }
+  let total_chips = pre_chips + frame_chips + post_chips
 
-  // Build ideal baseband amplitude envelope (0.0..1.0).
-  let env : Array[Double] = Array::make(total_samples, 0.0)
-  // 8 µs Mode-S preamble pulses at 0.0, 1.0, 3.5, 4.5 µs -> sample indices 0, 2, 7, 9
-  env[pre + 0] = 1.0
-  env[pre + 2] = 1.0
-  env[pre + 7] = 1.0
-  env[pre + 9] = 1.0
+  // Build ideal 2.0 MSPS chip envelope (0.5 µs per chip).
+  let env : Array[Double] = Array::make(total_chips, 0.0)
+  // 8 µs Mode-S preamble pulses at 0.0, 1.0, 3.5, 4.5 µs -> chip indices 0, 2, 7, 9
+  env[pre_chips + 0] = 1.0
+  env[pre_chips + 2] = 1.0
+  env[pre_chips + 7] = 1.0
+  env[pre_chips + 9] = 1.0
 
   // 1 Mbps Manchester PPM chips
   for b = 0; b < n_bits; b = b + 1 {
     let bit = @crc24.bit_get(frame_bytes, b)
-    let p = pre + 16 + b * 2
+    let p = pre_chips + 16 + b * 2
     if contains_bit(burst_corrupt_bits, b) {
       // Simulate localized co-channel interference / deep fade flipping the bit with weak margin (~18%)
       if bit == 1 {
@@ -123,6 +129,40 @@ pub fn modulate_frame_cu8(
     }
   }
 
+  let total_samples = if rate_hz == SAMPLE_RATE_2400_HZ {
+    total_chips * 6 / 5
+  } else {
+    total_chips
+  }
+  let resampled : Array[Double] = if rate_hz == SAMPLE_RATE_2400_HZ {
+    let out : Array[Double] = Array::make(total_samples, 0.0)
+    for k = 0; k < total_samples; k = k + 1 {
+      // Integrate chip envelope across 2.4 MSPS sample interval [k*5/6, (k+1)*5/6]
+      let t0 = k.to_double() * 5.0 / 6.0
+      let t1 = (k + 1).to_double() * 5.0 / 6.0
+      let c0 = t0.floor().to_int()
+      let c1 = t1.floor().to_int()
+      let mut acc = 0.0
+      if c0 == c1 || c1 >= total_chips {
+        if c0 >= 0 && c0 < total_chips {
+          acc = env[c0] * (t1 - t0)
+        }
+      } else {
+        let split = c1.to_double()
+        if c0 >= 0 && c0 < total_chips {
+          acc += env[c0] * (split - t0)
+        }
+        if c1 >= 0 && c1 < total_chips {
+          acc += env[c1] * (t1 - split)
+        }
+      }
+      out[k] = acc * 6.0 / 5.0
+    }
+    out
+  } else {
+    env
+  }
+
   // Optional fractional sample-clock phase smearing (models unsynchronized transmitter clock)
   let phase_clamped = if timing_phase > 0.45 {
     0.45
@@ -132,7 +172,7 @@ pub fn modulate_frame_cu8(
     timing_phase
   }
   let shaped : Array[Double] = if phase_clamped == 0.0 {
-    env
+    resampled
   } else {
     let out : Array[Double] = Array::make(total_samples, 0.0)
     let alpha = if phase_clamped >= 0.0 {
@@ -144,16 +184,16 @@ pub fn modulate_frame_cu8(
     for k = 0; k < total_samples; k = k + 1 {
       let neighbor = if phase_clamped > 0.0 {
         if k > 0 {
-          env[k - 1]
+          resampled[k - 1]
         } else {
           0.0
         }
       } else if k + 1 < total_samples {
-        env[k + 1]
+        resampled[k + 1]
       } else {
         0.0
       }
-      out[k] = env[k] * keep + neighbor * alpha
+      out[k] = resampled[k] * keep + neighbor * alpha
     }
     out
   }
@@ -168,7 +208,7 @@ pub fn modulate_frame_cu8(
   }
 
   let rng = Rng64::new(noise_seed)
-  let omega = 2.0 * @math.PI * freq_offset_hz / SAMPLE_RATE_HZ.to_double()
+  let omega = 2.0 * @math.PI * freq_offset_hz / rate_hz.to_double()
   let raw : FixedArray[Byte] = FixedArray::make(total_samples * 2, b'\x80')
   for k = 0; k < total_samples; k = k + 1 {
     let amp = shaped[k] * signal_amp
@@ -395,8 +435,29 @@ fn write_demod_frame_json(
 }
 
 ///|
+/// Resample a 2.4 MSPS magnitude array into the 2.0 MSPS Mode-S chip grid (6:5 linear interpolation).
+pub fn resample_2400_to_2000_magnitudes(m24 : Array[Int32]) -> Array[Int32] {
+  let count_24 = m24.length()
+  if count_24 < 2 {
+    return []
+  }
+  let out : Array[Int32] = Array(capacity=count_24 * 5 / 6 + 2)
+  let mut pos_fifths = 0
+  while true {
+    let i0 = pos_fifths / 5
+    let rem = pos_fifths % 5
+    if i0 + 1 >= count_24 {
+      break
+    }
+    out.push(((5 - rem) * m24[i0] + (1 + rem) * m24[i0 + 1] + 3) / 6)
+    pos_fifths += 6
+  }
+  out
+}
+
+///|
 /// Run both the full Soft-FEC + Phase-Enhanced demodulator and the Hard-only baseline on a
-/// 2.0 MSPS `cu8` buffer, returning a structured JSON report including:
+/// `2.0 MSPS` or `2.4 MSPS` `cu8` buffer, returning a structured JSON report including:
 /// - Side-by-side Hard-only vs Soft+Phase recovery statistics;
 /// - All recovered frames (up to `max_frames_out`);
 /// - Exact 240-sample magnitude envelope (`mag`) and 112 per-bit soft confidence margins
@@ -405,8 +466,19 @@ pub fn inspect_rf_cu8_json(
   iq_bytes : Bytes,
   spotlight_index~ : Int32 = -1,
   max_frames_out~ : Int32 = 80,
+  sample_rate_hz~ : Int32 = 2000000,
 ) -> String {
-  let mags = cu8_to_magnitudes(iq_bytes)
+  let raw_mags = cu8_to_magnitudes(iq_bytes)
+  let rate_hz = if sample_rate_hz == SAMPLE_RATE_2400_HZ {
+    SAMPLE_RATE_2400_HZ
+  } else {
+    SAMPLE_RATE_HZ
+  }
+  let mags = if rate_hz == SAMPLE_RATE_2400_HZ {
+    resample_2400_to_2000_magnitudes(raw_mags)
+  } else {
+    raw_mags
+  }
   let full_dec = IqStreamDemodulator::new(config=default_config())
   let full_frames = full_dec.push_magnitudes(mags)
   for f in full_dec.flush() {
@@ -446,10 +518,14 @@ pub fn inspect_rf_cu8_json(
   }
 
   let sb = StringBuilder()
-  sb.write_string("{\"ok\":true,\"sample_rate_hz\":2000000,\"samples\":")
-  sb.write_string(mags.length().to_string())
+  sb.write_string("{\"ok\":true,\"sample_rate_hz\":")
+  sb.write_string(rate_hz.to_string())
+  sb.write_string(",\"samples\":")
+  sb.write_string(raw_mags.length().to_string())
   sb.write_string(",\"duration_ms\":")
-  sb.write_string(round2(mags.length().to_double() / 2000.0))
+  sb.write_string(
+    round2(raw_mags.length().to_double() * 1000.0 / rate_hz.to_double()),
+  )
   sb.write_string(",\"stats\":{\"preambles_tested\":")
   sb.write_string(full_dec.stats.preambles_tested.to_string())
   sb.write_string(",\"total_full\":")

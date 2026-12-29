@@ -114,11 +114,84 @@ pub fn AirspaceTracker::ingest_beast_chunk(
     self.stats.total_frames += 1
     match @decoder.decode_bytes(rf.bytes, enable_fec~) {
       Ok(frame) => {
-        let _ = self.ingest_decoded(frame, ts)
+        let st = self.ingest_decoded(frame, ts)
+        match rf.signal_level {
+          Some(sig) if sig > 0 => {
+            let norm = if sig > 255 { 255.0 } else { sig.to_double() }
+            st.last_rssi_dbfs = Some(20.0 * @math.log10(norm / 255.0))
+          }
+          _ => ()
+        }
         count += 1
       }
       Err(_) => self.stats.invalid_frames += 1
     }
   }
   count
+}
+
+///|
+/// Fuse an array of physical-layer `DemodFrame`s directly into `AirspaceTracker`,
+/// preserving microsecond arrival clocks, Hard/Soft FEC telemetry, and per-aircraft
+/// `last_snr_db` + `last_rssi_dbfs` signal metrics.
+pub fn AirspaceTracker::ingest_demod_frames(
+  self : AirspaceTracker,
+  frames : Array[@demod.DemodFrame],
+  base_ms~ : Int64 = 1000L,
+) -> Int32 {
+  let mut count = 0
+  for df in frames {
+    let ts_ms = base_ms + df.timestamp_us / 1000L
+    self.stats.total_frames += 1
+    match @decoder.decode_bytes(df.bytes, enable_fec=false) {
+      Ok(decoded) => {
+        match df.recovery {
+          Hard1Bit | Soft2Bit | Soft3Bit => self.stats.fec_recovered_frames += 1
+          _ => ()
+        }
+        let st = self.ingest_decoded(decoded, ts_ms)
+        st.last_snr_db = Some(df.snr_db)
+        st.last_rssi_dbfs = Some(df.signal_dbfs)
+        count += 1
+      }
+      Err(_) => self.stats.invalid_frames += 1
+    }
+  }
+  count
+}
+
+///|
+/// Push a streaming `2.0 MSPS` or `2.4 MSPS` RTL-SDR `cu8` I/Q byte chunk through `demod`
+/// and fuse all recovered aircraft frames directly into `AirspaceTracker`.
+pub fn AirspaceTracker::ingest_cu8_chunk(
+  self : AirspaceTracker,
+  demod : @demod.IqStreamDemodulator,
+  iq_bytes : Bytes,
+  sample_rate_hz~ : Int32 = 2000000,
+  base_ms~ : Int64 = 1000L,
+) -> Int32 {
+  let frames = if sample_rate_hz == @demod.SAMPLE_RATE_2400_HZ {
+    demod.push_cu8_2400(iq_bytes)
+  } else {
+    demod.push_cu8(iq_bytes)
+  }
+  self.ingest_demod_frames(frames, base_ms~)
+}
+
+///|
+/// One-shot end-to-end physical-to-airspace pipeline: demodulate a complete `2.0 MSPS` or `2.4 MSPS`
+/// `cu8` I/Q buffer (with Soft-Decision FEC + Phase Enhancement) and fuse all tracks into `AirspaceTracker`.
+pub fn AirspaceTracker::ingest_cu8_buffer(
+  self : AirspaceTracker,
+  iq_bytes : Bytes,
+  sample_rate_hz~ : Int32 = 2000000,
+  base_ms~ : Int64 = 1000L,
+) -> (Int32, @demod.DemodStats) {
+  let (frames, dstats) = if sample_rate_hz == @demod.SAMPLE_RATE_2400_HZ {
+    @demod.demodulate_cu8_2400(iq_bytes)
+  } else {
+    @demod.demodulate_cu8(iq_bytes)
+  }
+  let ingested = self.ingest_demod_frames(frames, base_ms~)
+  (ingested, dstats)
 }
