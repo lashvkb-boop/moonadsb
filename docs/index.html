@@ -1627,7 +1627,7 @@
     </div>
 
     <div class="topbar-meta">
-      <span class="meta-badge">v0.2.0</span>
+      <span class="meta-badge">v0.3.0</span>
       <span>wasm-gc 143.2 KB</span>
       <span class="meta-sep" aria-hidden="true">|</span>
       <a class="meta-link" href="https://mooncakes.io/docs/lashvkb-boop/moonadsb" target="_blank" rel="noopener">mooncakes.io</a>
@@ -2213,7 +2213,7 @@
         <div class="json-well compact">
           <div class="panel-header divider-bottom">
             <h3 class="panel-title">Benchmark Telemetry Report</h3>
-            <span class="mono cell-muted" style="font-size:12px">lashvkb-boop/moonadsb v0.2.0</span>
+            <span class="mono cell-muted" style="font-size:12px">lashvkb-boop/moonadsb v0.3.0</span>
           </div>
           <pre id="benchDetail" class="json-out">Click any benchmark button above to measure live decoding throughput on your CPU.</pre>
         </div>
@@ -2224,7 +2224,7 @@
   <footer>
     <div class="footer-inner">
       <div class="mono">
-        <strong style="color:var(--on-surface)">lashvkb-boop/moonadsb v0.2.0</strong> &middot; Pure MoonBit 1090MHz Mode-S / ADS-B Engine &middot; Apache-2.0
+        <strong style="color:var(--on-surface)">lashvkb-boop/moonadsb v0.3.0</strong> &middot; Pure MoonBit 1090MHz Mode-S / ADS-B Engine &middot; Apache-2.0
       </div>
       <div class="footer-links mono">
         <a href="https://mooncakes.io/docs/lashvkb-boop/moonadsb" target="_blank" rel="noopener">mooncakes.io</a>
@@ -3593,7 +3593,7 @@
       document.getElementById("benchLatency").textContent = `${usPerFrame} µs`;
       document.getElementById("benchLatSub").textContent = "Microseconds per DF17 frame";
       document.getElementById("benchDetail").innerHTML = highlightJson({
-        engine: "lashvkb-boop/moonadsb v0.2.0 (Pure MoonBit -> JS ESM Release)",
+        engine: "lashvkb-boop/moonadsb v0.3.0 (Pure MoonBit -> JS ESM Release)",
         workload: "DF17 bitfield decode + lookup CRC-24",
         frames_decoded: ok,
         elapsed_ms: Number(ms.toFixed(2)),
@@ -3619,7 +3619,7 @@
       document.getElementById("benchLatency").textContent = `${rtFactor.toFixed(1)}× RT`;
       document.getElementById("benchLatSub").textContent = "Real-time RTL-SDR headroom (2.0 MSPS)";
       document.getElementById("benchDetail").innerHTML = highlightJson({
-        engine: "lashvkb-boop/moonadsb v0.2.0 (Pure MoonBit RF DSP -> JS ESM Release)",
+        engine: "lashvkb-boop/moonadsb v0.3.0 (Pure MoonBit RF DSP -> JS ESM Release)",
         workload: "2.0 MSPS cu8 I/Q magnitude LUT + preamble + Soft-Decision FEC",
         complex_samples_processed: totalSamples,
         frames_recovered: frames,

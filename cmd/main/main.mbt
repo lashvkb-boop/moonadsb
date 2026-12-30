@@ -1,7 +1,7 @@
 ///|
 fn usage_text() -> String {
   let sb = StringBuilder()
-  sb.write_string("MoonADSB v0.2.0 — 1090MHz Mode-S & ADS-B CLI\n\n")
+  sb.write_string("MoonADSB v0.3.0 — 1090MHz Mode-S & ADS-B CLI\n\n")
   sb.write_string("Usage:\n")
   sb.write_string(
     "  moonadsb [demo]                                 Run built-in ICAO/CPR/FEC/PRD demo\n",
@@ -104,7 +104,7 @@ fn round1(v : Double) -> Double {
 ///|
 fn run_demo_text() -> String {
   let sb = StringBuilder()
-  sb.write_string("MoonADSB v0.2.0 — 1090MHz Mode-S & ADS-B CLI Demo\n")
+  sb.write_string("MoonADSB v0.3.0 — 1090MHz Mode-S & ADS-B CLI Demo\n")
   sb.write_string("---------------------------------------------------\n\n")
 
   sb.write_string("[1] Real ICAO Doc 9871 DF17 Reference Frame Dissection:\n")
@@ -684,7 +684,7 @@ fn run_cli(args : Array[String]) -> (Int32, String) {
   match args[0] {
     "demo" => (0, run_demo_text())
     "help" | "--help" | "-h" => (0, usage_text())
-    "--version" | "-V" => (0, "moonadsb 0.2.0")
+    "--version" | "-V" => (0, "moonadsb 0.3.0")
     "decode" => run_decode_cmd(args)
     "cpr" => run_cpr_cmd(args)
     "country" =>

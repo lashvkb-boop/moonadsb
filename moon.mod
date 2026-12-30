@@ -1,6 +1,6 @@
 name = "lashvkb-boop/moonadsb"
 
-version = "0.2.0"
+version = "0.3.0"
 
 readme = "README.md"
 
@@ -12,14 +12,14 @@ keywords = [
   "adsb",
   "mode-s",
   "aviation",
+  "sdr",
+  "dsp",
   "cpr",
   "radar",
   "tcas",
-  "protocol",
-  "geodesy",
   "wasm",
 ]
 
 preferred_target = "js"
 
-description = "Pure-MoonBit 1090MHz Mode-S & ADS-B aviation transponder protocol engine, CRC-24 1-bit FEC recovery, CPR geodesic solver, 3D CPA/TCPA airspace conflict detector, and browser WASM/JS radar studio."
+description = "Pure-MoonBit 1090MHz Mode-S & ADS-B engine: 2.0/2.4 MSPS cu8 RF I/Q demodulator with Soft-Decision 2/3-bit FEC, Comm-B BDS registers, CPR geodesic solver, 3D CPA/TCPA radar tracker, KML/GeoJSON export, and Web/CLI studio."

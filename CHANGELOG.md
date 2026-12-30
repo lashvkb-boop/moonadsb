@@ -2,7 +2,7 @@
 
 All notable changes to `lashvkb-boop/moonadsb` are documented in this file.
 
-## [Unreleased]
+## [0.3.0] - 2026-12-30
 
 ### Added
 - **Physical-Layer 1090MHz RF I/Q Demodulator (`demod/`)**:
