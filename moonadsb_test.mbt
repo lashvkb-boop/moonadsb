@@ -162,3 +162,30 @@ test "examples/sample_sbs1.csv multi-aircraft feed triggers CSN301 vs CCA981 con
   assert_eq(conflicts[0].callsign_a, "CSN301")
   assert_eq(conflicts[0].callsign_b, "CCA981")
 }
+
+///|
+test "top-level facade demodulate_cu8_2400 and resolve_surface_cpr_pair" {
+  let raw_klm = @crc24.hex_to_bytes("8D4840D6202CC371C32CE0576098").unwrap()
+  let iq24 = @demod.modulate_frame_cu8(
+    raw_klm,
+    snr_db=28.0,
+    sample_rate_hz=2400000,
+    noise_seed=8801L,
+    burst_corrupt_bits=[24, 71],
+  )
+  let (frames, stats) = @moonadsb.demodulate_cu8_2400(iq24)
+  assert_eq(frames.length(), 1)
+  assert_eq(frames[0].hex, "8D4840D6202CC371C32CE0576098")
+  assert_eq(stats.frames_soft_2bit, 1)
+
+  // Real DF18 Toulouse-Blagnac (LFBO) taxiway surface CPR pair
+  let pt = @moonadsb.resolve_surface_cpr_pair(
+    "903a23ff426a38565950432ebf95",
+    "903a23ff426a4e65f7487a775d17",
+    43.63,
+    1.37,
+    even_newer=false,
+  ).unwrap()
+  assert_true((pt.lat - 43.62646).abs() < 0.001)
+  assert_true((pt.lon - 1.37476).abs() < 0.001)
+}

@@ -26,11 +26,15 @@ pub fn decode_frame(String, enable_fec? : Bool) -> Result[@decoder.DecodedFrame,
 
 pub fn demodulate_cu8(Bytes, config? : @demod.DemodConfig) -> (Array[@demod.DemodFrame], @demod.DemodStats)
 
+pub fn demodulate_cu8_2400(Bytes, config? : @demod.DemodConfig) -> (Array[@demod.DemodFrame], @demod.DemodStats)
+
 pub fn dissect_frame_json(String, enable_fec? : Bool) -> String
 
 pub fn lookup_country_hex(String) -> String
 
 pub fn resolve_cpr_pair(String, String, even_newer? : Bool) -> @cpr.GeoPoint?
+
+pub fn resolve_surface_cpr_pair(String, String, Double, Double, even_newer? : Bool) -> @cpr.GeoPoint?
 
 pub fn simulate_prd_airspace(Int32, step_sec? : Double) -> @tracker.AirspaceTracker
 

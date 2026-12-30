@@ -25,7 +25,19 @@ fn usage_text() -> String {
     "                                                  Simulate PRD airspace and export telemetry\n",
   )
   sb.write_string(
-    "  moonadsb rf [--snr DB] [--errors 0|1|2|3]       Modulate & demodulate 2.0 MSPS cu8 RF I/Q burst\n",
+    "  moonadsb replay <FILE> [--input auto|cu8|beast|text] [--rate 2000000|2400000]\n",
+  )
+  sb.write_string(
+    "                  [--lat LAT --lon LON] [--format summary|json|geojson|kml]\n",
+  )
+  sb.write_string(
+    "                                                  Replay real .cu8 / .beast / .avr / .sbs capture\n",
+  )
+  sb.write_string(
+    "  moonadsb rf [--file PATH] [--rate 2000000|2400000] [--snr DB] [--errors 0|1|2|3]\n",
+  )
+  sb.write_string(
+    "                                                  Inspect real .cu8 RF file or synthetic I/Q burst\n",
   )
   sb.write_string(
     "  moonadsb --help                                 Show this help message\n\n",
@@ -69,6 +81,27 @@ fn parse_int_arg(raw : String) -> Int32? {
 }
 
 ///|
+fn parse_double_arg(raw : String) -> Double? {
+  let trimmed = raw.trim()
+  let v = @string.parse_double(trimmed) catch { _ => return None }
+  if v.is_nan() || v.is_inf() {
+    None
+  } else {
+    Some(v)
+  }
+}
+
+///|
+fn round2(v : Double) -> Double {
+  (v * 100.0).round() / 100.0
+}
+
+///|
+fn round1(v : Double) -> Double {
+  (v * 10.0).round() / 10.0
+}
+
+///|
 fn run_demo_text() -> String {
   let sb = StringBuilder()
   sb.write_string("MoonADSB v0.2.0 — 1090MHz Mode-S & ADS-B CLI Demo\n")
@@ -96,10 +129,12 @@ fn run_demo_text() -> String {
     ) {
     Some(pt) => {
       let ams : @cpr.GeoPoint = { lat: 52.3105, lon: 4.7683, }
-      let dist = @cpr.distance_nm(ams, pt)
-      let brng = @cpr.bearing_deg(ams, pt)
+      let dist = round2(@cpr.distance_nm(ams, pt))
+      let brng = round1(@cpr.bearing_deg(ams, pt))
+      let la = (pt.lat * 100000.0).round() / 100000.0
+      let lo = (pt.lon * 100000.0).round() / 100000.0
       sb.write_string(
-        "  > Decoded WGS-84: lat=\{pt.lat}, lon=\{pt.lon} (from EHAM Schiphol: \{dist} NM, brg \{brng} deg)\n",
+        "  > Decoded WGS-84: lat=\{la}, lon=\{lo} (from EHAM Schiphol: \{dist} NM, brg \{brng} deg)\n",
       )
     }
     None => sb.write_string("  > CPR resolution failed\n")
@@ -172,8 +207,23 @@ fn format_sim_summary(tr : @tracker.AirspaceTracker) -> String {
       None => "---"
     }
     let sq = ac.squawk.unwrap_or("----")
+    let pos_tag = match ac.position {
+      Some(p) => {
+        let la = (p.lat * 10000.0).round() / 10000.0
+        let lo = (p.lon * 10000.0).round() / 10000.0
+        " | Pos: \{la}, \{lo}"
+      }
+      None => ""
+    }
+    let snr_tag = match ac.last_snr_db {
+      Some(snr) => {
+        let r = (snr * 10.0).round() / 10.0
+        " | SNR: \{r} dB"
+      }
+      None => ""
+    }
     sb.write_string(
-      "    - \{ac.icao24_hex} [\{ac.country}] \{cs} | Alt: \{alt} | GS: \{spd} | Squawk: \{sq}\n",
+      "    - \{ac.icao24_hex} [\{ac.country}] \{cs} | Alt: \{alt} | GS: \{spd} | Squawk: \{sq}\{pos_tag}\{snr_tag}\n",
     )
   }
   let conflicts = tr.detect_conflicts()
@@ -181,8 +231,14 @@ fn format_sim_summary(tr : @tracker.AirspaceTracker) -> String {
     "  > Active TCAS / Separation Alerts: \{conflicts.length()}\n",
   )
   for c in conflicts {
+    let cur_h = round2(c.current_horizontal_nm)
+    let cur_v = c.current_vertical_ft.round().to_int()
+    let cpa_h = round2(c.cpa_horizontal_nm)
+    let cpa_v = c.cpa_vertical_ft.round().to_int()
+    let tcpa = round1(c.time_to_cpa_sec)
+    let cls = c.closing_speed_kt.round().to_int()
     sb.write_string(
-      "    ! \{c.callsign_a} <-> \{c.callsign_b} | Now: \{c.current_horizontal_nm} NM / \{c.current_vertical_ft} ft | CPA: \{c.cpa_horizontal_nm} NM / \{c.cpa_vertical_ft} ft in \{c.time_to_cpa_sec} s (closing \{c.closing_speed_kt} kt)\n",
+      "    ! \{c.callsign_a} <-> \{c.callsign_b} | Now: \{cur_h} NM / \{cur_v} ft | CPA: \{cpa_h} NM / \{cpa_v} ft in \{tcpa} s (closing \{cls} kt)\n",
     )
   }
   sb.to_string()
@@ -326,13 +382,218 @@ fn run_sim_cmd(args : Array[String]) -> (Int32, String) {
 }
 
 ///|
-fn run_rf_cmd(args : Array[String]) -> (Int32, String) {
-  let mut snr_db : Double = 20.0
-  let mut errors : Int32 = 2
+fn detect_capture_kind(path : String, raw : Bytes) -> String {
+  let lower = path.to_lower()
+  if lower.has_suffix(".cu8") ||
+    lower.has_suffix(".iq") ||
+    lower.has_suffix(".bin") {
+    return "cu8"
+  }
+  if lower.has_suffix(".beast") {
+    return "beast"
+  }
+  if lower.has_suffix(".avr") ||
+    lower.has_suffix(".mlat") ||
+    lower.has_suffix(".sbs") ||
+    lower.has_suffix(".csv") ||
+    lower.has_suffix(".txt") ||
+    lower.has_suffix(".log") {
+    return "text"
+  }
+  if raw.length() >= 2 &&
+    raw[0].to_int() == 0x1A &&
+    (
+      raw[1].to_int() == 0x31 ||
+      raw[1].to_int() == 0x32 ||
+      raw[1].to_int() == 0x33
+    ) {
+    return "beast"
+  }
+  if raw.length() > 0 {
+    let b0 = raw[0].to_int()
+    if b0 == 35 || b0 == 42 || b0 == 64 || b0 == 77 {
+      // '#', '*', '@', 'M' (MSG,...)
+      return "text"
+    }
+  }
+  "cu8"
+}
+
+///|
+fn replay_capture_bytes(
+  label : String,
+  raw : Bytes,
+  input_kind : String,
+  sample_rate_hz : Int32,
+  receiver_pos : @cpr.GeoPoint?,
+  format : String,
+) -> (Int32, String) {
+  let kind = if input_kind == "auto" {
+    detect_capture_kind(label, raw)
+  } else {
+    input_kind
+  }
+  let tr = @tracker.AirspaceTracker::new(receiver_pos~)
+  let mut header_extra = ""
+  match kind {
+    "cu8" => {
+      let (ingested, dstats) = tr.ingest_cu8_buffer(raw, sample_rate_hz~)
+      let rate_label = if sample_rate_hz == 2400000 {
+        "2.4 MSPS"
+      } else {
+        "2.0 MSPS"
+      }
+      header_extra = "MoonADSB Replay — \{label} (cu8 @ \{rate_label}, \{raw.length()} bytes)\n" +
+        "  > RF Demod: \{ingested} frames (clean=\{dstats.frames_clean}, hard_1bit=\{dstats.frames_hard_fec}, soft_2bit=\{dstats.frames_soft_2bit}, soft_3bit=\{dstats.frames_soft_3bit}, phase=\{dstats.frames_phase_enhanced}, ap_whitelist=\{dstats.frames_ap_whitelisted})\n"
+    }
+    "beast" => {
+      let bdec = @crc24.BeastStreamDecoder::new()
+      let chunk : Array[Int32] = Array(capacity=raw.length())
+      for i = 0; i < raw.length(); i = i + 1 {
+        chunk.push(raw[i].to_int())
+      }
+      let ingested = tr.ingest_beast_chunk(bdec, chunk)
+      header_extra = "MoonADSB Replay — \{label} (Mode-S Beast binary, \{raw.length()} bytes, \{ingested} frames)\n"
+    }
+    "text" => {
+      let text = @utf8.decode_lossy(raw[:], ignore_bom=true)
+      let rep = tr.ingest_capture_text(text)
+      header_extra = "MoonADSB Replay — \{label} (AVR/SBS-1 text, lines=\{rep.lines_processed}, mode_s=\{rep.frames_ingested}, sbs1=\{rep.sbs1_ingested}, fec=\{rep.fec_recovered})\n"
+    }
+    _ =>
+      return (
+        1,
+        "Error: unsupported --input '\{kind}' (expected auto, cu8, beast, or text)",
+      )
+  }
+  match format {
+    "summary" => (0, header_extra + format_sim_summary(tr))
+    "json" => (0, tr.to_snapshot_json())
+    "geojson" => (0, tr.to_geojson())
+    "kml" => (0, tr.to_kml())
+    _ =>
+      (
+        1,
+        "Error: unsupported --format '\{format}' (expected summary, json, geojson, or kml)",
+      )
+  }
+}
+
+///|
+fn run_replay_cmd(args : Array[String]) -> (Int32, String) {
+  let mut file_path : String? = None
+  let mut input_kind = "auto"
+  let mut rate_hz : Int32 = 2000000
+  let mut format = "summary"
+  let mut rx_lat : Double? = None
+  let mut rx_lon : Double? = None
   let mut i = 1
   while i < args.length() {
     let tok = args[i]
-    if tok == "--snr" {
+    if tok == "--input" {
+      if i + 1 >= args.length() {
+        return (1, "Error: --input requires auto|cu8|beast|text")
+      }
+      i += 1
+      input_kind = args[i]
+    } else if tok == "--rate" {
+      if i + 1 >= args.length() {
+        return (1, "Error: --rate requires 2000000 or 2400000")
+      }
+      i += 1
+      match parse_int_arg(args[i]) {
+        Some(r) if r == 2000000 || r == 2400000 => rate_hz = r
+        _ =>
+          return (
+            1, "Error: --rate must be 2000000 (2.0 MSPS) or 2400000 (2.4 MSPS)",
+          )
+      }
+    } else if tok == "--lat" {
+      if i + 1 >= args.length() {
+        return (1, "Error: --lat requires decimal degrees")
+      }
+      i += 1
+      match parse_double_arg(args[i]) {
+        Some(v) if v >= -90.0 && v <= 90.0 => rx_lat = Some(v)
+        _ => return (1, "Error: --lat must be between -90 and 90")
+      }
+    } else if tok == "--lon" {
+      if i + 1 >= args.length() {
+        return (1, "Error: --lon requires decimal degrees")
+      }
+      i += 1
+      match parse_double_arg(args[i]) {
+        Some(v) if v >= -180.0 && v <= 180.0 => rx_lon = Some(v)
+        _ => return (1, "Error: --lon must be between -180 and 180")
+      }
+    } else if tok == "--format" {
+      if i + 1 >= args.length() {
+        return (1, "Error: --format requires summary|json|geojson|kml")
+      }
+      i += 1
+      format = args[i]
+    } else if tok == "--help" || tok == "-h" {
+      return (0, usage_text())
+    } else if tok.has_prefix("-") {
+      return (1, "Error: unknown replay option '\{tok}'")
+    } else if file_path is None {
+      file_path = Some(tok)
+    } else {
+      return (1, "Error: unexpected extra argument '\{tok}'")
+    }
+    i += 1
+  }
+  let receiver_pos : @cpr.GeoPoint? = match (rx_lat, rx_lon) {
+    (Some(lat), Some(lon)) => Some({ lat, lon, })
+    (None, None) => None
+    _ => return (1, "Error: --lat and --lon must be provided together")
+  }
+  match file_path {
+    None =>
+      (
+        1,
+        "Error: replay requires a capture <FILE> (.cu8, .beast, .avr, .sbs)\n\n" +
+        usage_text(),
+      )
+    Some(path) =>
+      match read_file_bytes(path) {
+        Ok(raw) =>
+          replay_capture_bytes(
+            path, raw, input_kind, rate_hz, receiver_pos, format,
+          )
+        Err(msg) => (1, "Error: " + msg)
+      }
+  }
+}
+
+///|
+fn run_rf_cmd(args : Array[String]) -> (Int32, String) {
+  let mut snr_db : Double = 20.0
+  let mut errors : Int32 = 2
+  let mut rate_hz : Int32 = 2000000
+  let mut file_path : String? = None
+  let mut i = 1
+  while i < args.length() {
+    let tok = args[i]
+    if tok == "--file" {
+      if i + 1 >= args.length() {
+        return (1, "Error: --file requires a .cu8 / .bin path")
+      }
+      i += 1
+      file_path = Some(args[i])
+    } else if tok == "--rate" {
+      if i + 1 >= args.length() {
+        return (1, "Error: --rate requires 2000000 or 2400000")
+      }
+      i += 1
+      match parse_int_arg(args[i]) {
+        Some(r) if r == 2000000 || r == 2400000 => rate_hz = r
+        _ =>
+          return (
+            1, "Error: --rate must be 2000000 (2.0 MSPS) or 2400000 (2.4 MSPS)",
+          )
+      }
+    } else if tok == "--snr" {
       if i + 1 >= args.length() {
         return (1, "Error: --snr requires an integer dB value (e.g. 18)")
       }
@@ -365,40 +626,52 @@ fn run_rf_cmd(args : Array[String]) -> (Int32, String) {
     }
     i += 1
   }
-  let f_id = @crc24.hex_to_bytes("8D4840D6202CC371C32CE0576098").unwrap()
-  let f_ev = @crc24.hex_to_bytes("8D40621D58C382D690C8AC2863A7").unwrap()
-  let f_od = @crc24.hex_to_bytes("8D40621D58C386435CC412692AD6").unwrap()
-  let corrupt : Array[Int32] = if errors >= 3 {
-    [19, 63, 97]
-  } else if errors == 2 {
-    [27, 84]
-  } else if errors == 1 {
-    [2]
-  } else {
-    []
+  match file_path {
+    Some(path) =>
+      match read_file_bytes(path) {
+        Ok(raw) => (0, @demod.inspect_rf_cu8_json(raw, sample_rate_hz=rate_hz))
+        Err(msg) => (1, "Error: " + msg)
+      }
+    None => {
+      let f_id = @crc24.hex_to_bytes("8D4840D6202CC371C32CE0576098").unwrap()
+      let f_ev = @crc24.hex_to_bytes("8D40621D58C382D690C8AC2863A7").unwrap()
+      let f_od = @crc24.hex_to_bytes("8D40621D58C386435CC412692AD6").unwrap()
+      let corrupt : Array[Int32] = if errors >= 3 {
+        [19, 63, 97]
+      } else if errors == 2 {
+        [27, 84]
+      } else if errors == 1 {
+        [2]
+      } else {
+        []
+      }
+      let iq = @demod.concat_bytes([
+        @demod.modulate_frame_cu8(
+          f_id,
+          snr_db~,
+          freq_offset_hz=18500.0,
+          sample_rate_hz=rate_hz,
+          noise_seed=10901L,
+          burst_corrupt_bits=corrupt,
+        ),
+        @demod.modulate_frame_cu8(
+          f_ev,
+          snr_db~,
+          freq_offset_hz=-14200.0,
+          sample_rate_hz=rate_hz,
+          noise_seed=10902L,
+        ),
+        @demod.modulate_frame_cu8(
+          f_od,
+          snr_db~,
+          freq_offset_hz=9400.0,
+          sample_rate_hz=rate_hz,
+          noise_seed=10903L,
+        ),
+      ])
+      (0, @demod.inspect_rf_cu8_json(iq, sample_rate_hz=rate_hz))
+    }
   }
-  let iq = @demod.concat_bytes([
-    @demod.modulate_frame_cu8(
-      f_id,
-      snr_db~,
-      freq_offset_hz=18500.0,
-      noise_seed=10901L,
-      burst_corrupt_bits=corrupt,
-    ),
-    @demod.modulate_frame_cu8(
-      f_ev,
-      snr_db~,
-      freq_offset_hz=-14200.0,
-      noise_seed=10902L,
-    ),
-    @demod.modulate_frame_cu8(
-      f_od,
-      snr_db~,
-      freq_offset_hz=9400.0,
-      noise_seed=10903L,
-    ),
-  ])
-  (0, @demod.inspect_rf_cu8_json(iq))
 }
 
 ///|
@@ -434,6 +707,7 @@ fn run_cli(args : Array[String]) -> (Int32, String) {
         }
       }
     "sim" => run_sim_cmd(args)
+    "replay" => run_replay_cmd(args)
     "rf" => run_rf_cmd(args)
     other => (1, "Error: unknown command '\{other}'\n\n" + usage_text())
   }

@@ -17,18 +17,25 @@ This directory contains small, self-contained 1090MHz capture files for verifyin
 ## Reproducing Locally
 
 ```bash
-# Run all unit + integration tests (includes verification of both sample files)
+# Run all unit + integration tests (includes verification of sample captures)
 moon test --target js
 
-# Run the built-in CLI demo or dissect any single hex frame / Comm-B register / CPR pair directly
+# Replay real 1090MHz RTL-SDR I/Q radio capture, AVR log, or SBS-1 airspace feed directly from disk
+moon run cmd/main -- replay examples/real_modes1_excerpt.cu8
+moon run cmd/main -- replay examples/real_modes1_excerpt.cu8 --format kml > amc421_sicily.kml
+moon run cmd/main -- replay examples/sample_capture.avr
+moon run cmd/main -- replay examples/sample_sbs1.csv
+moon run cmd/main -- rf --file examples/real_modes1_excerpt.cu8
+
+# Or run the built-in CLI demo / dissect any single hex frame / Comm-B register / CPR pair
 moon run cmd/main
 moon run cmd/main -- decode 8D4840D6202CC371C32CE0576098
 moon run cmd/main -- decode A0001692185BD5CF400000DFC696 --bds 4,4
 moon run cmd/main -- sim --steps 5 --format geojson
 
-# Run the decoding & CPR throughput benchmark
+# Run the decoding & 2.0 MSPS RF demodulation throughput benchmark
 moon run cmd/bench
 
-# Or open the browser dissector / radar studio locally
+# Or open the browser dissector / RF oscilloscope / radar studio locally
 python -m http.server 8080 --directory docs
 ```

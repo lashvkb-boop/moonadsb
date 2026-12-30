@@ -61,34 +61,74 @@ pub fn demodulate_cu8(
 }
 
 ///|
+/// Demodulate a complete 2.4 MSPS (`readsb` / `dump1090-fa` standard rate) `cu8` buffer
+/// via 6:5 boxcar matched-filter resampling into verified Mode-S / ADS-B frames.
+pub fn demodulate_cu8_2400(
+  iq_bytes : Bytes,
+  config~ : @demod.DemodConfig = @demod.default_config(),
+) -> (Array[@demod.DemodFrame], @demod.DemodStats) {
+  @demod.demodulate_cu8_2400(iq_bytes, config~)
+}
+
+///|
+fn extract_airborne_cpr(frame : @decoder.DecodedFrame) -> (Bool, Int32, Int32)? {
+  match frame.payload {
+    ExtendedSquitter(message=AirbornePosition(odd~, lat_cpr~, lon_cpr~, ..), ..)
+    | TisbAdsr(message=AirbornePosition(odd~, lat_cpr~, lon_cpr~, ..), ..) =>
+      Some((odd, lat_cpr, lon_cpr))
+    _ => None
+  }
+}
+
+///|
+fn extract_surface_cpr(frame : @decoder.DecodedFrame) -> (Bool, Int32, Int32)? {
+  match frame.payload {
+    ExtendedSquitter(message=SurfacePosition(odd~, lat_cpr~, lon_cpr~, ..), ..)
+    | TisbAdsr(message=SurfacePosition(odd~, lat_cpr~, lon_cpr~, ..), ..) =>
+      Some((odd, lat_cpr, lon_cpr))
+    _ => None
+  }
+}
+
+///|
 /// Resolve global WGS-84 `(lat, lon)` coordinates directly from an even and an odd
-/// DF17 Airborne Position hex frame pair.
+/// DF17/DF18 Airborne Position hex frame pair.
 pub fn resolve_cpr_pair(
   even_hex : String,
   odd_hex : String,
   even_newer~ : Bool = true,
 ) -> @cpr.GeoPoint? {
   match (@decoder.decode_hex(even_hex), @decoder.decode_hex(odd_hex)) {
-    (
-      Ok(
-        {
-          payload: ExtendedSquitter(
-            message=AirbornePosition(odd=false, lat_cpr=le, lon_cpr=loe, ..),
-            ..
-          ),
-          ..
-        },
-      ),
-      Ok(
-        {
-          payload: ExtendedSquitter(
-            message=AirbornePosition(odd=true, lat_cpr=lo, lon_cpr=loo, ..),
-            ..
-          ),
-          ..
-        },
-      ),
-    ) => @cpr.decode_global_airborne(le, loe, lo, loo, even_newer)
+    (Ok(fe), Ok(fo)) =>
+      match (extract_airborne_cpr(fe), extract_airborne_cpr(fo)) {
+        (Some((false, le, loe)), Some((true, lo, loo))) =>
+          @cpr.decode_global_airborne(le, loe, lo, loo, even_newer)
+        _ => None
+      }
+    _ => None
+  }
+}
+
+///|
+/// Resolve global WGS-84 `(lat, lon)` surface coordinates from an even and an odd
+/// DF17/DF18 Surface Position (`TC 5..8`) hex frame pair disambiguated by a reference
+/// airport/receiver coordinate within 45 NM.
+pub fn resolve_surface_cpr_pair(
+  even_hex : String,
+  odd_hex : String,
+  ref_lat : Double,
+  ref_lon : Double,
+  even_newer~ : Bool = true,
+) -> @cpr.GeoPoint? {
+  match (@decoder.decode_hex(even_hex), @decoder.decode_hex(odd_hex)) {
+    (Ok(fe), Ok(fo)) =>
+      match (extract_surface_cpr(fe), extract_surface_cpr(fo)) {
+        (Some((false, le, loe)), Some((true, lo, loo))) =>
+          @cpr.decode_global_surface(
+            le, loe, lo, loo, ref_lat, ref_lon, even_newer,
+          )
+        _ => None
+      }
     _ => None
   }
 }

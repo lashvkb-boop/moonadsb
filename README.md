@@ -65,7 +65,7 @@ moon add lashvkb-boop/moonadsb
 git clone https://github.com/lashvkb-boop/moonadsb.git
 cd moonadsb
 
-# 静态检查与全部单元测试（99 项，覆盖 2.0/2.4 MSPS 实机 RF I/Q 解调、Soft 2/3-bit FEC、3D 垂直防撞、航迹状态机与 KML 插值、56/112-bit 含 DF 头单比特 FEC、逐字节 Beast 流、Comm-B 与 CLI）
+# 静态检查与全部单元测试（102 项，覆盖 2.0/2.4 MSPS 实机 RF I/Q 解调、Soft 2/3-bit FEC、CLI 实机文件回放、3D 垂直防撞、航迹状态机与 KML 插值、56/112-bit 含 DF 头单比特 FEC、逐字节 Beast 流与 Comm-B）
 moon check --deny-warn
 moon test --target js
 moon test --target native
@@ -77,13 +77,16 @@ moon test --target wasm
 # 运行内置演示（参考报文剖析、Comm-B ACAS RA 与空域冲突）
 moon run cmd/main
 
-# 直接用 CLI 解码任意 1090MHz 报文、显式解码 Comm-B、解算 CPR 或导出 3D KML
+# 直接用 CLI 回放本地 .cu8 实机射频采样 / AVR / SBS-1 抓包文件，或解码单条报文、导出 3D KML
 moon run cmd/main -- --help
+moon run cmd/main -- replay examples/real_modes1_excerpt.cu8
+moon run cmd/main -- replay examples/real_modes1_excerpt.cu8 --format kml > amc421_sicily.kml
+moon run cmd/main -- replay examples/sample_sbs1.csv
+moon run cmd/main -- rf --file examples/real_modes1_excerpt.cu8
 moon run cmd/main -- decode 8D4840D6202CC371C32CE0576098
 moon run cmd/main -- decode A0001692185BD5CF400000DFC696 --bds 4,4
 moon run cmd/main -- cpr 8D40621D58C382D690C8AC2863A7 8D40621D58C386435CC412692AD6
 moon run cmd/main -- sim --steps 5 --format kml > prd_airspace.kml
-moon run cmd/main -- rf --snr 20 --errors 3
 
 # 运行吞吐基准
 moon run cmd/bench
@@ -170,10 +173,10 @@ let tail_frames = iq_dec.flush()
 | 指标 | 实测结果 |
 |---|---|
 | `moon check --deny-warn` | 0 errors, 0 warnings |
-| `moon test` | 99 / 99 passed (`js` / `wasm-gc` / `wasm` / `native`) |
-| `bridge.wasm` (`wasm-gc --release`) | 146,476 bytes (143.0 KB) |
-| `bridge.wasm` (`wasm --release`) | 149,631 bytes (146.1 KB) |
-| `bridge.js` (`js --release`) | 513,119 bytes (501.1 KB) |
+| `moon test` | 102 / 102 passed (`js` / `wasm-gc` / `wasm` / `native`) |
+| `bridge.wasm` (`wasm-gc --release`) | 146,664 bytes (143.2 KB) |
+| `bridge.wasm` (`wasm --release`) | 149,553 bytes (146.0 KB) |
+| `bridge.js` (`js --release`) | 514,194 bytes (502.1 KB) |
 | 单线程完整 DF17 解码 + 查表 CRC-24 | ~1,600,000 frames/sec（约 0.6 µs/帧，Node.js V8 实测） |
 | **单线程 2.0 MSPS `cu8` RF I/Q 物理层解调** | **~30.4 MSPS（约 15.2× 实时 RTL-SDR 速率，`modes1.bin` Node.js V8 实测）** |
 
