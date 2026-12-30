@@ -184,4 +184,4 @@ let tail_frames = iq_dec.flush()
 
 ## License
 
-按公开的 ICAO Annex 10 Volume IV、ICAO Doc 9871 与 RTCA DO-260B 规范独立实现，未移植其他开源仓库代码。项目采用 [Apache License 2.0](LICENSE) 开源。
+所有 MoonBit 源码均按公开的 ICAO Annex 10 Volume IV、ICAO Doc 9871 与 RTCA DO-260B 规范独立实现，未移植其他开源仓库代码，采用 [Apache License 2.0](LICENSE) 开源。用于验证射频解调器的公开实机 1090MHz 录音测试片段（`examples/real_modes1_excerpt.cu8`）摘自 `antirez/dump1090`（BSD-3-Clause），完整版权声明与免责条款见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
